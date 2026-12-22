@@ -6,6 +6,7 @@ mod accounts;
 mod client;
 mod commands;
 mod convert;
+mod files;
 mod mail;
 mod moves;
 mod notify;
@@ -38,6 +39,8 @@ pub struct Opts {
     pub socket: PathBuf,
     /// `mail.db`, `prefs.json`, `accounts.json`; `None`: in memory only.
     pub state_dir: Option<PathBuf>,
+    /// Opened attachments (`$XDG_CACHE_HOME/spectra/mail`); `None`: none kept.
+    pub cache_dir: Option<PathBuf>,
     /// A fixed config (tests); `None`: read as the user set it, on each use.
     pub config: Option<Config>,
     pub secrets: Arc<dyn SecretStore>,
@@ -55,6 +58,10 @@ impl Opts {
         Opts {
             socket,
             state_dir: paths::state_dir(&env),
+            cache_dir: std::env::var_os("XDG_CACHE_HOME")
+                .map(PathBuf::from)
+                .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
+                .map(|c| c.join("spectra/mail")),
             config: None,
             secrets: Arc::new(spectra_secret::Keyring::session("Spectra Mail")),
             lookup: Arc::new(crate::adapters::discover::lookup::NetLookup),
@@ -90,6 +97,8 @@ pub struct Hub {
     pub last_move: Mutex<Option<moves::Held>>,
     pub actions: mpsc::UnboundedSender<Action>,
     pub sharing: AtomicBool,
+    /// Where opened attachments go.
+    pub cache_dir: Option<PathBuf>,
     pub theme: Mutex<Theme>,
     pub hello: ServerMsg,
     pub stop: spectra_rt::sync::Notify,
@@ -164,6 +173,7 @@ pub async fn serve(o: Opts) -> anyhow::Result<()> {
         last_move: Mutex::new(None),
         actions,
         sharing: AtomicBool::new(false),
+        cache_dir: o.cache_dir.clone(),
         theme: Mutex::new(Theme::new("#24273a", "#cad3f5")),
         hello: ServerMsg::Hello {
             version: VERSION,

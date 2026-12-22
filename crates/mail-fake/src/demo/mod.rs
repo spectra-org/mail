@@ -4,7 +4,7 @@
 //! shop and text is invented (example.org).
 
 mod html;
-mod mime;
+pub mod mime;
 
 use mime::{Body, Mail, Who};
 

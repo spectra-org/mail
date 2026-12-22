@@ -83,7 +83,7 @@ Column {
         color: Theme.onSurface
         selectionColor: Theme.primaryContainer
         text: root.body === null ? "" : root.body.missing ? "Not fetched yet: offline." : root.html ? root.body.html : root.body.text
-        onLinkActivated: link => Qt.openUrlExternally(link)
+        onLinkActivated: link => AppScope.openUrl(link)
 
         HoverHandler {
             enabled: parent.hoveredLink !== ""

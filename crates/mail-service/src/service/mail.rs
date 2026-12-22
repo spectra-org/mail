@@ -76,12 +76,12 @@ pub fn list(
     Ok(hub.store.lock().unwrap().rows(&v, &q, offset, limit))
 }
 
-fn stored(hub: &Hub, wire: &str) -> Option<Stored> {
+pub(super) fn stored(hub: &Hub, wire: &str) -> Option<Stored> {
     hub.store.lock().unwrap().message(convert::store_id(wire)?)
 }
 
 /// The raw message: the cache, else the account's worker asks the server.
-async fn raw(hub: &Hub, s: &Stored) -> Option<Vec<u8>> {
+pub(super) async fn raw(hub: &Hub, s: &Stored) -> Option<Vec<u8>> {
     if let Some(r) = hub.store.lock().unwrap().raw(s.id) {
         return Some(r);
     }

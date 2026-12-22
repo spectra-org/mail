@@ -111,30 +111,53 @@ pub fn parse(raw: &[u8]) -> Option<Parsed> {
     {
         p.text = crate::content::text::from_html(h);
     }
-    for part in m.attachments() {
-        let mime = part
-            .content_type()
-            .map(|c| match c.subtype() {
-                Some(s) => format!("{}/{}", c.ctype(), s),
-                None => c.ctype().to_string(),
-            })
-            .unwrap_or_else(|| "application/octet-stream".into());
-        let cid = part
-            .content_id()
-            .map(|c| c.trim_matches(['<', '>']).to_string());
-        let inline = part.content_disposition().is_some_and(|d| d.is_inline())
-            || (cid.is_some() && part.attachment_name().is_none());
-        if let (Some(cid), true) = (&cid, inline) {
-            p.inline.push((cid.clone(), mime, part.contents().to_vec()));
+    for (a, cid, inline, bytes) in parts(&m) {
+        if let (Some(cid), true) = (cid, inline) {
+            p.inline.push((cid, a.mime, bytes.to_vec()));
             continue;
         }
-        p.attachments.push(Attachment {
-            name: part.attachment_name().unwrap_or("attachment").to_string(),
-            mime,
-            size: part.len() as u64,
-        });
+        p.attachments.push(a);
     }
     Some(p)
+}
+
+/// Each part besides the text: (what it is, its Content-ID, inline, bytes).
+fn parts<'a>(m: &'a mail_parser::Message<'a>) -> Vec<(Attachment, Option<String>, bool, &'a [u8])> {
+    m.attachments()
+        .map(|part| {
+            let mime = part
+                .content_type()
+                .map(|c| match c.subtype() {
+                    Some(s) => format!("{}/{}", c.ctype(), s),
+                    None => c.ctype().to_string(),
+                })
+                .unwrap_or_else(|| "application/octet-stream".into());
+            let cid = part
+                .content_id()
+                .map(|c| c.trim_matches(['<', '>']).to_string());
+            let inline = part.content_disposition().is_some_and(|d| d.is_inline())
+                || (cid.is_some() && part.attachment_name().is_none());
+            let a = Attachment {
+                name: part.attachment_name().unwrap_or("attachment").to_string(),
+                mime,
+                size: part.len() as u64,
+            };
+            (a, cid, inline, part.contents())
+        })
+        .collect()
+}
+
+/// The attachments (not the inline images) with their bytes, in the order
+/// `Parsed::attachments` lists them.
+pub fn attachments(raw: &[u8]) -> Vec<(Attachment, Vec<u8>)> {
+    let Some(m) = MessageParser::default().parse(raw) else {
+        return Vec::new();
+    };
+    parts(&m)
+        .into_iter()
+        .filter(|(_, cid, inline, _)| !(cid.is_some() && *inline))
+        .map(|(a, _, _, b)| (a, b.to_vec()))
+        .collect()
 }
 
 /// The first `n` characters of the text on one line, quotes left out.

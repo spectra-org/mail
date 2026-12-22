@@ -110,6 +110,13 @@ Singleton {
         clear();
     }
 
+    // A word in the same place, without undo (a saved file).
+    function say(text: string): void {
+        toast = text;
+        undoable = false;
+        timer.restart();
+    }
+
     function moved(n: int, name: string): void {
         toast = "Moved " + (n === 1 ? "1 conversation" : n + " conversations") + " to " + name;
         undoable = true;

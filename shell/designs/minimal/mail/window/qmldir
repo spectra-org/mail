@@ -17,3 +17,5 @@ KeyCap KeyCap.qml
 QuickFilters QuickFilters.qml
 DragGhost DragGhost.qml
 MoveToast MoveToast.qml
+AttachmentChip AttachmentChip.qml
+ImagePreview ImagePreview.qml

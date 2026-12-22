@@ -155,6 +155,7 @@ pub async fn start(dir: &Path, config: Config, secrets: Arc<FakeStore>) -> Runni
     let opts = Opts {
         socket: dir.join("s"),
         state_dir: Some(dir.join("state")),
+        cache_dir: Some(dir.join("cache")),
         config: Some(config),
         secrets: secrets.clone(),
         lookup: Arc::new(NoNet),

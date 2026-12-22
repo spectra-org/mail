@@ -7,6 +7,7 @@
     makeDesktopItem,
     copyDesktopItems,
     quickshell,
+    xdg-utils,
     callPackage,
     spectra-workspace ? callPackage ./workspace.nix {},
     spectra-qml-kit ? callPackage ((import ./sources.nix).kit + "/qml/nix/package.nix") {},
@@ -42,6 +43,7 @@ stdenvNoCC.mkDerivation {
         runHook preInstall
         install -Dm755 ${spectra-workspace}/bin/spectra-mail $out/bin/spectra-mail
         mkdir -p $out/share/spectra-mail
+        # xdg-open opens attachments and links; the session's own comes first.
         # The window and the kit it links to (core, blocks, motion, Look, fonts) as files.
         ${spectra-qml-kit.linkIn} shell
         cp -rL shell $out/share/spectra-mail/shell
@@ -49,7 +51,8 @@ stdenvNoCC.mkDerivation {
         wrapProgram $out/bin/spectra-mail \
           --set-default SPECTRA_QS ${quickshell}/bin/qs \
           --set-default SPECTRA_MAIL $out/bin/spectra-mail \
-          --set-default SPECTRA_MAIL_SHELL_DIR $out/share/spectra-mail/shell
+          --set-default SPECTRA_MAIL_SHELL_DIR $out/share/spectra-mail/shell \
+          --suffix PATH : ${lib.makeBinPath [xdg-utils]}
         runHook postInstall
     '';
 

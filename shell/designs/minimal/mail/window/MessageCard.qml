@@ -1,4 +1,6 @@
 import QtQuick
+import QtQuick.Dialogs
+import QtCore
 import "../../../../core"
 import "../../../../modules/mail"
 import "../.."
@@ -132,12 +134,27 @@ Rectangle {
             spacing: Look.space.sm
             Repeater {
                 model: root.message.attachments ?? []
-                Chip {
+                AttachmentChip {
                     required property var modelData
-                    kind: "surface"
-                    icon: "attach_file"
-                    text: modelData.name + " · " + Math.max(1, Math.round(modelData.size / 1024)) + " KB"
+                    required property int index
+                    messageId: root.message.id
+                    part: index
+                    attachment: modelData
                 }
+            }
+            Button {
+                visible: (root.message.attachments ?? []).length > 1
+                height: Look.control.lg
+                kind: "tonal"
+                icon: "download"
+                text: "Save all"
+                onClicked: folder.open()
+            }
+            FolderDialog {
+                id: folder
+                title: "Save all attachments"
+                currentFolder: StandardPaths.writableLocation(StandardPaths.DownloadLocation)
+                onAccepted: MailFiles.save(root.message.id, -1, selectedFolder)
             }
         }
         MessageBody {

@@ -38,7 +38,9 @@ FocusScope {
                 Mail.page = "";
             return;
         }
-        if (e.key === Qt.Key_Escape && MailMove.selected.length > 0) {
+        if (e.key === Qt.Key_Escape && MailFiles.preview !== null) {
+            MailFiles.preview = null;
+        } else if (e.key === Qt.Key_Escape && MailMove.selected.length > 0) {
             MailMove.clear();
         } else if (t === "z" && MailMove.undoable) {
             MailMove.undo();
@@ -150,4 +152,8 @@ FocusScope {
     }
 
     DragGhost {}
+
+    ImagePreview {
+        anchors.fill: parent
+    }
 }

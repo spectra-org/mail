@@ -77,6 +77,18 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             Ok(body) => vec![ServerMsg::Body { seq, id, body }],
             Err(e) => done(seq, Err(e)),
         },
+        ClientMsg::Attachment {
+            seq,
+            id,
+            index,
+            save,
+        } => match super::files::attachment(hub, &id, index, save.as_deref()).await {
+            Ok(p) => vec![ServerMsg::File {
+                seq,
+                path: p.display().to_string(),
+            }],
+            Err(e) => done(seq, Err(e)),
+        },
         ClientMsg::Mark {
             seq,
             ids,

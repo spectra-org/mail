@@ -118,6 +118,10 @@ Item {
         anchors.bottom: parent.bottom
         width: root.width
         contentHeight: col.height + MailLook.pad
+        // Up and down only: a wide HTML table must not let a sideways swipe
+        // shift the whole conversation off its left edge.
+        contentWidth: width
+        flickableDirection: Flickable.VerticalFlick
         clip: true
 
         Column {

@@ -80,6 +80,17 @@ pub enum ClientMsg {
         #[serde(default)]
         original: Option<bool>,
     },
+    /// An attachment (`index`; None: all of them) into the cache, or saved to
+    /// `save` (a file, or a folder for all): answered with `file`.
+    Attachment {
+        #[serde(default)]
+        seq: u64,
+        id: String,
+        #[serde(default)]
+        index: Option<usize>,
+        #[serde(default)]
+        save: Option<String>,
+    },
     /// Read/unread and flagged, set at once and sent to the server after.
     Mark {
         #[serde(default)]
@@ -247,6 +258,11 @@ pub enum ServerMsg {
     Found {
         seq: u64,
         found: Found,
+    },
+    /// Where an attachment is now (the cache, or where it was saved).
+    File {
+        seq: u64,
+        path: String,
     },
     /// A test's result (`test_account`).
     Checked {
