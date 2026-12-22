@@ -27,6 +27,8 @@ pub struct Pending {
     pub account: String,
     pub op: Op,
     pub tries: u32,
+    /// Not sent before this (unix seconds; 0: at once): a move's undo window.
+    pub due: i64,
 }
 
 pub trait MailStore: Send {
@@ -61,6 +63,12 @@ pub trait MailStore: Send {
     fn view_unread(&self, view: &View) -> u32;
 
     fn outbox_push(&mut self, account: &str, op: &Op) -> i64;
+    /// Like `outbox_push`, but not sent before `due` (unix seconds).
+    fn outbox_hold(&mut self, account: &str, op: &Op, due: i64) -> i64;
+    /// Drops an entry not sent yet; false when it is gone.
+    fn outbox_cancel(&mut self, id: i64) -> bool;
+    /// Puts messages back in `mailbox` with their old uids (an undone move).
+    fn restore(&mut self, ids: &[(i64, u32)], mailbox: &str);
     fn outbox(&self, account: &str) -> Vec<Pending>;
     fn outbox_done(&mut self, id: i64);
     fn outbox_retry(&mut self, id: i64);

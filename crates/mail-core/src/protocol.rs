@@ -98,6 +98,11 @@ pub enum ClientMsg {
         ids: Vec<String>,
         to: String,
     },
+    /// Takes back the last move while it is held (its undo window).
+    Undo {
+        #[serde(default)]
+        seq: u64,
+    },
     /// Sends (through the outbox: retried while offline).
     Send {
         #[serde(default)]

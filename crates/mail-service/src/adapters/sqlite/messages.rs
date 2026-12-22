@@ -291,6 +291,17 @@ impl SqliteStore {
         }
     }
 
+    pub(super) fn put_back(&mut self, ids: &[(i64, u32)], mailbox: &str) {
+        for (id, uid) in ids {
+            self.db
+                .execute(
+                    "UPDATE messages SET mailbox = ?2, uid = ?3 WHERE id = ?1",
+                    params![id, mailbox, uid],
+                )
+                .expect("put back");
+        }
+    }
+
     pub(super) fn move_to(&mut self, ids: &[i64], to: &str) {
         for id in ids {
             self.db

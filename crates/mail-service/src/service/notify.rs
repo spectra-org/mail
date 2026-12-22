@@ -84,7 +84,7 @@ pub async fn actions(hub: Arc<Hub>, mut rx: mpsc::UnboundedReceiver<Action>) {
                 let _ = mail::mark(&hub, &[id], Some(true), None);
             }
             Action::Archive(id) => {
-                let _ = mail::move_to(&hub, &[id], "archive");
+                let _ = super::moves::move_to(&hub, &[id], "archive");
             }
         }
     }

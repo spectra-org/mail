@@ -13,7 +13,6 @@ use super::accounts::Ask;
 use super::{Hub, convert};
 use crate::content;
 use crate::domain::draft::{Op, Original, build};
-use crate::domain::mailbox::Role;
 use crate::domain::message::parse;
 use crate::domain::search::Query;
 use crate::domain::view::{self, UNIFIED, View};
@@ -155,7 +154,7 @@ pub async fn thread(hub: &Hub, account: &str, thread: &str) -> Vec<Message> {
 }
 
 /// The wire ids by (account, mailbox) with their store ids and uids.
-fn group(hub: &Hub, ids: &[String]) -> BTreeMap<(String, String), Vec<(i64, u32)>> {
+pub(super) fn group(hub: &Hub, ids: &[String]) -> BTreeMap<(String, String), Vec<(i64, u32)>> {
     let s = hub.store.lock().unwrap();
     let mut g: BTreeMap<(String, String), Vec<(i64, u32)>> = BTreeMap::new();
     for w in ids {
@@ -169,7 +168,7 @@ fn group(hub: &Hub, ids: &[String]) -> BTreeMap<(String, String), Vec<(i64, u32)
 }
 
 /// A server uid (a message moved here locally has none yet).
-fn real(uid: u32) -> bool {
+pub(super) fn real(uid: u32) -> bool {
     uid > 0 && uid <= i32::MAX as u32
 }
 
@@ -194,52 +193,6 @@ pub fn mark(
                     uids,
                     seen: read,
                     flagged,
-                },
-            );
-        }
-        drop(s);
-        if let Some(l) = hub.live(&account) {
-            l.wake.notify_one();
-        }
-        touched.push(account);
-    }
-    hub.changed(touched);
-    Ok(())
-}
-
-/// `to`: a role (`archive`, `trash`, `spam`, `inbox`) or a mailbox id.
-pub fn move_to(hub: &Arc<Hub>, ids: &[String], to: &str) -> Result<(), String> {
-    let g = group(hub, ids);
-    let mut touched = Vec::new();
-    for ((account, mailbox), ms) in g {
-        let target = {
-            let s = hub.store.lock().unwrap();
-            let boxes = s.mailboxes(Some(&account));
-            match Role::parse(to) {
-                Some(r) => boxes.into_iter().find(|b| b.role == r).map(|b| b.path),
-                None => to
-                    .strip_prefix(&format!("{account}/"))
-                    .and_then(|p| boxes.into_iter().find(|b| b.path == p))
-                    .map(|b| b.path),
-            }
-        };
-        let Some(target) = target else {
-            return Err(format!("{account} has no {to} mailbox"));
-        };
-        if target == mailbox {
-            continue;
-        }
-        let local: Vec<i64> = ms.iter().map(|m| m.0).collect();
-        let uids: Vec<u32> = ms.iter().map(|m| m.1).filter(|u| real(*u)).collect();
-        let mut s = hub.store.lock().unwrap();
-        s.move_local(&local, &target);
-        if !uids.is_empty() {
-            s.outbox_push(
-                &account,
-                &Op::Move {
-                    mailbox,
-                    uids,
-                    to: target,
                 },
             );
         }

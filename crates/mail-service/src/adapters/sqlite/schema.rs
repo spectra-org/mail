@@ -1,9 +1,10 @@
 //! The cache's tables. `user_version` says which shape a file has; an older
-//! one is dropped and synced again (it is only a cache).
+//! one is dropped and synced again (it is only a cache), except the outbox,
+//! which is migrated (it holds unsent mail).
 
 use rusqlite::Connection;
 
-const VERSION: i64 = 1;
+const VERSION: i64 = 2;
 
 const SCHEMA: &str = "
 CREATE TABLE mailboxes(
@@ -29,7 +30,7 @@ CREATE VIRTUAL TABLE fts USING fts5(
   tokenize='unicode61 remove_diacritics 2');
 CREATE TABLE outbox(
   id INTEGER PRIMARY KEY, account TEXT NOT NULL, op TEXT NOT NULL,
-  tries INTEGER NOT NULL DEFAULT 0);
+  tries INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL DEFAULT 0);
 ";
 
 pub fn init(db: &Connection) -> rusqlite::Result<()> {
@@ -38,6 +39,11 @@ pub fn init(db: &Connection) -> rusqlite::Result<()> {
     let v: i64 = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
     if v == VERSION {
         return Ok(());
+    }
+    // 1 → 2: the outbox's due time (kept: it holds unsent mail).
+    if v == 1 {
+        db.execute_batch("ALTER TABLE outbox ADD COLUMN due INTEGER NOT NULL DEFAULT 0")?;
+        return db.pragma_update(None, "user_version", VERSION);
     }
     if v != 0 {
         db.execute_batch(

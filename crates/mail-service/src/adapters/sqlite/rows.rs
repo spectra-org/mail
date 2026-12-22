@@ -280,7 +280,16 @@ impl MailStore for SqliteStore {
         self.count_unread(view)
     }
     fn outbox_push(&mut self, account: &str, op: &Op) -> i64 {
-        self.push_op(account, op)
+        self.push_op(account, op, 0)
+    }
+    fn outbox_hold(&mut self, account: &str, op: &Op, due: i64) -> i64 {
+        self.push_op(account, op, due)
+    }
+    fn outbox_cancel(&mut self, id: i64) -> bool {
+        self.op_cancel(id)
+    }
+    fn restore(&mut self, ids: &[(i64, u32)], mailbox: &str) {
+        self.put_back(ids, mailbox)
     }
     fn outbox(&self, account: &str) -> Vec<Pending> {
         self.pending(account)

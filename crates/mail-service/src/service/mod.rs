@@ -7,6 +7,7 @@ mod client;
 mod commands;
 mod convert;
 mod mail;
+mod moves;
 mod notify;
 mod outbox;
 pub mod prefs;
@@ -45,6 +46,8 @@ pub struct Opts {
     pub notifier: Option<Arc<dyn Notifier>>,
     /// Opens the window (a notification's Open); None: `spectra-mail app open`.
     pub opener: Option<Arc<dyn Fn() + Send + Sync>>,
+    /// How long a move waits for an undo before it is sent; None: `HOLD`.
+    pub hold: Option<Duration>,
 }
 
 impl Opts {
@@ -57,6 +60,7 @@ impl Opts {
             lookup: Arc::new(crate::adapters::discover::lookup::NetLookup),
             notifier: None,
             opener: None,
+            hold: None,
         }
     }
 }
@@ -81,6 +85,9 @@ pub struct Hub {
     pub lookup: Arc<dyn Lookup>,
     pub notifier: Arc<dyn Notifier>,
     pub opener: Arc<dyn Fn() + Send + Sync>,
+    pub hold: Duration,
+    /// The last move, while it can be undone.
+    pub last_move: Mutex<Option<moves::Held>>,
     pub actions: mpsc::UnboundedSender<Action>,
     pub sharing: AtomicBool,
     pub theme: Mutex<Theme>,
@@ -91,6 +98,9 @@ pub struct Hub {
     pub accounts_file: Option<PathBuf>,
     config: Option<Config>,
 }
+
+/// A move waits this long for an undo (the window's snackbar shows as long).
+pub const HOLD: Duration = Duration::from_secs(6);
 
 impl Hub {
     /// The config now: a change applies to the next use.
@@ -150,6 +160,8 @@ pub async fn serve(o: Opts) -> anyhow::Result<()> {
         opener: o
             .opener
             .unwrap_or_else(|| Arc::new(crate::cli::app::open_window)),
+        hold: o.hold.unwrap_or(HOLD),
+        last_move: Mutex::new(None),
         actions,
         sharing: AtomicBool::new(false),
         theme: Mutex::new(Theme::new("#24273a", "#cad3f5")),

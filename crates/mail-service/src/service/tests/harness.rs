@@ -19,6 +19,8 @@ use crate::ports::notify::{Action, NewMail, Notifier};
 use crate::service::{Opts, serve};
 
 pub const WAIT: Duration = Duration::from_secs(10);
+/// The undo window in tests.
+pub const HOLD: Duration = Duration::from_millis(1500);
 
 /// The notifications shown; with `click` on, each is clicked (Open).
 #[derive(Default)]
@@ -157,6 +159,7 @@ pub async fn start(dir: &Path, config: Config, secrets: Arc<FakeStore>) -> Runni
         secrets: secrets.clone(),
         lookup: Arc::new(NoNet),
         notifier: Some(notes.clone()),
+        hold: Some(HOLD),
         opener: Some(Arc::new(move || {
             count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         })),

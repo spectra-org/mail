@@ -26,7 +26,18 @@ pub async fn run(
     settled: &AccountConfig,
     secret: &str,
 ) -> Result<(), RemoteError> {
-    let pending = hub.store.lock().unwrap().outbox(&live.name);
+    // A held move waits for its undo window (its timer wakes the worker).
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64);
+    let pending: Vec<_> = hub
+        .store
+        .lock()
+        .unwrap()
+        .outbox(&live.name)
+        .into_iter()
+        .filter(|e| e.due <= now)
+        .collect();
     if pending.is_empty() {
         return Ok(());
     }

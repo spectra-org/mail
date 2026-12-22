@@ -345,3 +345,39 @@ fn a_sync_keeps_pending_changes() {
         "the moved one doesn't come back"
     );
 }
+
+// A held move (the undo window): the outbox keeps it with its due time;
+// undo drops it and puts the message back as it was.
+#[test]
+fn a_held_move_undone() {
+    let mut s = store();
+    let one = s
+        .thread(
+            "work",
+            &s.rows(
+                &View::Unified(Role::Inbox),
+                &Query::parse("account:work"),
+                0,
+                1,
+            )
+            .0[0]
+                .thread,
+        )
+        .into_iter()
+        .find(|m| m.envelope.uid == 1)
+        .unwrap()
+        .id;
+    s.move_local(&[one], "Archive");
+    let op = Op::Move {
+        mailbox: "INBOX".into(),
+        uids: vec![1],
+        to: "Archive".into(),
+    };
+    let held = s.outbox_hold("work", &op, 5000);
+    assert_eq!(s.outbox("work")[0].due, 5000);
+    assert!(s.outbox_cancel(held));
+    assert!(!s.outbox_cancel(held), "only once");
+    s.restore(&[(one, 1)], "INBOX");
+    assert_eq!(s.uids("work", "INBOX"), [1, 2]);
+    assert!(s.outbox("work").is_empty());
+}
