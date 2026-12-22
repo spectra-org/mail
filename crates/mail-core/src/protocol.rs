@@ -245,10 +245,13 @@ pub enum ServerMsg {
         seq: u64,
         check: crate::model::Check,
     },
-    /// The window is to show this.
+    /// The window is to show this (`open`: that conversation, a
+    /// notification's).
     Show {
         view: String,
         compose: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        open: Option<crate::model::Opened>,
     },
     Done {
         seq: u64,

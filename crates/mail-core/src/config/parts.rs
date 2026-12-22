@@ -34,6 +34,10 @@ pub struct Notifications {
     pub enable: bool,
     /// Which mailboxes notify, by role (`inbox`) or name.
     pub mailboxes: Vec<String>,
+    /// Mark read and Archive buttons on a notification. Off: only its click,
+    /// which opens the mail (some notification servers, e.g. Caelestia's,
+    /// open on a click only when a notification has no buttons).
+    pub buttons: bool,
 }
 
 impl Default for Notifications {
@@ -41,6 +45,7 @@ impl Default for Notifications {
         Self {
             enable: true,
             mailboxes: vec!["inbox".into()],
+            buttons: true,
         }
     }
 }

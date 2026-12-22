@@ -268,3 +268,12 @@ pub struct Found {
     #[serde(default)]
     pub note: String,
 }
+
+/// A conversation to open: a notification's mail.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Opened {
+    pub account: String,
+    pub thread: String,
+    /// The message's wire id.
+    pub id: String,
+}

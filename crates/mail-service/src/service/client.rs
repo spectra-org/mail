@@ -55,8 +55,8 @@ async fn client(s: UnixStream, hub: Arc<Hub>) {
                         role = r;
                         said = true;
                         let mut out = vec![state_for(&hub, role)];
-                        if r == Role::App && let Some((view, compose)) = hub.window.lock().unwrap().take() {
-                            out.push(ServerMsg::Show { view, compose });
+                        if r == Role::App && let Some(show) = hub.window.lock().unwrap().take() {
+                            out.push(show);
                         }
                         out
                     }
@@ -88,9 +88,9 @@ async fn client(s: UnixStream, hub: Arc<Hub>) {
             },
             e = events.recv() => match e {
                 Ok(Event::Changed(accounts)) if role.sees_mail() => vec![ServerMsg::Changed { accounts }],
-                Ok(Event::Show { view, compose }) if role == Role::App => {
+                Ok(Event::Show(show)) if role == Role::App => {
                     hub.window.lock().unwrap().take();
-                    vec![ServerMsg::Show { view, compose }]
+                    vec![show]
                 }
                 Ok(Event::Bye) => {
                     let _ = send(&mut w, &ServerMsg::Bye).await;

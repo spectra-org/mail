@@ -4,11 +4,12 @@
 
 use std::sync::Arc;
 
-use spectra_mail_core::model::Role;
+use spectra_mail_core::model::{Opened, Role};
+use spectra_mail_core::protocol::ServerMsg;
 use spectra_rt::sync::mpsc;
 
 use super::accounts::Live;
-use super::{Event, Hub, convert, mail};
+use super::{Hub, convert, mail};
 use crate::ports::notify::{Action, NewMail};
 use crate::ports::store::MailStore;
 
@@ -47,13 +48,16 @@ pub fn new_mail(hub: &Arc<Hub>, live: &Live, role: Role, ids: &[i64]) {
         },
         subject: e.subject.clone(),
         more: fresh.len() as u32 - 1,
+        buttons: hub.config().notifications.buttons,
     };
     eprintln!("mail: {}: {} new", live.name, fresh.len());
     let hub = hub.clone();
     // Runs until the notification closes (its actions come back here).
-    drop(spectra_rt::spawn(
-        async move { hub.notifier.notify(&n).await },
-    ));
+    drop(spectra_rt::spawn(async move {
+        if let Some(a) = hub.notifier.notify(&n).await {
+            let _ = hub.actions.send(a);
+        }
+    }));
 }
 
 /// A notification's buttons.
@@ -61,16 +65,20 @@ pub async fn actions(hub: Arc<Hub>, mut rx: mpsc::UnboundedReceiver<Action>) {
     while let Some(a) = rx.recv().await {
         match a {
             Action::Open(id) => {
-                let view = id
-                    .split_once(':')
-                    .map(|_| "unified:inbox".to_string())
-                    .unwrap_or_default();
-                *hub.window.lock().unwrap() = Some((view.clone(), false));
-                let _ = hub.events.send(Event::Show {
-                    view,
+                // The window opens that conversation (in the unified inbox).
+                let open = convert::store_id(&id)
+                    .and_then(|n| hub.store.lock().unwrap().message(n))
+                    .map(|s| Opened {
+                        account: s.envelope.account.clone(),
+                        thread: s.thread.clone(),
+                        id: id.clone(),
+                    });
+                hub.show(ServerMsg::Show {
+                    view: "unified:inbox".into(),
                     compose: false,
+                    open,
                 });
-                crate::cli::app::open_window();
+                (hub.opener)();
             }
             Action::Read(id) => {
                 let _ = mail::mark(&hub, &[id], Some(true), None);

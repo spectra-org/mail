@@ -12,6 +12,8 @@ pub struct NewMail {
     pub subject: String,
     /// More than one: "and n more" (one notification per account and sync).
     pub more: u32,
+    /// Mark read and Archive besides Open (`[notifications] buttons`).
+    pub buttons: bool,
 }
 
 /// What the user did with a notification.
@@ -22,6 +24,7 @@ pub enum Action {
     Archive(String),
 }
 
+/// Shows `n` and waits until it closes: what the user did with it, if anything.
 pub trait Notifier: Send + Sync {
-    fn notify<'a>(&'a self, n: &'a NewMail) -> BoxFuture<'a, ()>;
+    fn notify<'a>(&'a self, n: &'a NewMail) -> BoxFuture<'a, Option<Action>>;
 }

@@ -5,7 +5,6 @@
 
 use std::collections::HashMap;
 use std::num::NonZeroUsize;
-use std::sync::Arc;
 
 use spectra_rt::BoxFuture;
 use spectra_rt::stream::StreamExt;
@@ -17,9 +16,7 @@ use crate::ports::notify::{Action, NewMail, Notifier};
 const NAME: &str = "org.freedesktop.Notifications";
 const PATH: &str = "/org/freedesktop/Notifications";
 
-pub struct Desktop {
-    pub on_action: Arc<dyn Fn(Action) + Send + Sync>,
-}
+pub struct Desktop;
 
 pub fn text(n: &NewMail) -> (String, String) {
     let subject = if n.subject.trim().is_empty() {
@@ -34,7 +31,7 @@ pub fn text(n: &NewMail) -> (String, String) {
     (n.from.clone(), body)
 }
 
-async fn show(on_action: Arc<dyn Fn(Action) + Send + Sync>, n: &NewMail) -> zbus::Result<()> {
+async fn show(n: &NewMail) -> zbus::Result<Option<Action>> {
     let conn = Connection::session().await?;
     let rule = MatchRule::builder()
         .msg_type(MsgType::Signal)
@@ -48,7 +45,7 @@ async fn show(on_action: Arc<dyn Fn(Action) + Send + Sync>, n: &NewMail) -> zbus
     ]);
     let (summary, body) = text(n);
     let mut actions = vec!["default", "Open"];
-    if n.more == 0 {
+    if n.more == 0 && n.buttons {
         actions.extend(["read", "Mark read", "archive", "Archive"]);
     }
     let reply = conn
@@ -82,12 +79,11 @@ async fn show(on_action: Arc<dyn Fn(Action) + Send + Sync>, n: &NewMail) -> zbus
                     && got == id
                 {
                     let mid = n.id.clone();
-                    on_action(match key.as_str() {
+                    return Ok(Some(match key.as_str() {
                         "read" => Action::Read(mid),
                         "archive" => Action::Archive(mid),
                         _ => Action::Open(mid),
-                    });
-                    return Ok(());
+                    }));
                 }
             }
             Some("NotificationClosed")
@@ -95,20 +91,21 @@ async fn show(on_action: Arc<dyn Fn(Action) + Send + Sync>, n: &NewMail) -> zbus
                     .deserialize::<(u32, u32)>()
                     .is_ok_and(|(got, _)| got == id) =>
             {
-                return Ok(());
+                return Ok(None);
             }
             _ => {}
         }
     }
-    Ok(())
+    Ok(None)
 }
 
 impl Notifier for Desktop {
-    fn notify<'a>(&'a self, n: &'a NewMail) -> BoxFuture<'a, ()> {
+    fn notify<'a>(&'a self, n: &'a NewMail) -> BoxFuture<'a, Option<Action>> {
         Box::pin(async move {
-            if let Err(e) = show(self.on_action.clone(), n).await {
+            show(n).await.unwrap_or_else(|e| {
                 eprintln!("mail: no notification ({e})");
-            }
+                None
+            })
         })
     }
 }
@@ -125,6 +122,7 @@ mod tests {
             from: "Ada".into(),
             subject: " ".into(),
             more: 2,
+            buttons: true,
         };
         assert_eq!(text(&n), ("Ada".into(), "(no subject)\nand 2 more".into()));
     }

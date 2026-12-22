@@ -15,17 +15,32 @@ use spectra_secret::FakeStore;
 use spectra_servicekit::link::Link;
 
 use crate::ports::discover::Lookup;
-use crate::ports::notify::{NewMail, Notifier};
+use crate::ports::notify::{Action, NewMail, Notifier};
 use crate::service::{Opts, serve};
 
 pub const WAIT: Duration = Duration::from_secs(10);
 
+/// The notifications shown; with `click` on, each is clicked (Open).
 #[derive(Default)]
-pub struct Recorded(pub Mutex<Vec<NewMail>>);
+pub struct Recorded {
+    pub shown: Mutex<Vec<NewMail>>,
+    pub click: std::sync::atomic::AtomicBool,
+}
+
+impl Recorded {
+    pub fn all(&self) -> Vec<NewMail> {
+        self.shown.lock().unwrap().clone()
+    }
+}
 
 impl Notifier for Recorded {
-    fn notify<'a>(&'a self, n: &'a NewMail) -> BoxFuture<'a, ()> {
-        Box::pin(async move { self.0.lock().unwrap().push(n.clone()) })
+    fn notify<'a>(&'a self, n: &'a NewMail) -> BoxFuture<'a, Option<Action>> {
+        Box::pin(async move {
+            self.shown.lock().unwrap().push(n.clone());
+            self.click
+                .load(std::sync::atomic::Ordering::Relaxed)
+                .then(|| Action::Open(n.id.clone()))
+        })
     }
 }
 
@@ -122,6 +137,8 @@ pub fn now() -> i64 {
 
 pub struct Running {
     pub notes: Arc<Recorded>,
+    /// How often the window was to be opened (a notification's Open).
+    pub opened: Arc<std::sync::atomic::AtomicUsize>,
     task: std::thread::JoinHandle<anyhow::Result<()>>,
 }
 
@@ -131,6 +148,8 @@ pub async fn start(dir: &Path, config: Config, secrets: Arc<FakeStore>) -> Runni
         secrets.set(&format!("mail/{name}"), pass).await.unwrap();
     }
     let notes = Arc::new(Recorded::default());
+    let opened = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let count = opened.clone();
     let opts = Opts {
         socket: dir.join("s"),
         state_dir: Some(dir.join("state")),
@@ -138,10 +157,17 @@ pub async fn start(dir: &Path, config: Config, secrets: Arc<FakeStore>) -> Runni
         secrets: secrets.clone(),
         lookup: Arc::new(NoNet),
         notifier: Some(notes.clone()),
+        opener: Some(Arc::new(move || {
+            count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        })),
     };
     // Its own thread: serve waits on signals, which is not Send.
     let task = std::thread::spawn(move || spectra_rt::block_on(serve(opts)));
-    Running { notes, task }
+    Running {
+        notes,
+        opened,
+        task,
+    }
 }
 
 use spectra_secret::SecretStore;

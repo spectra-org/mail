@@ -7,7 +7,7 @@ use std::sync::atomic::Ordering;
 use spectra_mail_core::protocol::{ClientMsg, Role, ServerMsg};
 
 use super::prefs::Prefs;
-use super::{Event, Hub, accounts, mail};
+use super::{Hub, accounts, mail};
 use crate::content::adapt::Theme;
 
 fn done(seq: u64, r: Result<(), String>) -> Vec<ServerMsg> {
@@ -141,8 +141,11 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             done(seq, r)
         }
         ClientMsg::Show { seq, view, compose } => {
-            *hub.window.lock().unwrap() = Some((view.clone(), compose));
-            let _ = hub.events.send(Event::Show { view, compose });
+            hub.show(ServerMsg::Show {
+                view,
+                compose,
+                open: None,
+            });
             done(seq, Ok(()))
         }
         ClientMsg::Status { seq } => done(seq, Ok(())),

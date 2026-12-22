@@ -17,10 +17,10 @@ Line JSON over `$XDG_RUNTIME_DIR/spectra-mail.sock` (or `<SPECTRA_SOCKET>-mail`)
   - `login_account` (`name`, `password`): Sign in again (checked first, then the keyring). `logout_account` (`name`): the keyring forgets the password; the account stays and says `login: needed`. Neither for a password file or command (`not_keyring`).
   - Errors of these (`done.error`) are the accounts kit's kinds: `bad_name`, `taken`, `auth`, `tls`, `connection`, `timeout`, `server`, `no_bridge`, `no_password`, `keyring`, `store`, `not_keyring`, `not_found`; else a sentence (a form the config rules refuse).
   - `allow_remote` (`sender`, `allow`), `original` (`sender`, `on`): remembered per sender. `set_pref` (`key`: `sidebar`, `view`, `list_width`, `reader_width`, `compose_width`, `compose_height`, `spellcheck:<account>`; `value`, null removes it). `theme` (`surface`, `text`: `#rrggbb`; no answer): the window's colours, for the adapted look.
-  - `show` (`view`, `compose`): every `app` client gets `show`; one that says `hello` later gets the last one.
+  - `show` (`view`, `compose`): every `app` client gets `show` (with `open`: `account`, `thread`, `id`, the conversation to open, from a notification's click); one that says `hello` later gets the last one.
   - `host` (`sharing`; a host's only request besides `sync`): a screen is shared; the window hides senders, subjects and addresses.
 - Unasked: `changed` (`accounts`): mail changed there (a sync, a mark, a move); lists and threads are stale. `bye` when the service stops (`quit`).
-- Notifications are not on the socket: new mail goes to the session's notification server (`org.freedesktop.Notifications`, desktop entry `spectra-mail`), the newest unread one's sender and subject and "and n more", with Open, Mark read and Archive.
+- Notifications are not on the socket: new mail goes to the session's notification server (`org.freedesktop.Notifications`, desktop entry `spectra-mail`), the newest unread one's sender and subject and "and n more", with Open (its click: the window opens on that mail, started if needed), Mark read and Archive (`[notifications] buttons`, on; off for servers that open on a click only without buttons, such as Caelestia's).
 
 ## Examples
 

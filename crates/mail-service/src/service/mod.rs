@@ -43,6 +43,8 @@ pub struct Opts {
     pub lookup: Arc<dyn Lookup>,
     /// None: the desktop's notification server.
     pub notifier: Option<Arc<dyn Notifier>>,
+    /// Opens the window (a notification's Open); None: `spectra-mail app open`.
+    pub opener: Option<Arc<dyn Fn() + Send + Sync>>,
 }
 
 impl Opts {
@@ -54,6 +56,7 @@ impl Opts {
             secrets: Arc::new(spectra_secret::Keyring::session("Spectra Mail")),
             lookup: Arc::new(crate::adapters::discover::lookup::NetLookup),
             notifier: None,
+            opener: None,
         }
     }
 }
@@ -63,10 +66,8 @@ pub enum Event {
     /// Mail changed in these accounts.
     Changed(Vec<String>),
     /// The window is to show this (`app` clients).
-    Show {
-        view: String,
-        compose: bool,
-    },
+    /// A `show` for the windows (kept for one that says hello later).
+    Show(ServerMsg),
     Bye,
 }
 
@@ -79,13 +80,14 @@ pub struct Hub {
     pub secrets: Arc<dyn SecretStore>,
     pub lookup: Arc<dyn Lookup>,
     pub notifier: Arc<dyn Notifier>,
+    pub opener: Arc<dyn Fn() + Send + Sync>,
     pub actions: mpsc::UnboundedSender<Action>,
     pub sharing: AtomicBool,
     pub theme: Mutex<Theme>,
     pub hello: ServerMsg,
     pub stop: spectra_rt::sync::Notify,
     /// What `show` asked last (the window reads it on `hello`).
-    pub window: Mutex<Option<(String, bool)>>,
+    pub window: Mutex<Option<ServerMsg>>,
     pub accounts_file: Option<PathBuf>,
     config: Option<Config>,
 }
@@ -131,17 +133,9 @@ pub async fn serve(o: Opts) -> anyhow::Result<()> {
     let (state, _) = watch::channel(State::default());
     let (events, _) = broadcast::channel(256);
     let (actions, action_rx) = mpsc::unbounded_channel();
-    let notifier: Arc<dyn Notifier> = match o.notifier {
-        Some(n) => n,
-        None => {
-            let tx = actions.clone();
-            Arc::new(crate::adapters::notify::Desktop {
-                on_action: Arc::new(move |a| {
-                    let _ = tx.send(a);
-                }),
-            })
-        }
-    };
+    let notifier: Arc<dyn Notifier> = o
+        .notifier
+        .unwrap_or_else(|| Arc::new(crate::adapters::notify::Desktop));
     let hub = Arc::new(Hub {
         store: Mutex::new(store),
         state,
@@ -153,6 +147,9 @@ pub async fn serve(o: Opts) -> anyhow::Result<()> {
         secrets: o.secrets,
         lookup: o.lookup,
         notifier,
+        opener: o
+            .opener
+            .unwrap_or_else(|| Arc::new(crate::cli::app::open_window)),
         actions,
         sharing: AtomicBool::new(false),
         theme: Mutex::new(Theme::new("#24273a", "#cad3f5")),
@@ -196,3 +193,11 @@ pub async fn serve(o: Opts) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests;
+
+impl Hub {
+    /// Tells every window what to show, and keeps it for one that starts.
+    pub fn show(&self, show: ServerMsg) {
+        *self.window.lock().unwrap() = Some(show.clone());
+        let _ = self.events.send(Event::Show(show));
+    }
+}

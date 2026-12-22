@@ -34,6 +34,8 @@ Singleton {
     property var draft: null
     // Add account / settings overlays.
     property string page: ""
+    // {account, thread, id} to open when the next list comes (a notification).
+    property var pendingOpen: null
     property bool fresh: false
     // tools/budget-probe: says when the first list came (a count, nothing of a mail).
     readonly property bool probe: Quickshell.env("SPECTRA_MAIL_PROBE") === "1"
@@ -94,13 +96,26 @@ Singleton {
                 }
                 root.total = m.total;
                 root.error = "";
+                const p = root.pendingOpen;
+                if (p) {
+                    root.pendingOpen = null;
+                    root.open(m.rows.find(r => r.account === p.account && r.thread === p.thread) ?? {
+                        id: p.id,
+                        account: p.account,
+                        thread: p.thread,
+                        unread: true
+                    });
+                }
             } else {
                 root.error = m.error ?? "";
             }
         });
     }
 
+    // Every way to mail (a view, a row, a search, a notification) leaves
+    // the accounts page, as in the other apps.
     function show(id: string): void {
+        page = "";
         view = id;
         query = "";
         current = null;
@@ -110,6 +125,7 @@ Singleton {
     }
 
     function search(q: string): void {
+        page = "";
         query = q;
         refreshList();
     }
@@ -119,6 +135,7 @@ Singleton {
         messages = [];
         if (!row)
             return;
+        page = "";
         reloadThread();
         if (row.unread)
             mark([row.id], true, undefined);
@@ -266,6 +283,11 @@ Singleton {
             } else if (msg.type === "show") {
                 if (msg.view)
                     root.show(msg.view);
+                // A notification's mail: opened once the list is there.
+                if (msg.open) {
+                    root.pendingOpen = msg.open;
+                    root.refreshList();
+                }
                 if (msg.compose)
                     root.compose(null);
             }

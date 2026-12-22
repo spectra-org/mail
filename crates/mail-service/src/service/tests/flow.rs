@@ -171,7 +171,10 @@ async fn two_accounts_read_reply_send_and_notify() {
         w.store.lock().unwrap().boxes["Sent"].msgs.len() == 1
     })
     .await;
-    // New mail: pushed (IDLE), synced, notified.
+    // New mail: pushed (IDLE), synced, notified; its click opens it.
+    r.notes
+        .click
+        .store(true, std::sync::atomic::Ordering::Relaxed);
     s.work.deliver(
         "INBOX",
         &seed::plain(
@@ -185,17 +188,40 @@ async fn two_accounts_read_reply_send_and_notify() {
         ),
         &[],
     );
-    let notes = r.notes.clone();
-    until("a notification", || {
-        notes
-            .0
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|n| n.subject == "Fresh news")
+    let shown = ask(&mut app, ClientMsg::Status { seq: 9 }, |m| match m {
+        ServerMsg::Show { view, open, .. } => Some((view, open)),
+        _ => None,
     })
     .await;
-    assert_eq!(notes.0.lock().unwrap()[0].from, "Nadia Brooks");
+    let note = r.notes.all();
+    assert_eq!(
+        (note[0].from.as_str(), note[0].subject.as_str()),
+        ("Nadia Brooks", "Fresh news")
+    );
+    let open = shown.1.expect("the notified conversation");
+    assert_eq!(
+        (shown.0.as_str(), open.account.as_str(), open.id.as_str()),
+        ("unified:inbox", "work", note[0].id.as_str())
+    );
+    let thread = ask(
+        &mut app,
+        ClientMsg::Thread {
+            seq: 10,
+            account: open.account.clone(),
+            thread: open.thread.clone(),
+        },
+        |m| match m {
+            ServerMsg::Thread { messages, .. } => Some(messages),
+            _ => None,
+        },
+    )
+    .await;
+    assert!(
+        thread
+            .iter()
+            .any(|m| m.id == open.id && m.subject == "Fresh news")
+    );
+    assert_eq!(r.opened.load(std::sync::atomic::Ordering::Relaxed), 1);
     // Search over every account.
     let found = rows(&mut app, 8, "unified:inbox", "from:nadia").await;
     assert_eq!(found.len(), 1);
