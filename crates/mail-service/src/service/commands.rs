@@ -83,7 +83,15 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             read,
             flagged,
         } => done(seq, mail::mark(hub, &ids, read, flagged)),
-        ClientMsg::Move { seq, ids, to } => done(seq, super::moves::move_to(hub, &ids, &to)),
+        ClientMsg::Move {
+            seq,
+            ids,
+            to,
+            whole,
+        } => done(
+            seq,
+            super::moves::move_to(hub, &super::moves::expand(hub, ids, whole), &to),
+        ),
         ClientMsg::Undo { seq } => done(seq, super::moves::undo(hub)),
         ClientMsg::Send { seq, draft } => done(seq, mail::send(hub, &draft)),
         ClientMsg::Sync { seq, account } => {

@@ -43,6 +43,7 @@ async fn a_move_undone_then_one_sent() {
         seq,
         ids: vec![id.clone()],
         to: "work/Archive".into(),
+        whole: false,
     };
     // Moved at once here; undone within the window: back, same id.
     assert_eq!(done(&mut app, mv(2), 2).await, "");
@@ -64,5 +65,24 @@ async fn a_move_undone_then_one_sent() {
     })
     .await;
     assert!(!inbox(&mut app, 8).await.iter().any(|r| r.id == id));
+    // A row with its whole conversation: every message of it goes.
+    let conv = inbox(&mut app, 9)
+        .await
+        .into_iter()
+        .find(|r| r.count == 2)
+        .expect("a conversation");
+    let whole = ClientMsg::Move {
+        seq: 10,
+        ids: vec![conv.id.clone()],
+        to: "work/Archive".into(),
+        whole: true,
+    };
+    assert_eq!(done(&mut app, whole, 10).await, "");
+    assert!(
+        !inbox(&mut app, 11)
+            .await
+            .iter()
+            .any(|r| r.thread == conv.thread)
+    );
     stop(app, r).await;
 }

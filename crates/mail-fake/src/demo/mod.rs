@@ -66,6 +66,7 @@ impl Seeder<'_> {
             date: self.now - ago,
             refs: self.refs.clone(),
             body,
+            bulk: [SHOP, CINEMA, NIGHT].contains(&from),
         };
         self.store.append(b, &m.raw(), flags);
         id

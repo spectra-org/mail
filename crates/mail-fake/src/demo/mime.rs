@@ -25,6 +25,8 @@ pub struct Mail {
     /// The thread so far, oldest first (References; the last is In-Reply-To).
     pub refs: Vec<String>,
     pub body: Body,
+    /// A list's or a shop's mail: `List-Unsubscribe`.
+    pub bulk: bool,
 }
 
 fn list(v: &[Who]) -> String {
@@ -54,6 +56,12 @@ impl Mail {
             self.subject,
             rfc2822(self.date)
         );
+        if self.bulk {
+            h.push_str(&format!(
+                "List-Unsubscribe: <https://{}/unsubscribe>\r\n",
+                self.from.1.split('@').nth(1).unwrap_or("example.org")
+            ));
+        }
         if !self.cc.is_empty() {
             h.push_str(&format!("Cc: {}\r\n", list(&self.cc)));
         }

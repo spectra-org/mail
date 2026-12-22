@@ -115,3 +115,25 @@ pub fn undo(hub: &Arc<Hub>) -> Result<(), String> {
     hub.changed(touched);
     Ok(())
 }
+
+/// With `whole`: every message of each id's conversation in the same
+/// mailbox (a list row stands for its conversation).
+pub fn expand(hub: &Hub, ids: Vec<String>, whole: bool) -> Vec<String> {
+    if !whole {
+        return ids;
+    }
+    let s = hub.store.lock().unwrap();
+    let mut out = Vec::new();
+    for w in ids {
+        let Some(m) = super::convert::store_id(&w).and_then(|n| s.message(n)) else {
+            continue;
+        };
+        for t in s.thread(&m.envelope.account, &m.thread) {
+            let id = super::convert::wire_id(&t);
+            if t.envelope.mailbox == m.envelope.mailbox && !out.contains(&id) {
+                out.push(id);
+            }
+        }
+    }
+    out
+}

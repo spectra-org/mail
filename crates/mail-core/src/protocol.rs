@@ -97,6 +97,9 @@ pub enum ClientMsg {
         seq: u64,
         ids: Vec<String>,
         to: String,
+        /// Each id stands for its whole conversation in its mailbox (a list row).
+        #[serde(default)]
+        whole: bool,
     },
     /// Takes back the last move while it is held (its undo window).
     Undo {
