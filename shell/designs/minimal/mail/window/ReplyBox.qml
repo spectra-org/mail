@@ -35,12 +35,16 @@ Rectangle {
             return saved.to ?? [];
         if (mode === "forward")
             return [];
-        const out = [message.from_addr];
+        const named = (n, a) => n ? n + " <" + a + ">" : a;
+        const out = [named(message.from_name, message.from_addr ?? "")];
+        const seen = [(message.from_addr ?? "").toLowerCase()];
         if (mode === "all")
             for (const a of (message.to ?? []).concat(message.cc ?? [])) {
                 const addr = a.indexOf("<") >= 0 ? a.slice(a.indexOf("<") + 1, a.indexOf(">")) : a;
-                if (mine.every(i => i.toLowerCase() !== addr.toLowerCase()) && out.indexOf(addr) < 0)
-                    out.push(addr);
+                if (mine.every(i => i.toLowerCase() !== addr.toLowerCase()) && seen.indexOf(addr.toLowerCase()) < 0) {
+                    out.push(a);
+                    seen.push(addr.toLowerCase());
+                }
             }
         return out;
     }
@@ -188,8 +192,13 @@ Rectangle {
                 focus: true
                 onTextChanged: root.touched()
                 Component.onCompleted: {
-                    forceActiveFocus();
-                    cursorPosition = length;
+                    // A forward starts with whom it goes to.
+                    if (root.mode === "forward" && root.recipients.length === 0)
+                        to.forceActiveFocus();
+                    else {
+                        forceActiveFocus();
+                        cursorPosition = length;
+                    }
                 }
                 Keys.onPressed: event => {
                     if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && (event.modifiers & Qt.ControlModifier)) {

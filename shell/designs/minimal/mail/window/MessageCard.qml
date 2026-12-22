@@ -108,7 +108,7 @@ Rectangle {
                     role: "bodySmall"
                     color: Theme.outline
                     elide: Text.ElideRight
-                    text: root.hidden ? "" : "to " + (root.message.to ?? []).concat(root.message.cc ?? []).join(", ")
+                    text: root.hidden ? "" : "to " + (root.message.to ?? []).concat(root.message.cc ?? []).map(a => a.indexOf(" <") > 0 ? a.slice(0, a.indexOf(" <")) : a).join(", ")
                 }
             }
             Label {
@@ -142,13 +142,12 @@ Rectangle {
                 text: "Draft"
             }
             Button {
-                kind: "tonal"
                 icon: "edit"
                 text: "Continue"
                 onClicked: MailDrafts.resume(root.message)
             }
             Button {
-                kind: "plain"
+                kind: "tonal"
                 text: "Discard"
                 onClicked: MailDrafts.open(root.message.id, d => {
                     if (d)
