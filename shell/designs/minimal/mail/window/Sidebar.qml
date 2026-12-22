@@ -167,21 +167,17 @@ Rectangle {
         width: root.width - 2 * Look.space.md
         spacing: 2
 
-        SideItem {
-            width: parent.width
-            slim: root.slim
-            icon: "person_add"
-            text: "Add account"
-            selected: Mail.page === "add"
-            onClicked: Mail.page = "add"
-        }
+        // Accounts, as in every Spectra app: the accounts page in the main
+        // area (add, sign in, settings per account); its state in a word.
         SideItem {
             width: parent.width
             slim: root.slim
             icon: "manage_accounts"
-            text: "Accounts and settings"
-            selected: Mail.page === "settings"
-            onClicked: Mail.page = "settings"
+            text: "Accounts"
+            note: MailAccounts.note
+            warn: MailAccounts.problems.length > 0
+            selected: Mail.page === "accounts"
+            onClicked: Mail.page = Mail.page === "accounts" ? "" : "accounts"
         }
     }
 }

@@ -225,9 +225,10 @@ Singleton {
         }, () => root.reloadThread());
     }
 
-    function sync(): void {
+    function sync(account: var): void {
         MailLink.request({
-            type: "sync"
+            type: "sync",
+            account: account ?? ""
         }, null);
     }
 

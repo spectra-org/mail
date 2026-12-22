@@ -7,7 +7,8 @@ import ".."
 // A sidebar entry: a glyph (or an account's dot), the name, a count;
 // slim (the rail): the glyph only, a dot for unread.
 //   icon, dot (a colour; icon ""), text, count, accent (unread count in
-//   primary), selected, slim, indent, trailing (a glyph at the end);
+//   primary), selected, slim, indent, trailing (a glyph at the end),
+//   note, warn (a word for the count, in red);
 //   clicked()
 ListRow {
     id: root
@@ -20,6 +21,9 @@ ListRow {
     property bool slim: false
     property int indent: 0
     property string trailing: ""
+    // A word in place of the count ("1 problem"); `warn`: in the error colour.
+    property string note: ""
+    property bool warn: false
 
     height: Look.control.sm
     radius: Look.radiusSmall
@@ -72,8 +76,8 @@ ListRow {
         anchors.verticalCenter: parent.verticalCenter
         role: "label"
         tabular: true
-        color: root.accent || root.selected ? Theme.primary : Theme.outline
-        text: root.count > 0 ? root.count : ""
+        color: root.warn ? Theme.error : root.accent || root.selected ? Theme.primary : Theme.outline
+        text: root.note !== "" ? root.note : root.count > 0 ? root.count : ""
     }
     Icon {
         id: tr

@@ -14,7 +14,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAdd", "MailSettings", "MailFrom", "HtmlAdapted", "HtmlOriginal"]
+    readonly property var all: ["MailWindow", "MailRail", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -101,11 +101,19 @@ ShellRoot {
             Mail.current = null;
             Mail.messages = [];
             return Qt.size(1100, 700);
-        case "MailAdd":
-            Mail.page = "add";
-            return big;
-        case "MailSettings":
-            Mail.page = "settings";
+        case "MailAccounts":
+        case "MailAccountWork":
+        case "MailAccountAdd":
+        case "MailAccountServers":
+            // Home's password was refused: the page opens on it.
+            MailLink.state = state({
+                accounts: Fake.accounts.map(a => a.name === "Home" ? Object.assign({}, a, {
+                        status: "sign_in",
+                        login: "needed",
+                        error: "the server refused the password"
+                    }) : a)
+            });
+            Mail.page = "accounts";
             return big;
         case "MailFrom":
             shown = "from";
@@ -121,6 +129,20 @@ ShellRoot {
         return big;
     }
 
+    // The item named `name` under `item` (the add form inside the page's loader).
+    function find(item: var, name: string): var {
+        if (!item)
+            return null;
+        if (item.objectName === name)
+            return item;
+        for (const c of item.children ?? []) {
+            const f = find(c, name);
+            if (f)
+                return f;
+        }
+        return null;
+    }
+
     function next(): void {
         index += 1;
         if (index >= pages.length) {
@@ -128,13 +150,22 @@ ShellRoot {
             return;
         }
         win.size = setUp(pages[index]);
-        if (pages[index] === "MailAdd")
+        const p = pages[index];
+        if (p === "MailAccountWork" || p === "MailAccountAdd" || p === "MailAccountServers")
             Qt.callLater(() => {
-                const add = view.item.addPage;
-                if (add) {
-                    add.typed = "sam.example@proton.me";
-                    add.found = Fake.found;
-                }
+                const page = view.item.accountsPage;
+                page.pick(p === "MailAccountWork" ? "Work" : "+");
+                if (p === "MailAccountWork")
+                    return;
+                Qt.callLater(() => {
+                    const add = root.find(page, "mailAccountAdd");
+                    if (!add)
+                        return;
+                    add.type(p === "MailAccountAdd" ? "sam.example@proton.me" : "sam@northwind.example");
+                    add.use(p === "MailAccountAdd" ? Fake.found : Fake.foundImap);
+                    if (p === "MailAccountServers")
+                        add.step = 2;
+                });
             });
         grab.restart();
     }

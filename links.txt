@@ -7,3 +7,5 @@ shell/designs/minimal/Look.qml kit qml/designs/minimal/Look.qml
 shell/designs/minimal/blocks kit qml/designs/minimal/blocks
 shell/designs/minimal/motion kit qml/designs/minimal/motion
 shell/modules/windows kit qml/modules/windows
+shell/designs/minimal/accounts kit qml/designs/minimal/accounts
+shell/modules/accounts kit qml/modules/accounts

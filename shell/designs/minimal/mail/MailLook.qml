@@ -26,7 +26,9 @@ Singleton {
     readonly property int pad: Look.space.lg
     readonly property int readerMax: 860
     readonly property size composeSize: Qt.size(720, 640)
-    readonly property int addWidth: 460
+    readonly property int accountList: 240
+    readonly property int accountKey: 96
+    readonly property int accountsNarrow: 600
     readonly property var avatarColors: [Theme.primary, Theme.green, Theme.yellow, Theme.sky, Theme.red, Theme.teal, Theme.mauve, Theme.peach]
 
     // An account's colour: its theme role name (`mauve`), else primary.

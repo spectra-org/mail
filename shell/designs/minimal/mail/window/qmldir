@@ -10,8 +10,6 @@ MessageBody MessageBody.qml
 ReplyBox ReplyBox.qml
 ComposeWindow ComposeWindow.qml
 FromPicker FromPicker.qml
-AddAccount AddAccount.qml
-SettingsPage SettingsPage.qml
 StatusLine StatusLine.qml
 AccountChip AccountChip.qml
 Avatar Avatar.qml

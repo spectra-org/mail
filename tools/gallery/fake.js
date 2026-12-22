@@ -18,7 +18,9 @@ const accounts = [
         pending: 0,
         managed: true,
         spellcheck: "en_GB",
-        signature: ""
+        signature: "",
+        auth: "file",
+        host: "127.0.0.1"
     },
     {
         name: "Work",
@@ -31,7 +33,9 @@ const accounts = [
         pending: 0,
         managed: false,
         spellcheck: "de_DE",
-        signature: ""
+        signature: "",
+        auth: "password",
+        host: "imap.northwind.example"
     },
     {
         name: "Home",
@@ -44,7 +48,9 @@ const accounts = [
         pending: 0,
         managed: false,
         spellcheck: "",
-        signature: ""
+        signature: "",
+        auth: "password",
+        host: "mail.home.example"
     }
 ];
 
@@ -208,4 +214,23 @@ const found = {
     username: "sam.example@proton.me",
     needs: ["bridge_password"],
     note: "Through Proton Mail Bridge (a paid Proton plan): use the Bridge password Bridge shows for this address."
+};
+
+const foundImap = {
+    kind: "imap",
+    source: "ispdb",
+    provider: "Northwind Mail",
+    imap: {
+        host: "imap.northwind.example",
+        port: 993,
+        security: "tls"
+    },
+    smtp: {
+        host: "smtp.northwind.example",
+        port: 465,
+        security: "tls"
+    },
+    username: "",
+    needs: ["password"],
+    note: ""
 };

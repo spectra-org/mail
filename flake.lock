@@ -93,11 +93,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797162000,
-        "narHash": "sha256-BWW+MicgXz7m0UKERgOZnPkBDaP5JpI7FhKByshwTsY=",
+        "lastModified": 1797944438,
+        "narHash": "sha256-YnoU8SAZjjKBpNUfH/rwyZEscyqnTE5DkBvzilslllQ=",
         "ref": "master",
-        "rev": "ded75929b067c7e098cc3c96a75e0224c30580be",
-        "revCount": 38,
+        "rev": "168e9835b01426bdb9200bcb2acab17c29b3d34e",
+        "revCount": 41,
         "type": "git",
         "url": "https://github.com/spectra-org/kit"
       },

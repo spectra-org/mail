@@ -4,6 +4,7 @@ import "../../../../modules/mail"
 import "../.."
 import "../../blocks"
 import ".."
+import "../accounts"
 
 // The window's content (MW1): the sidebar (or its rail), the list and the
 // conversation; Add account and Settings take the two right panes. A
@@ -21,7 +22,9 @@ FocusScope {
     readonly property bool rail: sidebarPref !== "" ? sidebarPref === "rail" : (Mail.state.window?.sidebar === "rail" || width < (Mail.state.window?.rail_below ?? 1100))
     property bool reading: false
     readonly property alias reader: reader
-    readonly property Item addPage: add.item
+    readonly property Item accountsPage: accounts.item
+    // The accounts page: asked for, or no account yet (its add steps).
+    readonly property bool accountsShown: Mail.page === "accounts" || (MailLink.connected || !MailLink.live) && (MailLink.state.accounts ?? []).length === 0
 
     function toggleSidebar(): void {
         Mail.setPref("sidebar", rail ? "open" : "rail");
@@ -30,8 +33,11 @@ FocusScope {
     function key(e: var): void {
         const ids = Mail.current ? Mail.threadIds() : [];
         const t = e.text;
-        if (Mail.page !== "")
+        if (root.accountsShown) {
+            if (e.key === Qt.Key_Escape && Mail.page !== "")
+                Mail.page = "";
             return;
+        }
         if (e.key === Qt.Key_Escape && root.narrow && root.reading) {
             root.reading = false;
         } else if (t === "j" || e.key === Qt.Key_Down) {
@@ -97,13 +103,13 @@ FocusScope {
 
         MailList {
             id: list
-            visible: Mail.page === "" && (!root.narrow || !root.reading)
+            visible: !root.accountsShown && (!root.narrow || !root.reading)
             width: root.narrow ? panes.width : (root.rail ? MailLook.listRail : MailLook.list)
             height: parent.height
             now: root.now
         }
         Rectangle {
-            visible: !root.narrow && Mail.page === ""
+            visible: !root.narrow && !root.accountsShown
             x: list.width
             width: 1
             height: parent.height
@@ -111,7 +117,7 @@ FocusScope {
         }
         Reader {
             id: reader
-            visible: Mail.page === "" && (!root.narrow || root.reading)
+            visible: !root.accountsShown && (!root.narrow || root.reading)
             x: root.narrow ? 0 : list.width + 1
             width: panes.width - x
             height: parent.height
@@ -119,25 +125,11 @@ FocusScope {
             onBacked: root.reading = false
         }
         Loader {
-            id: add
-            active: Mail.page === "add"
+            id: accounts
+            active: root.accountsShown
             anchors.fill: parent
-            sourceComponent: AddAccount {
-                onDone: {
-                    Mail.page = "";
-                    root.forceActiveFocus();
-                }
-            }
-        }
-        Loader {
-            active: Mail.page === "settings"
-            anchors.fill: parent
-            sourceComponent: SettingsPage {
-                onDone: {
-                    Mail.page = "";
-                    root.forceActiveFocus();
-                }
-            }
+            anchors.margins: Look.space.md
+            sourceComponent: MailAccountsPage {}
         }
     }
 

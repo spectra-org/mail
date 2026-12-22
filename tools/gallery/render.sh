@@ -2,7 +2,7 @@
 # Renders the Mail window's gallery pages to PNGs, off-screen, with fake
 # data only (no service, no mail server), to compare with the
 # mockups (docs/designs/mockups: MailWindow, MailReading, MailCompose,
-# MailAddAccount, MailHtml).
+# MailAccounts with the accounts kit, MailHtml).
 #   tools/gallery/render.sh <outdir> [filled|outlined|flat|all] [Page,Page]
 # Pages: Mail{Window,Rail,Narrow,Reply,Sharing,Empty,Add,Settings,From},
 # Html{Adapted,Original}.
