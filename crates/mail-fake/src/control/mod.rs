@@ -39,6 +39,11 @@ pub struct Control {
     pub users: Arc<Vec<ProtonUser>>,
     /// Says "no keychain" instead of signing in.
     pub no_keychain: bool,
+    /// The IMAP certificate `ExportTLSCertificates` writes (Bridge 3 keeps
+    /// it in its vault; there is no cert.pem until it is exported).
+    pub imap_cert: Option<String>,
+    /// The users Bridge has signed in (indexes into `users`).
+    pub signed: Arc<Mutex<Vec<usize>>>,
     pub log: Arc<Mutex<Vec<String>>>,
     cert: Arc<Cert>,
     token: String,
@@ -51,12 +56,19 @@ impl Control {
         Control {
             users: Arc::new(users),
             no_keychain: false,
+            imap_cert: None,
+            signed: Arc::default(),
             log: Arc::default(),
             cert: Arc::new(Cert::self_signed()),
             token: format!("token-{}", std::process::id()),
             login: Arc::default(),
             stream: Arc::default(),
         }
+    }
+
+    pub fn with_imap_cert(mut self, pem: Option<String>) -> Control {
+        self.imap_cert = pem;
+        self
     }
 
     /// Serves on `<dir>/bridge.sock` and writes `<dir>/grpcServerConfig.json`

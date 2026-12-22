@@ -213,6 +213,7 @@ Singleton {
             security_key: "This account signs in with a security key only: Mail can't use one yet",
             no_keychain: "Bridge found no keyring to keep its keys in (a Secret Service, e.g. GNOME Keyring or KeePassXC)",
             busy: "Bridge's own window is open: close it, then try again",
+            bridge_cert: "Bridge didn't hand over its certificate: try again; if it stays, restart Bridge (systemctl --user restart spectra-mail-bridge)",
             captcha: "Proton wants a human check first: sign in once at account.proton.me in a browser, then try again here",
             not_started: "That sign-in ran out: start again",
             not_keyring: "Signed in by a password file or command: change it in the config",

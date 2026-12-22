@@ -33,8 +33,14 @@ async fn proton_signs_in_with_code_and_mailbox_password() {
         code: Some("123456".into()),
         mailbox_password: Some("mailbox-pass".into()),
         bridge_password: s.proton.password.clone(),
-        addresses: vec!["me@proton.example".into(), "alias@proton.example".into()],
-    }]);
+        addresses: vec![
+            "me@proton.example".into(),
+            "alias@proton.example".into(),
+            "other@proton.example".into(),
+        ],
+    }])
+    // As Bridge 3.27: its IMAP certificate only through the control.
+    .with_imap_cert(s.proton.cert.as_ref().map(|c| c.pem.clone()));
     let log = control.log.clone();
     let task = control.serve(bridge.path()).unwrap();
     let dir = tempfile::tempdir().unwrap();
@@ -44,6 +50,8 @@ async fn proton_signs_in_with_code_and_mailbox_password() {
     cfg.accounts.clear();
     cfg.proton.settings = bridge.path().to_string_lossy().into_owned();
     cfg.proton.bridge = spectra_mail_core::config::Bridge::Find;
+    // No certificate configured or exported: Mail must get Bridge's.
+    cfg.proton.cert = String::new();
     let r = start(dir.path(), cfg, secrets.clone()).await;
     let (mut app, _) = client(dir.path(), Role::App).await;
     form.name = "pm".into();
@@ -111,6 +119,45 @@ async fn proton_signs_in_with_code_and_mailbox_password() {
             f.display()
         );
     }
+    // Bridge's key, written beside the certificate, was removed with its folder.
+    let mine = format!(
+        "{}{}.",
+        crate::adapters::proton::CERT_FOLDER_PREFIX,
+        std::process::id()
+    );
+    let base = std::env::var_os("XDG_RUNTIME_DIR")
+        .filter(|d| !d.is_empty())
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
+    let left = std::fs::read_dir(base)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|e| e.file_name().to_string_lossy().starts_with(&mine));
+    assert!(!left, "the certificate folder stayed");
+
+    // Bridge has the user now: a second sign-in takes its login, no Login.
+    let logins = |l: &Vec<String>| l.iter().filter(|m| *m == "Login").count();
+    let before = logins(&log.lock().unwrap());
+    let again = ClientMsg::SignIn {
+        seq: 8,
+        account: Some({
+            let mut f = form.clone();
+            f.name = "pm2".into();
+            f
+        }),
+        name: String::new(),
+        password: "proton-pass".into(),
+    };
+    assert_eq!(step(&mut app, again, 8).await, "done:");
+    assert_eq!(logins(&log.lock().unwrap()), before);
+    state_where(&mut app, |st| {
+        st.accounts
+            .iter()
+            .any(|a| a.name == "pm2" && a.status == Status::Online)
+    })
+    .await;
+
     // An answer without a sign-in running.
     assert_eq!(
         step(&mut app, answer(7, "1", ""), 7).await,

@@ -4,6 +4,7 @@
 //! on success the user's Bridge password, which the account keeps. The
 //! Proton password goes to Bridge and is dropped.
 
+mod cert;
 mod config;
 mod grpc;
 mod wire;
@@ -21,6 +22,8 @@ use crate::ports::signin::{Answer, Login, Result, SignIn, SignInError, Step};
 use grpc::{Channel, Reply, Status};
 use wire::{Event, Login as Ev};
 
+#[cfg(test)]
+pub use cert::PREFIX as CERT_FOLDER_PREFIX;
 pub use config::FILE as CONFIG_FILE;
 
 /// How long Bridge may take to answer a step (Proton's servers behind it).
@@ -37,11 +40,13 @@ pub struct BridgeControl {
     open: Mutex<HashMap<String, Session>>,
 }
 
-fn unreachable(s: Status) -> SignInError {
-    if s.code == grpc::ALREADY_EXISTS {
-        SignInError::Busy
-    } else {
-        SignInError::Unreachable(s.message)
+/// A failed call: the connection gone (`no_bridge`), its control held
+/// by Bridge's own window (`busy`), else Bridge's answer (`server`).
+fn failed(method: &'static str) -> impl Fn(Status) -> SignInError {
+    move |s| match s.code {
+        grpc::ALREADY_EXISTS => SignInError::Busy,
+        0 => SignInError::Unreachable(format!("{method}: {}", s.message)),
+        c => SignInError::Other(format!("{method}: status {c}")),
     }
 }
 
@@ -88,7 +93,13 @@ impl BridgeControl {
         let _: wire::Empty = channel
             .unary("GuiReady", &wire::Empty {})
             .await
-            .map_err(unreachable)?;
+            .map_err(failed("GuiReady"))?;
+        // Bridge signed in to this account already (its window, or an
+        // earlier try that stopped after Bridge): its login, no new one.
+        if let Some(login) = signed_in(&channel, address).await? {
+            drop(password);
+            return Ok(Step::Done(login));
+        }
         let events = channel
             .stream(
                 "RunEventStream",
@@ -97,7 +108,7 @@ impl BridgeControl {
                 },
             )
             .await
-            .map_err(unreachable)?;
+            .map_err(failed("RunEventStream"))?;
         let s = Session { channel, events };
         let req = wire::LoginRequest {
             username: address.into(),
@@ -105,7 +116,11 @@ impl BridgeControl {
             use_hv_details: None,
         };
         drop(password);
-        let _: wire::Empty = s.channel.unary("Login", &req).await.map_err(unreachable)?;
+        let _: wire::Empty = s
+            .channel
+            .unary("Login", &req)
+            .await
+            .map_err(failed("Login"))?;
         self.next(address, s).await
     }
 
@@ -114,8 +129,8 @@ impl BridgeControl {
         let ev = loop {
             let got = spectra_rt::time::timeout(STEP, s.events.next::<wire::StreamEvent>()).await;
             match got {
-                Err(_) => return Err(SignInError::Unreachable("Bridge didn't answer".into())),
-                Ok(Err(e)) => return Err(unreachable(e)),
+                Err(_) => return Err(SignInError::Other("Bridge didn't answer in time".into())),
+                Ok(Err(e)) => return Err(failed("RunEventStream")(e)),
                 Ok(Ok(None)) => return Err(SignInError::Unreachable("Bridge stopped".into())),
                 Ok(Ok(Some(e))) => match e.event {
                     Some(Event::Login(l)) => match l.event {
@@ -166,23 +181,13 @@ impl BridgeControl {
                     .channel
                     .unary("GetUser", &wire::StringValue { value: f.user_id })
                     .await;
+                let user = user.map_err(failed("GetUser"));
+                let login = match user {
+                    Ok(u) => login_of(&s.channel, address, u).await,
+                    Err(e) => Err(e),
+                };
                 self.end(s).await;
-                let user = user.map_err(unreachable)?;
-                let password = String::from_utf8(user.password)
-                    .map_err(|_| SignInError::Other("Bridge gave no password".into()))?;
-                let wanted = address.to_lowercase();
-                let username = user
-                    .addresses
-                    .iter()
-                    .find(|a| a.to_lowercase() == wanted)
-                    .or(user.addresses.first())
-                    .cloned()
-                    .unwrap_or(user.username);
-                Ok(Step::Done(Login {
-                    username,
-                    password,
-                    addresses: user.addresses,
-                }))
+                login.map(Step::Done)
             }
         }
     }
@@ -209,9 +214,56 @@ impl BridgeControl {
             use_hv_details: None,
         };
         drop(secret);
-        let _: wire::Empty = s.channel.unary(method, &req).await.map_err(unreachable)?;
+        let _: wire::Empty = s
+            .channel
+            .unary(method, &req)
+            .await
+            .map_err(failed(method))?;
         self.next(address, s).await
     }
+}
+
+/// The user Bridge has signed in already with `address`, if any.
+async fn signed_in(ch: &Channel, address: &str) -> Result<Option<Login>> {
+    let list: wire::UserList = ch
+        .unary("GetUserList", &wire::Empty {})
+        .await
+        .map_err(failed("GetUserList"))?;
+    let wanted = address.to_lowercase();
+    let found = list.users.into_iter().find(|u| {
+        u.state == wire::CONNECTED
+            && (u.username.to_lowercase() == wanted
+                || u.addresses.iter().any(|a| a.to_lowercase() == wanted))
+    });
+    match found {
+        Some(u) => {
+            eprintln!("mail: Bridge has this account signed in already");
+            login_of(ch, address, u).await.map(Some)
+        }
+        None => Ok(None),
+    }
+}
+
+/// The login Bridge gives `user`, with Bridge's certificate.
+async fn login_of(ch: &Channel, address: &str, user: wire::User) -> Result<Login> {
+    let password = String::from_utf8(user.password)
+        .ok()
+        .filter(|p| !p.is_empty())
+        .ok_or_else(|| SignInError::Other("Bridge gave no password".into()))?;
+    let wanted = address.to_lowercase();
+    let username = user
+        .addresses
+        .iter()
+        .find(|a| a.to_lowercase() == wanted)
+        .or(user.addresses.first())
+        .cloned()
+        .unwrap_or(user.username);
+    Ok(Login {
+        username,
+        password,
+        addresses: user.addresses,
+        cert: cert::export(ch).await,
+    })
 }
 
 impl SignIn for BridgeControl {

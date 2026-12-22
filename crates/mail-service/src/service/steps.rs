@@ -125,8 +125,9 @@ async fn settle(
             done(seq, Err(e.kind().into()))
         }
         Err(e) => {
+            // The reason has a method, a status or an I/O error, no secret.
             if let SignInError::Unreachable(why) | SignInError::Other(why) = &e {
-                eprintln!("mail: sign-in stopped: {} ({})", e.kind(), why.len());
+                eprintln!("mail: sign-in stopped: {} ({why})", e.kind());
             }
             done(seq, Err(e.kind().into()))
         }
@@ -136,9 +137,15 @@ async fn settle(
                 login.addresses.len()
             );
             let r = if p.again {
+                if let Some(cert) = login.cert {
+                    accounts::keep_cert(hub, &name, cert);
+                }
                 signin::login(hub, &name, login.password).await
             } else {
                 let mut c = p.account;
+                if c.tls_cert.is_none() {
+                    c.tls_cert = login.cert;
+                }
                 if login.username.to_lowercase() != c.address.to_lowercase() {
                     c.username = Some(login.username.clone());
                 }

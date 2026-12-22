@@ -28,6 +28,20 @@ pub async fn answers(port: u16) -> bool {
     )
 }
 
+/// Bridge opens its IMAP port only once it has a user: right after the
+/// first sign-in it may take a moment.
+pub async fn answers_soon(port: u16) -> bool {
+    for i in 0..20 {
+        if answers(port).await {
+            return true;
+        }
+        if i < 19 {
+            spectra_rt::time::sleep(Duration::from_millis(500)).await;
+        }
+    }
+    false
+}
+
 pub struct Runner {
     child: Mutex<Option<Child>>,
 }

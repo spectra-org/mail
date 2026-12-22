@@ -25,6 +25,9 @@ pub struct Login {
     pub password: String,
     /// Every address of the account (identities).
     pub addresses: Vec<String>,
+    /// The certificate the servers present (PEM), when the provider
+    /// hands it over (Bridge's own, kept in its vault).
+    pub cert: Option<String>,
 }
 
 impl std::fmt::Debug for Login {

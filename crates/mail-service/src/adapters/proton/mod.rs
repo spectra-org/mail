@@ -7,6 +7,8 @@ pub mod bridge;
 mod control;
 pub mod labels;
 
+#[cfg(test)]
+pub use control::CERT_FOLDER_PREFIX;
 pub use control::CONFIG_FILE;
 
 use spectra_mail_core::Config;
@@ -75,7 +77,7 @@ impl Provider for ProtonProvider {
             let port = a.imap.as_ref().map_or(cfg.proton.imap_port, |s| s.port);
             if cfg.proton.bridge == Bridge::Run {
                 bridge::RUNNER.ensure(&cfg.proton.command, port).await?;
-            } else if !bridge::answers(port).await {
+            } else if !bridge::answers_soon(port).await {
                 return Err("Proton Mail Bridge isn't running: let Mail start it ([proton] bridge = \"run\", the default; Nix: programs.spectra.mail.proton.runBridge = true)".into());
             }
             if a.tls_cert.is_none() {

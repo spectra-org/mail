@@ -46,6 +46,12 @@ pub struct User {
 }
 
 #[derive(Clone, PartialEq, Message)]
+pub struct UserList {
+    #[prost(message, repeated, tag = "1")]
+    pub users: Vec<User>,
+}
+
+#[derive(Clone, PartialEq, Message)]
 pub struct StreamEvent {
     #[prost(oneof = "Event", tags = "1, 2, 6")]
     pub event: Option<Event>,
@@ -64,7 +70,7 @@ pub enum Event {
 
 #[derive(Clone, PartialEq, Message)]
 pub struct LoginEvent {
-    #[prost(oneof = "Login", tags = "1, 2, 3, 4")]
+    #[prost(oneof = "Login", tags = "1, 2, 3, 4, 5")]
     pub event: Option<Login>,
 }
 
@@ -78,6 +84,8 @@ pub enum Login {
     TwoPasswordRequested(Username),
     #[prost(message, tag = "4")]
     Finished(Finished),
+    #[prost(message, tag = "5")]
+    AlreadyLoggedIn(Finished),
 }
 
 #[derive(Clone, PartialEq, Message)]

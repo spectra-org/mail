@@ -55,6 +55,14 @@ pub struct User {
     pub addresses: Vec<String>,
 }
 
+pub const CONNECTED: i32 = 2;
+
+#[derive(Clone, PartialEq, Message)]
+pub struct UserList {
+    #[prost(message, repeated, tag = "1")]
+    pub users: Vec<User>,
+}
+
 #[derive(Clone, PartialEq, Message)]
 pub struct StreamEvent {
     #[prost(oneof = "Event", tags = "2, 6")]

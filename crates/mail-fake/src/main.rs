@@ -107,9 +107,15 @@ fn main() -> anyhow::Result<()> {
                         code: tfa.clone(),
                         mailbox_password: mailbox.clone(),
                         bridge_password: password.clone(),
-                        addresses: vec![user.clone()],
+                        // Bridge 3.27 lists every address of the account.
+                        addresses: vec![
+                            user.clone(),
+                            format!("alias.{user}"),
+                            format!("other.{user}"),
+                        ],
                     },
                 ])
+                .with_imap_cert(fake.cert.as_ref().map(|c| c.pem.clone()))
                 .serve(std::path::Path::new(d))?,
             ),
             None => None,

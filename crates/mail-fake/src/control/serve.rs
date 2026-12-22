@@ -122,6 +122,25 @@ async fn call(c: Control, req: http::Request<h2::RecvStream>, respond: SendRespo
             *c.login.lock().unwrap() = Default::default();
             reply(respond, &wire::Empty {});
         }
+        "GetUserList" => {
+            let signed = c.signed.lock().unwrap().clone();
+            let users = signed
+                .iter()
+                .map(|&i| user(&format!("u{i}"), &c.users[i]))
+                .collect();
+            reply(respond, &wire::UserList { users });
+        }
+        "ExportTLSCertificates" => {
+            let dir = wire::StringValue::decode(msg).unwrap_or_default().value;
+            reply(respond, &wire::Empty {});
+            // As Bridge: after the answer, the certificate and its key.
+            if let Some(pem) = c.imap_cert.clone() {
+                spectra_rt::time::sleep(std::time::Duration::from_millis(50)).await;
+                let d = std::path::Path::new(&dir);
+                let _ = std::fs::write(d.join("cert.pem"), pem);
+                let _ = std::fs::write(d.join("key.pem"), "fake key");
+            }
+        }
         "GetUser" => {
             let id = wire::StringValue::decode(msg).unwrap_or_default().value;
             match id
@@ -222,6 +241,7 @@ fn ask(c: &Control, address: &str, u: usize) {
     } else {
         *l = Default::default();
         drop(l);
+        c.signed.lock().unwrap().push(u);
         event(
             c,
             Login::Finished(wire::Finished {
@@ -244,6 +264,16 @@ fn login(c: &Control, address: &str, password: &str) {
                     c,
                     Event::Keychain(wire::KeychainEvent {
                         has_no_keychain: Some(wire::Empty {}),
+                    }),
+                );
+                return;
+            }
+            if c.signed.lock().unwrap().contains(&i) {
+                event(
+                    c,
+                    Login::AlreadyLoggedIn(wire::Finished {
+                        user_id: format!("u{i}"),
+                        was_signed_out: false,
                     }),
                 );
                 return;
@@ -285,6 +315,7 @@ fn second(c: &Control, password: &str) {
         Some(i) if stage == "second" => {
             if c.users[i].mailbox_password.as_deref() == Some(password) {
                 *c.login.lock().unwrap() = Default::default();
+                c.signed.lock().unwrap().push(i);
                 event(
                     c,
                     Login::Finished(wire::Finished {

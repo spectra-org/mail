@@ -30,12 +30,14 @@ pub async fn try_sign_in(hub: &Hub, c: &AccountConfig, secret: &str) -> Result<u
     let p = adapters::provider(&c.kind).ok_or("bad_kind")?;
     let cfg = hub.config();
     let settled = p.settle(c, &cfg);
-    p.ready(&settled, &cfg)
-        .await
-        .map_err(|_| match c.kind.as_str() {
+    p.ready(&settled, &cfg).await.map_err(|why| {
+        eprintln!("mail: not ready: {why}");
+        match c.kind.as_str() {
+            "proton" if why.contains("certificate") => "bridge_cert",
             "proton" => "no_bridge",
             _ => "server",
-        })?;
+        }
+    })?;
     if secret.is_empty() {
         return Err("no_password".into());
     }

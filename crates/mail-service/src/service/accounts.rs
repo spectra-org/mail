@@ -217,3 +217,16 @@ pub async fn remove(hub: &Arc<Hub>, name: &str) -> Result<(), String> {
     hub.changed(vec![name.to_string()]);
     Ok(())
 }
+
+/// Keeps Bridge's certificate with an account added in the app (a
+/// config account names its own, `[proton] cert`).
+pub fn keep_cert(hub: &Arc<Hub>, name: &str, cert: String) {
+    let Some(file) = hub.accounts_file.clone() else {
+        return;
+    };
+    let mut f = spectra_accounts::Fields::new();
+    f.insert("tls_cert".into(), serde_json::Value::String(cert));
+    if store::edit(&file, |s| s.update(name, f)).is_err() {
+        eprintln!("mail: the certificate wasn't kept");
+    }
+}
