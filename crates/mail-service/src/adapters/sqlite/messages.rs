@@ -83,6 +83,23 @@ fn index_one(tx: &rusqlite::Transaction<'_>, id: i64, e: &Envelope, body: &str) 
 
 impl SqliteStore {
     pub(super) fn apply_changes(&mut self, account: &str, mailbox: &str, c: &Changes) -> Vec<i64> {
+        // What the outbox still has to send wins over the server's older
+        // word (else a read mail turns unread until the outbox ran).
+        let pending: Vec<crate::domain::draft::Op> = self
+            .pending(account)
+            .into_iter()
+            .map(|p| p.op)
+            .filter(|op| match op {
+                crate::domain::draft::Op::Flags { mailbox: m, .. }
+                | crate::domain::draft::Op::Move { mailbox: m, .. } => m == mailbox,
+                _ => false,
+            })
+            .collect();
+        let moving = |uid: u32| {
+            pending.iter().any(|op| {
+                matches!(op, crate::domain::draft::Op::Move { uids, .. } if uids.contains(&uid))
+            })
+        };
         let tx = self.db.transaction().expect("tx");
         let mut new = Vec::new();
         if c.reset {
@@ -110,6 +127,14 @@ impl SqliteStore {
             .expect("removed");
         }
         for (uid, f) in &c.flags {
+            let mut f = *f;
+            for op in &pending {
+                if let crate::domain::draft::Op::Flags { uids, .. } = op
+                    && uids.contains(uid)
+                {
+                    op.apply(&mut f);
+                }
+            }
             tx.execute(
                 "UPDATE messages SET seen = ?4, flagged = ?5, answered = ?6, draft = ?7
                  WHERE account = ?1 AND mailbox = ?2 AND uid = ?3",
@@ -120,6 +145,9 @@ impl SqliteStore {
             .expect("flags");
         }
         for (e, raw) in &c.added {
+            if moving(e.uid) {
+                continue;
+            }
             let body = raw
                 .as_deref()
                 .and_then(parse)

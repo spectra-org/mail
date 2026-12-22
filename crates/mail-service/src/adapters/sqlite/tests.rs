@@ -270,3 +270,78 @@ fn mailboxes_gone_take_their_mail() {
     s.remove_account("work");
     assert!(s.mailboxes(Some("work")).is_empty());
 }
+
+// What the window did and the outbox hasn't sent yet wins over the
+// server's older word: a sync in between must not flip it back.
+#[test]
+fn a_sync_keeps_pending_changes() {
+    let mut s = store();
+    let state = SyncState {
+        uidvalidity: 1,
+        uidnext: 10,
+        modseq: 0,
+    };
+    let id = |s: &SqliteStore, uid: u32| {
+        s.thread(
+            "work",
+            &s.rows(
+                &View::Unified(Role::Inbox),
+                &Query::parse("account:work"),
+                0,
+                1,
+            )
+            .0[0]
+                .thread,
+        )
+        .into_iter()
+        .find(|m| m.envelope.uid == uid)
+        .unwrap()
+        .id
+    };
+    let one = id(&s, 1);
+    s.set_flags(&[one], Some(true), None);
+    s.outbox_push(
+        "work",
+        &Op::Flags {
+            mailbox: "INBOX".into(),
+            uids: vec![1],
+            seen: Some(true),
+            flagged: None,
+        },
+    );
+    s.apply(
+        "work",
+        "INBOX",
+        &Changes {
+            state,
+            flags: vec![(1, Flags::default()), (2, Flags::default())],
+            ..Default::default()
+        },
+    );
+    assert_eq!(s.unread("work"), 1, "uid 1 stays read, uid 2 is unread");
+
+    let two = id(&s, 2);
+    s.move_local(&[two], "Archive");
+    s.outbox_push(
+        "work",
+        &Op::Move {
+            mailbox: "INBOX".into(),
+            uids: vec![2],
+            to: "Archive".into(),
+        },
+    );
+    s.apply(
+        "work",
+        "INBOX",
+        &Changes {
+            state,
+            added: vec![(env(2, "b@x", &["a@x"], "Priya", "Re: Roadmap", 200), None)],
+            ..Default::default()
+        },
+    );
+    assert_eq!(
+        s.uids("work", "INBOX"),
+        [1],
+        "the moved one doesn't come back"
+    );
+}

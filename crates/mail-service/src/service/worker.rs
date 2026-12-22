@@ -110,9 +110,11 @@ async fn session(
     let mut push: Option<Box<dyn Push>> = None;
     let mut first = true;
     loop {
+        // The outbox first: the window's changes reach the server before a
+        // sync reads its flags back (the store keeps pending ones anyway).
+        outbox::run(hub, live, remote.as_mut(), p, &settled, &secret).await?;
         sync_all(hub, live, remote.as_mut(), first).await?;
         first = false;
-        outbox::run(hub, live, remote.as_mut(), p, &settled, &secret).await?;
         status(hub, live, Status::Online, "");
         let poll = Duration::from_secs(u64::from(hub.config().sync.poll_minutes.max(1)) * 60);
         if push.is_none() && remote.capabilities().push {
