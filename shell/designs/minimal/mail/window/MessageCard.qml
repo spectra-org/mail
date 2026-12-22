@@ -24,7 +24,10 @@ Rectangle {
 
     height: expanded ? full.height + 2 * Look.space.md : Look.control.lg
     radius: Look.radiusNormal
-    color: Theme.surfaceContainer
+    // A card apart from the pane (MR1): one step darker, a hairline edge.
+    color: Look.surfaceColor("low")
+    border.width: 1
+    border.color: Theme.surfaceContainerHigh
 
     MouseArea {
         anchors.fill: parent
