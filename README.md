@@ -27,12 +27,23 @@ Keys in the window: `j` `k` move, `Enter` open, `e` archive, `#` delete, `!` spa
 - **Accounts:** one entry at the sidebar's foot opens the accounts kit's page, as in every Spectra app: the list, each account's detail (Test connection, Sign in, Sign out, Remove, its spellcheck language), Add account. **Add account** (there, or `spectra-mail add`): the address first; autodetect tries known providers (Proton, Fastmail, iCloud, Posteo, mailbox.org; Gmail and Outlook with a note), Thunderbird's ISPDB (`[discover] ispdb`, on; only the domain is sent), the domain's autoconfig file, RFC 6186 SRV records, then a guess to check. The service signs in once before it keeps anything.
 - **Views:** unified Inbox, Unread, Starred, Drafts, Sent over every account (folders only: Proton's label copies are not counted twice), your `[[views]]` (a name and a query), each account's mailboxes. A conversation is one row (threads by References / In-Reply-To).
 - **HTML (M9):** the service sanitises (ammonia: no scripts, forms, frames, handlers), inlines `cid:` images, holds back every remote image and style URL unless you allowed the sender, and in a dark theme moves light backgrounds and dark text in lightness only (OKLCH, hues kept); "show original" is remembered per sender. The window draws it as Qt rich text: **the litehtml renderer M9 names is not built yet**, so CSS layout is Qt's subset (tables, colours, fonts; no floats, no `opacity`, so `[html] dim_images` has no effect yet).
+- **Attachments:** each one a chip under the mail (a thumbnail for pictures); a click fetches it on demand into `$XDG_CACHE_HOME/spectra/mail/attachments` (0600, the name made safe) and opens it: pictures in a preview over the window (Save, Open, Esc), other files with the desktop's app (`xdg-open`). The arrow saves one, Save all every file into a folder. Inline `cid:` pictures show inside the mail. Each mail is a card (MR1).
 - **Moving and filtering (M10):** drag a row (or the Ctrl/Shift-selected rows) onto a folder of the same account in the sidebar; other accounts' folders dim, a folded account unfolds when the drag rests on it, the list doesn't flick under a mouse drag (wheel and touchpad scroll). A move is local at once and waits 6 s in the outbox: Undo (`z`) takes it back before the server sees it. Quick filters over every view and search: All, Unread, Starred, Files, People (`is:person`: not a list or a machine, from the headers).
 - **Notifications:** new unread mail in the `[notifications] mailboxes` (inbox) of each account, one per account and sync, sender and subject, through the session's notification server; never on an account's first sync. Its click opens Mail on that mail (started if needed); Mark read and Archive buttons unless `[notifications] buttons = false` (some servers, e.g. Caelestia's, open on a click only when there are no buttons).
 - **Privacy:** logs carry counts and ids only. While a host says a screen is shared, the window hides senders, subjects and addresses.
 - **Not yet:** server-side search for mail that isn't cached (search covers the cache), a spellchecker (the language per account is remembered, nothing underlines yet), drafts saved to the server, attachments in compose, Gmail/Outlook sign-in (OAuth2), JMAP, the litehtml renderer, a shell piece.
 
 Details for contributors: `docs/details.md`. Decisions: `docs/decisions/README.md`.
+
+## Without Spectra
+Mail is its own app: the shell is optional (M11).
+- **Install:** `nix run github:spectra-org/mail -- app open` to try it, `nix profile install github:spectra-org/mail` to keep it, or the home-manager module (`homeManagerModules.default`, `programs.spectra.mail.enable = true;`, no shell needed). Outside Nix there is no package yet (M11: a Flatpak).
+- **Desktops:** any Wayland compositor (GNOME, KDE, sway, Hyprland, …) and X11. Where the compositor draws no title bar (GNOME) the window draws its own controls.
+- **Look:** Spectra's `theme.json` when there is one, else the desktop's light or dark and accent colour (the portal), else Catppuccin Macchiato. `[theme] source` picks one.
+- **Notifications:** any freedesktop notification server (GNOME, KDE, mako, dunst, swaync). Without the shell nothing hides them while you share your screen.
+- **Passwords:** any Secret Service (GNOME Keyring, KWallet, KeePassXC); without one, an account's `password_file`.
+- **Files and links:** open with the desktop's app through `xdg-open` (shipped; your session's own comes first). Save uses Qt's own file dialog, not the desktop's yet (M11).
+- **Proton:** Proton Mail Bridge is needed whatever the desktop (a paid plan, a keychain).
 
 ## Licence
 GPL-3.0-only, like the other Spectra repos. Shared code comes from the [kit](https://github.com/spectra-org/kit).

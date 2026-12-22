@@ -24,6 +24,8 @@
             spectra-workspace = ws;
             spectra-qml-kit = kit;
         };
+        # `nix run github:spectra-org/mail -- app open`, `nix profile install github:spectra-org/mail`.
+        packages.default = config.packages.spectra-mail;
         # Isolated by hand (the build sandbox: no network, no session bus):
         # two fake servers on 127.0.0.1, the service, the window on Xvfb.
         checks.budget-probe =
