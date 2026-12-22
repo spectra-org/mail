@@ -50,6 +50,8 @@ pub struct Envelope {
     pub flags: Flags,
     pub size: u32,
     pub attachments: bool,
+    /// From a list or a machine (`is:person` leaves it out).
+    pub bulk: bool,
     /// The start of the text (when the body is known).
     pub snippet: String,
     /// The provider's thread id when it has one (Gmail's X-GM-THRID).

@@ -105,6 +105,9 @@ fn query(q: &Query) -> (Vec<String>, Vec<Value>) {
     if q.attachment == Some(true) {
         w.push("m.attachments = 1".into());
     }
+    if let Some(p) = q.person {
+        w.push(format!("m.bulk = {}", i32::from(!p)));
+    }
     if let Some(i) = &q.in_ {
         match Role::parse(i) {
             Some(r) => w.push(role_is(r.as_str())),

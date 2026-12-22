@@ -57,6 +57,7 @@ pub fn envelope(
         flags: f,
         size,
         attachments: body.is_some() && !p.attachments.is_empty(),
+        bulk: p.bulk,
         snippet: if body.is_some() {
             snippet(&p.text, 160)
         } else {

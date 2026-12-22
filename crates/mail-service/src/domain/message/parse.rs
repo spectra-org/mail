@@ -22,6 +22,8 @@ pub struct Parsed {
     pub attachments: Vec<Attachment>,
     /// Inline parts by Content-ID: (mime, bytes), for `cid:` images.
     pub inline: Vec<(String, String, Vec<u8>)>,
+    /// From a list or a machine, not a person (a newsletter, a receipt).
+    pub bulk: bool,
 }
 
 fn addresses(a: Option<&PAddress<'_>>) -> Vec<Address> {
@@ -49,6 +51,37 @@ fn ids(v: &mail_parser::HeaderValue<'_>) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// A list's or a machine's mail: list headers, `Auto-Submitted`, a bulk
+/// `Precedence`, or a no-reply sender.
+fn bulk(m: &mail_parser::Message<'_>) -> bool {
+    let has = |h: &str| m.header_raw(h).is_some_and(|v| !v.trim().is_empty());
+    let auto = m
+        .header_raw("Auto-Submitted")
+        .is_some_and(|v| !v.trim().eq_ignore_ascii_case("no"));
+    let precedence = m.header_raw("Precedence").is_some_and(|v| {
+        matches!(
+            v.trim().to_ascii_lowercase().as_str(),
+            "bulk" | "list" | "junk"
+        )
+    });
+    let local = addresses(m.from())
+        .first()
+        .map(|a| {
+            a.addr
+                .split('@')
+                .next()
+                .unwrap_or_default()
+                .to_ascii_lowercase()
+        })
+        .unwrap_or_default()
+        .replace(['-', '_', '.'], "");
+    has("List-Id")
+        || has("List-Unsubscribe")
+        || auto
+        || precedence
+        || matches!(local.as_str(), "noreply" | "donotreply" | "mailerdaemon")
+}
+
 /// Parses `raw`; `None` when it is no message at all.
 pub fn parse(raw: &[u8]) -> Option<Parsed> {
     let m = MessageParser::default().parse(raw)?;
@@ -69,6 +102,7 @@ pub fn parse(raw: &[u8]) -> Option<Parsed> {
             .filter(|p| matches!(p.body, mail_parser::PartType::Html(_)))
             .and(m.body_html(0))
             .map(|t| t.into_owned()),
+        bulk: bulk(&m),
         ..Default::default()
     };
     // A mail with only HTML: its text from the HTML (snippets, search).
@@ -139,6 +173,31 @@ Subject: Re: Tickets\r\nDate: Tue, 22 Dec 2026 09:42:00 +0000\r\n\r\nHello\r\n> 
         assert_eq!(p.to.len(), 2);
         assert_eq!(p.date, 1797932520);
         assert_eq!(snippet(&p.text, 80), "Hello there");
+    }
+
+    #[test]
+    fn lists_and_machines_are_bulk() {
+        let head = |extra: &str, from: &str| {
+            format!("Message-ID: <m@x>\r\nFrom: {from}\r\nSubject: s\r\n{extra}\r\nhi\r\n")
+        };
+        let bulk = |extra, from| parse(head(extra, from).as_bytes()).unwrap().bulk;
+        assert!(!bulk("", "Maya <maya@example.org>"));
+        assert!(bulk(
+            "List-Unsubscribe: <https://x.example.org/u>\r\n",
+            "News <news@example.org>"
+        ));
+        assert!(bulk(
+            "List-Id: <club.example.org>\r\n",
+            "Maya <maya@example.org>"
+        ));
+        assert!(bulk(
+            "Auto-Submitted: auto-generated\r\n",
+            "Build <ci@example.org>"
+        ));
+        assert!(!bulk("Auto-Submitted: no\r\n", "Maya <maya@example.org>"));
+        assert!(bulk("Precedence: bulk\r\n", "Shop <shop@example.org>"));
+        assert!(bulk("", "Shop <no-reply@example.org>"));
+        assert!(bulk("", "Shop <noreply@example.org>"));
     }
 
     #[test]

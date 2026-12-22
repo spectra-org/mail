@@ -11,7 +11,7 @@ use crate::ports::store::Stored;
 
 pub(super) const COLUMNS: &str = "id, account, mailbox, uid, thread, message_id, in_reply_to, refs,
     from_name, from_addr, to_json, cc_json, subject, date, seen, flagged, answered, draft, size,
-    attachments, snippet, raw IS NOT NULL";
+    attachments, snippet, raw IS NOT NULL, bulk";
 
 fn addrs(s: String) -> Vec<Address> {
     let v: Vec<(String, String)> = serde_json::from_str(&s).unwrap_or_default();
@@ -55,6 +55,7 @@ pub(super) fn stored(r: &SqlRow<'_>) -> rusqlite::Result<Stored> {
             size: r.get(18)?,
             attachments: r.get(19)?,
             snippet: r.get(20)?,
+            bulk: r.get(22)?,
             thread_hint: None,
         },
     })
@@ -174,8 +175,8 @@ impl SqliteStore {
                 .execute(
                     "INSERT OR IGNORE INTO messages(account, mailbox, uid, thread, message_id, in_reply_to, refs,
                        from_name, from_addr, to_json, cc_json, subject, date, seen, flagged, answered, draft,
-                       size, attachments, snippet, raw)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)",
+                       size, attachments, snippet, raw, bulk)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
                     params![
                         account,
                         mailbox,
@@ -197,7 +198,8 @@ impl SqliteStore {
                         e.size,
                         e.attachments,
                         e.snippet,
-                        raw
+                        raw,
+                        e.bulk
                     ],
                 )
                 .expect("insert");
@@ -260,10 +262,11 @@ impl SqliteStore {
             .map(|p| crate::domain::message::parse::snippet(&p.text, 160))
             .unwrap_or_default();
         let attachments = p.as_ref().is_some_and(|p| !p.attachments.is_empty());
+        let bulk = p.as_ref().is_some_and(|p| p.bulk);
         let tx = self.db.transaction().expect("tx");
         tx.execute(
-            "UPDATE messages SET raw = ?2, snippet = ?3, attachments = ?4 WHERE id = ?1",
-            params![id, raw, snippet, attachments],
+            "UPDATE messages SET raw = ?2, snippet = ?3, attachments = ?4, bulk = ?5 WHERE id = ?1",
+            params![id, raw, snippet, attachments, bulk],
         )
         .expect("raw");
         index_one(&tx, id, &m.envelope, &p.map(|p| p.text).unwrap_or_default());

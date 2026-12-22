@@ -1,5 +1,5 @@
 //! The search language (M5): `from:`, `to:`, `subject:`, `is:unread`,
-//! `is:read`, `is:flagged`, `has:attachment`, `in:<role or mailbox>`,
+//! `is:read`, `is:flagged`, `is:person`, `has:attachment` (`has:file`), `in:<role or mailbox>`,
 //! `account:`, `after:`/`before:` (YYYY-MM-DD) and plain words (all
 //! must match: sender, recipients, subject, text).
 
@@ -12,6 +12,8 @@ pub struct Query {
     pub unread: Option<bool>,
     pub flagged: Option<bool>,
     pub attachment: Option<bool>,
+    /// `is:person`: not from a list or a machine.
+    pub person: Option<bool>,
     /// A role name or a mailbox path.
     pub in_: Option<String>,
     pub account: Option<String>,
@@ -75,9 +77,12 @@ impl Query {
                     "unread" => q.unread = Some(true),
                     "read" => q.unread = Some(false),
                     "flagged" | "starred" => q.flagged = Some(true),
+                    "person" => q.person = Some(true),
                     _ => q.words.push(t.to_lowercase()),
                 },
-                "has" if v.starts_with("attachment") => q.attachment = Some(true),
+                "has" if v.starts_with("attachment") || v.starts_with("file") => {
+                    q.attachment = Some(true)
+                }
                 "in" => q.in_ = Some(v),
                 "account" => q.account = Some(v),
                 "after" => q.after = date(&v),
@@ -110,5 +115,11 @@ mod tests {
         assert_eq!(q.account.as_deref(), Some("work"));
         assert_eq!(q.after, Some(1_796_083_200));
         assert!(Query::parse("  ").is_empty());
+        // The quick filters' words.
+        let q = Query::parse("is:person has:file is:starred");
+        assert_eq!(
+            (q.person, q.attachment, q.flagged),
+            (Some(true), Some(true), Some(true))
+        );
     }
 }
