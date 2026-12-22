@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Compose: MC1 inline reply, MC2 a compose window; the from-account picker</title>
-<!-- Static HTML: open it in any browser. Mail decisions M4, M7 (proposed).
+<title>Compose: MC1 inline for replies and forwards, MC2 a window for new mail (both picked); the from-account picker</title>
+<!-- Static HTML: open it in any browser. Mail decisions M4, M7, M8 (picked).
      Real scale; sizes from the kit's Look.qml only: control sm 32 / md 40 / lg 48, radiusSmall 12, radiusNormal 17, radiusLarge 25,
      space xs 4 / sm 8 / md 12 / lg 16 / xl 24 / xxl 32, type caption 11 / label 12 / body 13 / title 15 / headline 17 / headlineLarge 24.
      Catppuccin Macchiato. Every name, address and mail is made up. -->
@@ -110,6 +110,11 @@ code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);b
 .pane>*,.side>*{flex-shrink:0}
 .pane,.side{overflow:hidden}
 .win.hasfoot>.pane,.win.hasfoot>.side{height:calc(100% - 28px)}
+.vt .tag.pick{background:var(--grn)}
+.vt .pickl{font:500 13px Rubik;color:var(--grn)}
+.vt .offl{font:500 13px Rubik;color:var(--tx3)}
+.decide.picked{border-color:var(--grn)}
+.decide.picked>b{color:var(--grn)}
 .board{width:1680px}
 </style>
 </head>
@@ -147,9 +152,9 @@ const chip=(k,style="chip")=>{const A=ACC[k];
   if(style==="dot")return `<span class="dot" style="background:${A.col}" title="${A.name}"></span>`;
   return `<span class="chip" style="background:color-mix(in srgb,${A.col} 18%,transparent);color:${A.col}">${A.name}</span>`;};
 const win=(w,h,inner,cap)=>`<div>${cap?`<div class="cap">${cap}</div>`:""}<div class="win${inner.includes('class="foot"')?" hasfoot":""}" style="width:${w}px;height:${h}px">${inner}</div></div>`;
-const head=(tag,title,rec,cls="")=>`<div class="vt"><span class="tag ${rec?"rec":cls}">${tag}</span><h2>${title}</h2>${rec?`<span class="recl">recommended</span>`:""}</div>`;
+const head=(tag,title,rec,cls="")=>{const p=rec==="pick",o=cls==="off";return `<div class="vt"><span class="tag ${p?"pick":rec?"rec":cls}">${tag}</span><h2>${title}</h2>${p?`<span class="pickl">picked (you) · the default</span>`:rec?`<span class="recl">recommended</span>`:o?`<span class="offl">not taken</span>`:""}</div>`;};
 const note=t=>`<div class="note">${t}</div>`;
-const intro=(h,ps,q)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide"><b>To pick</b><span>${q}</span></div>`:""}`;
+const intro=(h,ps,q,picked)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide${picked?" picked":""}"><b>${picked?"Picked (you, 2026-12-22)":"To pick"}</b><span>${q}</span></div>`:""}`;
 
 // Sidebar MA1: unified views on top, then each account's tree.
 function sideMA1(o={}){const sel=o.sel||"inbox",w=o.w||248,open=o.open||["p"];
@@ -162,7 +167,7 @@ function sideMA1(o={}){const sel=o.sel||"inbox",w=o.w||248,open=o.open||["p"];
        :k==="g"?si("g-in","inbox","Inbox",1,1)+si("g-se","send","Sent")+`<div class="grp" style="padding-left:10px">Labels</div>`+si("g-l1","label","Running")+si("g-l2","label","Orders")
        :si("w-in","inbox","Inbox",2,1)+si("w-se","send","Sent")+si("w-f1","folder","Projects"))+`</div>`:"")};
   return `<div class="side" style="width:${w}px">
-    <div class="btnc">${ic("edit",18,PRI)}Compose<small>c</small></div>
+    <div style="display:flex;gap:8px"><div class="btnc" style="flex:1">${ic("edit",18,PRI)}Compose<small>c</small></div><span class="ib" style="width:40px;height:40px" title="Collapse to the rail (b)">${ic("left_panel_close",20,T2)}</span></div>
     ${si("inbox","inbox","All inboxes",5,1)}${si("unread","mark_email_unread","Unread",5)}${si("flag","star","Starred",2)}${si("drafts","draft","Drafts",1)}${si("sent","send","Sent")}
     <div class="grp">Accounts</div>${acc("p")}${acc("w")}${acc("g")}
     <div style="flex:1"></div>
@@ -216,6 +221,16 @@ function reader(o={}){const mode=o.mode||"thread";
   return top+body+reply+(o.extra||"");}
 const footer=(t)=>`<div class="foot">${t}</div>`;
 const syncFoot=footer(`${ic("sync",14,GRN)}<span>All accounts synced · 09:43</span><span style="margin-left:auto"><b>j k</b> move · <b>Enter</b> open · <b>e</b> archive · <b>#</b> delete · <b>r</b> reply · <b>/</b> search · <b>?</b> keys</span>`);
+// The sidebar collapsed (MW1's rail, from MW2): 64 px; unified views as icons, a disc per account, expand at the top.
+function rail(o={}){const sel=o.sel||"inbox";
+  const r=(id,g,dot)=>`<span class="ib${id===sel?" on":""}" style="width:40px;height:40px;position:relative${id===sel?";background:var(--pric)":""}">${ic(g,20,id===sel?PRI:T3,id===sel?1:0)}${dot?`<span style="position:absolute;right:6px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--pri)"></span>`:""}</span>`;
+  return `<div class="side" style="width:64px;align-items:center;padding:16px 8px;gap:6px">
+    <span class="ib" style="width:40px;height:40px" title="Open the sidebar (b)">${ic("left_panel_open",20,T2)}</span>
+    <span class="ib" style="width:40px;height:40px;background:var(--pric)">${ic("edit",20,PRI)}</span><div style="height:8px"></div>
+    ${r("inbox","inbox",1)}${r("unread","mark_email_unread")}${r("flag","star")}${r("drafts","draft")}${r("sent","send")}
+    <div style="height:1px;width:32px;background:var(--hi);margin:8px 0"></div>
+    ${Object.entries(ACC).map(([k,A])=>`<span class="ib" style="width:40px;height:40px;position:relative"><span style="width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,${A.col} 25%,transparent);display:flex;align-items:center;justify-content:center;font:500 12px Rubik;color:${A.col}">${A.name[0]}</span><span style="position:absolute;right:2px;bottom:4px;min-width:14px;height:14px;border-radius:7px;background:${A.col};color:var(--crust);font:500 10px/14px Rubik;text-align:center">${{p:2,w:2,g:1}[k]}</span></span>`).join("")}
+    <div style="flex:1"></div><span class="ib" style="width:40px;height:40px">${ic("manage_accounts",20,T3)}</span></div>`;}
 
 // MC1–MC2: compose and reply, with the from-account picker open.
 const fromBtn=(k,addr,open)=>{const A=ACC[k];return `<span style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:12px;background:${open?"var(--hi2)":"var(--hi)"};font:400 13px Rubik"><span class="dot" style="background:${A.col}"></span>${addr||A.addr}${ic(open?"expand_less":"expand_more",18,T3)}</span>`;};
@@ -242,9 +257,9 @@ const mc2=win(720,600,`<div class="pane" style="flex:1;padding:16px 20px">
   ${picker(0,88,104)}</div>`);
 document.getElementById("board").innerHTML=
  intro("Compose: MC1–MC2",["Replying and writing, each with the <b>from picker</b> open: every identity of every account (addresses and aliases), grouped by account colour. A reply starts from the address the mail came to; a new mail from the account of the view you're in (All: your default account, config). Proton shows when a mail goes end-to-end. Decisions M4, M7."],
-  "MC1 or MC2 as the default (proposed: MC1 for replies, MC2 for new mail, both always possible: <code>r</code> inline, <code>Shift R</code> in a window, <code>c</code> new mail).")+
- `<div class="row"><div class="var">${head("MC1","Inline: reply under the conversation",true)}${note("<b>No new window.</b> The reply box opens under the last mail (<code>r</code>, <code>a</code>), the recipients as chips, the from picker at its right; Ctrl Enter sends with a few seconds of Undo. Calm and quick for replies; a long new mail wants more room.")}${mc1}</div>
-  <div class="var">${head("MC2","A compose window (its own Hyprland window)")}${note("<b>Thunderbird's shape, without its toolbar:</b> From, To, Subject, the text; attach, a few format keys, send later. Several drafts at once, can sit beside the main window; Hyprland places it (float, centred). Recommended for new mail.")}${mc2}</div></div>`;
+  "<b>MC1 for replies and forwards</b> (<code>r</code>, <code>a</code>, <code>f</code>: inline), <b>MC2 for new mail</b> (<code>c</code>: always its own window), decision M8. Still open: <code>Shift R</code> to pop a reply out into a window.",1)+
+ `<div class="row"><div class="var">${head("MC1","Inline, for replies and forwards only","pick")}${note("<b>No new window.</b> The reply box opens under the last mail (<code>r</code>, <code>a</code>), the recipients as chips, the from picker at its right; Ctrl Enter sends with a few seconds of Undo. Only for replies and forwards (you): a new mail never opens here. Left mid-way, the reply stays a draft and the conversation shows it.")}${mc1}</div>
+  <div class="var">${head("MC2","A compose window, for every new mail","pick")}${note("<b>Thunderbird's shape, without its toolbar:</b> From, To, Subject, the text; attach, a few format keys, send later. Several drafts at once, can sit beside the main window; Hyprland places it (float, centred). Every new mail (<code>c</code>, Compose) opens here, never inline (you).")}${mc2}</div></div>`;
 </script>
 </body>
 </html>

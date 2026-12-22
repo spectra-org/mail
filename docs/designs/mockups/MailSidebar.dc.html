@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Sidebar and account switcher: MA1 one tree, MA2 a switcher on top</title>
-<!-- Static HTML: open it in any browser. Mail decision M6 (proposed).
+<title>Sidebar: MA1 one tree, collapsible to the rail (picked), MA2 a switcher on top (not taken)</title>
+<!-- Static HTML: open it in any browser. Mail decisions M6, M8 (MA1 picked).
      Real scale; sizes from the kit's Look.qml only: control sm 32 / md 40 / lg 48, radiusSmall 12, radiusNormal 17, radiusLarge 25,
      space xs 4 / sm 8 / md 12 / lg 16 / xl 24 / xxl 32, type caption 11 / label 12 / body 13 / title 15 / headline 17 / headlineLarge 24.
      Catppuccin Macchiato. Every name, address and mail is made up. -->
@@ -110,6 +110,11 @@ code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);b
 .pane>*,.side>*{flex-shrink:0}
 .pane,.side{overflow:hidden}
 .win.hasfoot>.pane,.win.hasfoot>.side{height:calc(100% - 28px)}
+.vt .tag.pick{background:var(--grn)}
+.vt .pickl{font:500 13px Rubik;color:var(--grn)}
+.vt .offl{font:500 13px Rubik;color:var(--tx3)}
+.decide.picked{border-color:var(--grn)}
+.decide.picked>b{color:var(--grn)}
 .board{width:1440px}
 </style>
 </head>
@@ -147,9 +152,9 @@ const chip=(k,style="chip")=>{const A=ACC[k];
   if(style==="dot")return `<span class="dot" style="background:${A.col}" title="${A.name}"></span>`;
   return `<span class="chip" style="background:color-mix(in srgb,${A.col} 18%,transparent);color:${A.col}">${A.name}</span>`;};
 const win=(w,h,inner,cap)=>`<div>${cap?`<div class="cap">${cap}</div>`:""}<div class="win${inner.includes('class="foot"')?" hasfoot":""}" style="width:${w}px;height:${h}px">${inner}</div></div>`;
-const head=(tag,title,rec,cls="")=>`<div class="vt"><span class="tag ${rec?"rec":cls}">${tag}</span><h2>${title}</h2>${rec?`<span class="recl">recommended</span>`:""}</div>`;
+const head=(tag,title,rec,cls="")=>{const p=rec==="pick",o=cls==="off";return `<div class="vt"><span class="tag ${p?"pick":rec?"rec":cls}">${tag}</span><h2>${title}</h2>${p?`<span class="pickl">picked (you) · the default</span>`:rec?`<span class="recl">recommended</span>`:o?`<span class="offl">not taken</span>`:""}</div>`;};
 const note=t=>`<div class="note">${t}</div>`;
-const intro=(h,ps,q)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide"><b>To pick</b><span>${q}</span></div>`:""}`;
+const intro=(h,ps,q,picked)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide${picked?" picked":""}"><b>${picked?"Picked (you, 2026-12-22)":"To pick"}</b><span>${q}</span></div>`:""}`;
 
 // Sidebar MA1: unified views on top, then each account's tree.
 function sideMA1(o={}){const sel=o.sel||"inbox",w=o.w||248,open=o.open||["p"];
@@ -162,7 +167,7 @@ function sideMA1(o={}){const sel=o.sel||"inbox",w=o.w||248,open=o.open||["p"];
        :k==="g"?si("g-in","inbox","Inbox",1,1)+si("g-se","send","Sent")+`<div class="grp" style="padding-left:10px">Labels</div>`+si("g-l1","label","Running")+si("g-l2","label","Orders")
        :si("w-in","inbox","Inbox",2,1)+si("w-se","send","Sent")+si("w-f1","folder","Projects"))+`</div>`:"")};
   return `<div class="side" style="width:${w}px">
-    <div class="btnc">${ic("edit",18,PRI)}Compose<small>c</small></div>
+    <div style="display:flex;gap:8px"><div class="btnc" style="flex:1">${ic("edit",18,PRI)}Compose<small>c</small></div><span class="ib" style="width:40px;height:40px" title="Collapse to the rail (b)">${ic("left_panel_close",20,T2)}</span></div>
     ${si("inbox","inbox","All inboxes",5,1)}${si("unread","mark_email_unread","Unread",5)}${si("flag","star","Starred",2)}${si("drafts","draft","Drafts",1)}${si("sent","send","Sent")}
     <div class="grp">Accounts</div>${acc("p")}${acc("w")}${acc("g")}
     <div style="flex:1"></div>
@@ -216,15 +221,25 @@ function reader(o={}){const mode=o.mode||"thread";
   return top+body+reply+(o.extra||"");}
 const footer=(t)=>`<div class="foot">${t}</div>`;
 const syncFoot=footer(`${ic("sync",14,GRN)}<span>All accounts synced · 09:43</span><span style="margin-left:auto"><b>j k</b> move · <b>Enter</b> open · <b>e</b> archive · <b>#</b> delete · <b>r</b> reply · <b>/</b> search · <b>?</b> keys</span>`);
+// The sidebar collapsed (MW1's rail, from MW2): 64 px; unified views as icons, a disc per account, expand at the top.
+function rail(o={}){const sel=o.sel||"inbox";
+  const r=(id,g,dot)=>`<span class="ib${id===sel?" on":""}" style="width:40px;height:40px;position:relative${id===sel?";background:var(--pric)":""}">${ic(g,20,id===sel?PRI:T3,id===sel?1:0)}${dot?`<span style="position:absolute;right:6px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--pri)"></span>`:""}</span>`;
+  return `<div class="side" style="width:64px;align-items:center;padding:16px 8px;gap:6px">
+    <span class="ib" style="width:40px;height:40px" title="Open the sidebar (b)">${ic("left_panel_open",20,T2)}</span>
+    <span class="ib" style="width:40px;height:40px;background:var(--pric)">${ic("edit",20,PRI)}</span><div style="height:8px"></div>
+    ${r("inbox","inbox",1)}${r("unread","mark_email_unread")}${r("flag","star")}${r("drafts","draft")}${r("sent","send")}
+    <div style="height:1px;width:32px;background:var(--hi);margin:8px 0"></div>
+    ${Object.entries(ACC).map(([k,A])=>`<span class="ib" style="width:40px;height:40px;position:relative"><span style="width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,${A.col} 25%,transparent);display:flex;align-items:center;justify-content:center;font:500 12px Rubik;color:${A.col}">${A.name[0]}</span><span style="position:absolute;right:2px;bottom:4px;min-width:14px;height:14px;border-radius:7px;background:${A.col};color:var(--crust);font:500 10px/14px Rubik;text-align:center">${{p:2,w:2,g:1}[k]}</span></span>`).join("")}
+    <div style="flex:1"></div><span class="ib" style="width:40px;height:40px">${ic("manage_accounts",20,T3)}</span></div>`;}
 
 // MA1–MA2: the sidebar / account switcher, each in two states, at real size (248 × 800).
 const H=800,sw=(inner,cap)=>win(248,H,inner,cap);
 document.getElementById("board").innerHTML=
  intro("Sidebar and account switcher: MA1–MA2",["Where the <b>unified views</b> (every account at once) and <b>each account's own</b> folders and labels live. Real size: the sidebar is 248 × 800, as in MW1. Proton and Gmail have labels (many per mail), IMAP has folders (one per mail); both show under the account (M6). Decision M6."],
-  "MA1 or MA2. Also: which unified views show by default (Inbox, Unread, Starred, Drafts, Sent proposed) and whether your own views (config <code>[[mail.views]]</code>) sit under them.")+
- `<div class="var">${head("MA1","One tree: unified views on top, accounts below, each folds",true)}${note("<b>Everything in one column.</b> The unified views first (All inboxes, Unread, Starred, Drafts, Sent: every account), then each account as a foldable row with its colour dot and unread count; open, it shows its system folders, then Folders and Labels. Keys: <code>g i</code> all inboxes, <code>g 1</code>…<code>g 3</code> an account's inbox. Recommended: the separate inboxes are one click away without leaving the unified view, and nothing hides behind a mode.")}
-  <div class="row">${sw(sideMA1({open:[]}),"Accounts folded (the default)")}${sw(sideMA1({open:["p"],sel:"p-l2"}),"Personal (Proton) open, label Travel selected")}${sw(sideMA1({open:["g","w"],sel:"g-in"}),"Gmail and Work open, Gmail's inbox")}</div></div>`+
- `<div class="var">${head("MA2","A switcher on top: All or one account")}${note("<b>Pick a scope, then a folder.</b> Chips on top: All (the unified views, plus your own views) or one account (its address, its folders and labels). Shorter list, clear scope; but going from the unified inbox to an account's label takes two clicks, and the scope is a mode you can forget you're in. Keys: <code>1</code>…<code>3</code> switch, <code>0</code> All.")}
+  "<b>MA1</b>, collapsible to the rail (MW1, decision M8). MA2 not taken. Still open: which unified views show by default (Inbox, Unread, Starred, Drafts, Sent proposed) and whether your own views (config <code>[[mail.views]]</code>) sit under them.",1)+
+ `<div class="var">${head("MA1","One tree: unified views on top, accounts below, each folds","pick")}${note("<b>Everything in one column.</b> The unified views first (All inboxes, Unread, Starred, Drafts, Sent: every account), then each account as a foldable row with its colour dot and unread count; open, it shows its system folders, then Folders and Labels. Keys: <code>g i</code> all inboxes, <code>g 1</code>…<code>g 3</code> an account's inbox. The separate inboxes are one click away without leaving the unified view, and nothing hides behind a mode. The button right of Compose (or <code>b</code>) folds it to the rail (right).")}
+  <div class="row">${sw(sideMA1({open:[]}),"Accounts folded (the default)")}${sw(sideMA1({open:["p"],sel:"p-l2"}),"Personal (Proton) open, label Travel selected")}${sw(sideMA1({open:["g","w"],sel:"g-in"}),"Gmail and Work open, Gmail's inbox")}${win(64,H,rail(),"Folded: the rail")}</div></div>`+
+ `<div class="var">${head("MA2","A switcher on top: All or one account","","off")}${note("<b>Pick a scope, then a folder.</b> Chips on top: All (the unified views, plus your own views) or one account (its address, its folders and labels). Shorter list, clear scope; but going from the unified inbox to an account's label takes two clicks, and the scope is a mode you can forget you're in. Keys: <code>1</code>…<code>3</code> switch, <code>0</code> All.")}
   <div class="row">${sw(sideMA2({cur:"all"}),"All: unified views and your views")}${sw(sideMA2({cur:"p",sel:"l2"}),"Personal (Proton): its folders and labels")}</div></div>`;
 </script>
 </body>

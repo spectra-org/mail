@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Reading: MR1 threaded, MR2 one mail at a time; HTML mail</title>
-<!-- Static HTML: open it in any browser. Mail decisions M6, M7 (proposed).
+<title>Reading: MR1 threaded (picked), MR2 one mail at a time (not taken); HTML mail</title>
+<!-- Static HTML: open it in any browser. Mail decisions M6, M7, M8, M9 (MR1 picked).
      Real scale; sizes from the kit's Look.qml only: control sm 32 / md 40 / lg 48, radiusSmall 12, radiusNormal 17, radiusLarge 25,
      space xs 4 / sm 8 / md 12 / lg 16 / xl 24 / xxl 32, type caption 11 / label 12 / body 13 / title 15 / headline 17 / headlineLarge 24.
      Catppuccin Macchiato. Every name, address and mail is made up. -->
@@ -110,6 +110,11 @@ code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);b
 .pane>*,.side>*{flex-shrink:0}
 .pane,.side{overflow:hidden}
 .win.hasfoot>.pane,.win.hasfoot>.side{height:calc(100% - 28px)}
+.vt .tag.pick{background:var(--grn)}
+.vt .pickl{font:500 13px Rubik;color:var(--grn)}
+.vt .offl{font:500 13px Rubik;color:var(--tx3)}
+.decide.picked{border-color:var(--grn)}
+.decide.picked>b{color:var(--grn)}
 .board{width:1680px}
 </style>
 </head>
@@ -147,9 +152,9 @@ const chip=(k,style="chip")=>{const A=ACC[k];
   if(style==="dot")return `<span class="dot" style="background:${A.col}" title="${A.name}"></span>`;
   return `<span class="chip" style="background:color-mix(in srgb,${A.col} 18%,transparent);color:${A.col}">${A.name}</span>`;};
 const win=(w,h,inner,cap)=>`<div>${cap?`<div class="cap">${cap}</div>`:""}<div class="win${inner.includes('class="foot"')?" hasfoot":""}" style="width:${w}px;height:${h}px">${inner}</div></div>`;
-const head=(tag,title,rec,cls="")=>`<div class="vt"><span class="tag ${rec?"rec":cls}">${tag}</span><h2>${title}</h2>${rec?`<span class="recl">recommended</span>`:""}</div>`;
+const head=(tag,title,rec,cls="")=>{const p=rec==="pick",o=cls==="off";return `<div class="vt"><span class="tag ${p?"pick":rec?"rec":cls}">${tag}</span><h2>${title}</h2>${p?`<span class="pickl">picked (you) · the default</span>`:rec?`<span class="recl">recommended</span>`:o?`<span class="offl">not taken</span>`:""}</div>`;};
 const note=t=>`<div class="note">${t}</div>`;
-const intro=(h,ps,q)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide"><b>To pick</b><span>${q}</span></div>`:""}`;
+const intro=(h,ps,q,picked)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide${picked?" picked":""}"><b>${picked?"Picked (you, 2026-12-22)":"To pick"}</b><span>${q}</span></div>`:""}`;
 
 // Sidebar MA1: unified views on top, then each account's tree.
 function sideMA1(o={}){const sel=o.sel||"inbox",w=o.w||248,open=o.open||["p"];
@@ -162,7 +167,7 @@ function sideMA1(o={}){const sel=o.sel||"inbox",w=o.w||248,open=o.open||["p"];
        :k==="g"?si("g-in","inbox","Inbox",1,1)+si("g-se","send","Sent")+`<div class="grp" style="padding-left:10px">Labels</div>`+si("g-l1","label","Running")+si("g-l2","label","Orders")
        :si("w-in","inbox","Inbox",2,1)+si("w-se","send","Sent")+si("w-f1","folder","Projects"))+`</div>`:"")};
   return `<div class="side" style="width:${w}px">
-    <div class="btnc">${ic("edit",18,PRI)}Compose<small>c</small></div>
+    <div style="display:flex;gap:8px"><div class="btnc" style="flex:1">${ic("edit",18,PRI)}Compose<small>c</small></div><span class="ib" style="width:40px;height:40px" title="Collapse to the rail (b)">${ic("left_panel_close",20,T2)}</span></div>
     ${si("inbox","inbox","All inboxes",5,1)}${si("unread","mark_email_unread","Unread",5)}${si("flag","star","Starred",2)}${si("drafts","draft","Drafts",1)}${si("sent","send","Sent")}
     <div class="grp">Accounts</div>${acc("p")}${acc("w")}${acc("g")}
     <div style="flex:1"></div>
@@ -216,6 +221,16 @@ function reader(o={}){const mode=o.mode||"thread";
   return top+body+reply+(o.extra||"");}
 const footer=(t)=>`<div class="foot">${t}</div>`;
 const syncFoot=footer(`${ic("sync",14,GRN)}<span>All accounts synced · 09:43</span><span style="margin-left:auto"><b>j k</b> move · <b>Enter</b> open · <b>e</b> archive · <b>#</b> delete · <b>r</b> reply · <b>/</b> search · <b>?</b> keys</span>`);
+// The sidebar collapsed (MW1's rail, from MW2): 64 px; unified views as icons, a disc per account, expand at the top.
+function rail(o={}){const sel=o.sel||"inbox";
+  const r=(id,g,dot)=>`<span class="ib${id===sel?" on":""}" style="width:40px;height:40px;position:relative${id===sel?";background:var(--pric)":""}">${ic(g,20,id===sel?PRI:T3,id===sel?1:0)}${dot?`<span style="position:absolute;right:6px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--pri)"></span>`:""}</span>`;
+  return `<div class="side" style="width:64px;align-items:center;padding:16px 8px;gap:6px">
+    <span class="ib" style="width:40px;height:40px" title="Open the sidebar (b)">${ic("left_panel_open",20,T2)}</span>
+    <span class="ib" style="width:40px;height:40px;background:var(--pric)">${ic("edit",20,PRI)}</span><div style="height:8px"></div>
+    ${r("inbox","inbox",1)}${r("unread","mark_email_unread")}${r("flag","star")}${r("drafts","draft")}${r("sent","send")}
+    <div style="height:1px;width:32px;background:var(--hi);margin:8px 0"></div>
+    ${Object.entries(ACC).map(([k,A])=>`<span class="ib" style="width:40px;height:40px;position:relative"><span style="width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,${A.col} 25%,transparent);display:flex;align-items:center;justify-content:center;font:500 12px Rubik;color:${A.col}">${A.name[0]}</span><span style="position:absolute;right:2px;bottom:4px;min-width:14px;height:14px;border-radius:7px;background:${A.col};color:var(--crust);font:500 10px/14px Rubik;text-align:center">${{p:2,w:2,g:1}[k]}</span></span>`).join("")}
+    <div style="flex:1"></div><span class="ib" style="width:40px;height:40px">${ic("manage_accounts",20,T3)}</span></div>`;}
 
 // MR1–MR2: reading a conversation (the reading pane at MW1's size, 760 × 800).
 const W=760,H=800;
@@ -230,10 +245,10 @@ const html=win(W,560,`<div class="pane" style="flex:1"><div class="rh"><div styl
   <div style="display:flex;gap:8px;padding:0 16px 0 60px"><span class="btn">${ic("code",18,TX)}Show as plain text</span></div></div>`);
 document.getElementById("board").innerHTML=
  intro("Reading: MR1–MR2",["A conversation of four mails on the Work account (made up), in the reading pane at MW1's size (760 × 800). Below: how a newsletter-style HTML mail shows (M7: remote content blocked, sanitised HTML, links show their domain). Decisions M6, M7."],
-  "MR1 or MR2 (the default; the other could be a key, <code>v</code>), and whether HTML mail should render formatted by default (below) or open as plain text.")+
- `<div class="row"><div class="var">${head("MR1","Threaded: earlier mails folded, the newest open",true)}${note("<b>Gmail-style conversation.</b> Read mails fold to one line (sender, first words, time); the newest and unread ones are open. A click or <code>o</code> unfolds one, <code>O</code> all. Replies go to the open mail. Recommended: the whole talk on one page, short.")}${mr1}</div>
-  <div class="var">${head("MR2","One mail at a time, the thread as a strip")}${note("<b>Classic one-message view.</b> The thread is a strip of steps on top (who, when), <code>n</code>/<code>p</code> step through. Long mails read better; context costs a step.")}${mr2}</div></div>`+
- `<div class="var">${head("HT","HTML mail: blocked remote content, sanitised","",'off')}${note("<b>Not a variant, the rule for both:</b> remote images and trackers blocked until you allow them (once, or always for the sender); only safe tags and our type and colours; a link shows its domain. A formatted view only as far as QML text can draw it; a full web view would be a later choice (question 4).")}${html}</div>`;
+  "<b>MR1</b> (decision M8); MR2 not taken. Still open: whether HTML mail renders formatted by default (below) or opens as plain text.",1)+
+ `<div class="row"><div class="var">${head("MR1","Threaded: earlier mails folded, the newest open","pick")}${note("<b>Gmail-style conversation.</b> Read mails fold to one line (sender, first words, time); the newest and unread ones are open. A click or <code>o</code> unfolds one, <code>O</code> all. Replies go to the open mail. The whole talk on one page, short.")}${mr1}</div>
+  <div class="var">${head("MR2","One mail at a time, the thread as a strip","","off")}${note("<b>Classic one-message view.</b> The thread is a strip of steps on top (who, when), <code>n</code>/<code>p</code> step through. Long mails read better; context costs a step.")}${mr2}</div></div>`+
+ `<div class="var">${head("HT","HTML mail: blocked remote content, sanitised","","off")}${note("<b>The rule for both:</b> remote images and trackers blocked until you allow them (once, or always for the sender); a link shows its domain. How close to the original and the dark/light theming: decision M9, board MailHtml.")}${html}</div>`;
 </script>
 </body>
 </html>

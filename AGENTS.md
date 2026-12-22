@@ -2,18 +2,19 @@
 The brief for this repo; the project-wide rules follow at the end. Tier: experimental (decided, not built).
 
 ## Rules
-- Its own optional app, built like [music](https://github.com/spectra-org/music) and [calendar](https://github.com/spectra-org/calendar) (M1): `crates/mail-core` (`spectra-mail-core`: config, wire types, protocol, paths, launch, `MailInfo::for_host` counts only), `crates/mail-service` (`spectra-mail`: the service `serve`, the domain, the provider adapters, the store, the index, the CLI), `shell/` (QML packages `modules/mail` and `designs/minimal/mail`, the entry `mail-app.qml`), `nix/`. Nothing of it is written yet: decisions M1–M7 first.
-- Kit only: Rust `spectra-rt`, `spectra-servicekit`, `spectra-qsapp`, `spectra-secret`, `spectra-accounts`; QML by links only (core, Look, blocks, motion, AppWindow, accounts, modules/windows, modules/accounts, fonts). Spectra reaches it only through `spectra-mail-core` and the two QML packages (145).
+- Its own optional app, built like [music](https://github.com/spectra-org/music) and [calendar](https://github.com/spectra-org/calendar) (M1): `crates/mail-core` (`spectra-mail-core`: config, wire types, protocol, paths, launch; the shell does not use it for now, M1), `crates/mail-service` (`spectra-mail`: the service `serve`, the domain, the provider adapters, the store, the index, the CLI), `shell/` (QML packages `modules/mail` and `designs/minimal/mail`, the entry `mail-app.qml`), `nix/`. Nothing of it is written yet: decisions M1–M9 first.
+- Kit only: Rust `spectra-rt`, `spectra-servicekit`, `spectra-qsapp`, `spectra-secret`, `spectra-accounts`; QML by links only (core, Look, blocks, motion, AppWindow, accounts, modules/windows, modules/accounts, fonts). The shell has no Mail code (M1: notifications only, through the session notification server); a later shell piece would reach Mail only through `spectra-mail-core` (145).
 - **Domain driven (M2, you):** the domain (`domain/`: accounts, mailboxes and labels, messages, threads, drafts, sync state, search) knows no provider; providers are adapters behind the ports in `ports/`. Adding a provider is one folder under `adapters/` and one line in `adapters/mod.rs`; a change to the domain for one provider is a smell, say so first.
 - **Never contact a real mail server or Proton:** no logins, no API calls, never the user's Proton Mail Bridge, never their keyring. Tests: fake IMAP/SMTP/JMAP servers and `FakeStore`; live checks: a local throwaway server (e.g. a Dovecot/greenmail in tools/sandbox) and `password_file`. Proton: a fake Bridge (an IMAP server on a temp port with a self-signed cert), never the real one.
-- **Privacy:** subjects, senders, addresses, bodies and folder names never reach the daemon; it gets counts only (`for_host`). While sharing, the window and the notifications hide senders and subjects (`[modes] sharing`). Logs carry counts and ids, never message text.
+- **Privacy:** subjects, senders, addresses, bodies and folder names never reach the daemon except in the notifications the user turned on (the daemon holds popups while sharing). While sharing, the window hides senders and subjects. Logs carry counts and ids, never message text.
 - **Accounts in app state, never config logins** (kit `crates/accounts`): `login` writes `mail/accounts.json` and the keyring (keys `mail/<name>`); config may declare accounts (merged, locked).
 - **No browser by itself:** OAuth2 pages open only on the user's press (the kit's `Step::Browser`).
-- **Remote content is off by default:** no remote images, no tracking pixels, no scripts; HTML mail is sanitised before it reaches QML.
+- **Remote content is off by default (M9):** the service sanitises HTML and rewrites every remote URL before the window gets it; no scripts, no tracking pixels; a sender is allowed only by the user.
 - Config types derive `schemars::JsonSchema`; regenerate the options with the shell's generator once the shell knows `mail`.
 
 ## Gotchas
-- Proton Mail Bridge needs a paid Proton plan and a keychain (secret-service or pass); it serves IMAP on 127.0.0.1:1143 and SMTP on 1025 with its own self-signed certificate and a Bridge password per account (not the Proton password). See `docs/research.md`.
+- Proton Mail Bridge needs a paid Proton plan (Mail Plus or higher) and a keychain (secret-service or pass); it serves IMAP on 127.0.0.1:1143 and SMTP on 1025 with its own self-signed certificate and a Bridge password per account (not the Proton password). See `docs/research.md`.
+- `[mail.proton] bridge = "run"` (optional, off by default): Mail starts Bridge; never a second Bridge beside one that runs. Never start or sign in to the user's real Bridge from a check.
 
 ## Live test
 None yet. Mockups: `docs/designs/mockups/*.dc.html`, static HTML; render them with a headless browser started with `DBUS_SESSION_BUS_ADDRESS=disabled:` and no `WAYLAND_DISPLAY`, look at the PNGs, delete them after.

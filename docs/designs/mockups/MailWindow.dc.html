@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Mail window: MW1 three panes, MW2 rail + two panes, MW3 list first</title>
-<!-- Static HTML: open it in any browser. Mail decisions M1, M6, M7 (proposed).
+<title>Mail window: MW1 three panes with the sidebar collapsible to a rail (picked), MW2, MW3 (not taken)</title>
+<!-- Static HTML: open it in any browser. Mail decisions M1, M6, M7, M8 (MW1 picked).
      Real scale; sizes from the kit's Look.qml only: control sm 32 / md 40 / lg 48, radiusSmall 12, radiusNormal 17, radiusLarge 25,
      space xs 4 / sm 8 / md 12 / lg 16 / xl 24 / xxl 32, type caption 11 / label 12 / body 13 / title 15 / headline 17 / headlineLarge 24.
      Catppuccin Macchiato. Every name, address and mail is made up. -->
@@ -110,6 +110,11 @@ code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);b
 .pane>*,.side>*{flex-shrink:0}
 .pane,.side{overflow:hidden}
 .win.hasfoot>.pane,.win.hasfoot>.side{height:calc(100% - 28px)}
+.vt .tag.pick{background:var(--grn)}
+.vt .pickl{font:500 13px Rubik;color:var(--grn)}
+.vt .offl{font:500 13px Rubik;color:var(--tx3)}
+.decide.picked{border-color:var(--grn)}
+.decide.picked>b{color:var(--grn)}
 .board{width:1440px}
 </style>
 </head>
@@ -147,9 +152,9 @@ const chip=(k,style="chip")=>{const A=ACC[k];
   if(style==="dot")return `<span class="dot" style="background:${A.col}" title="${A.name}"></span>`;
   return `<span class="chip" style="background:color-mix(in srgb,${A.col} 18%,transparent);color:${A.col}">${A.name}</span>`;};
 const win=(w,h,inner,cap)=>`<div>${cap?`<div class="cap">${cap}</div>`:""}<div class="win${inner.includes('class="foot"')?" hasfoot":""}" style="width:${w}px;height:${h}px">${inner}</div></div>`;
-const head=(tag,title,rec,cls="")=>`<div class="vt"><span class="tag ${rec?"rec":cls}">${tag}</span><h2>${title}</h2>${rec?`<span class="recl">recommended</span>`:""}</div>`;
+const head=(tag,title,rec,cls="")=>{const p=rec==="pick",o=cls==="off";return `<div class="vt"><span class="tag ${p?"pick":rec?"rec":cls}">${tag}</span><h2>${title}</h2>${p?`<span class="pickl">picked (you) · the default</span>`:rec?`<span class="recl">recommended</span>`:o?`<span class="offl">not taken</span>`:""}</div>`;};
 const note=t=>`<div class="note">${t}</div>`;
-const intro=(h,ps,q)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide"><b>To pick</b><span>${q}</span></div>`:""}`;
+const intro=(h,ps,q,picked)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide${picked?" picked":""}"><b>${picked?"Picked (you, 2026-12-22)":"To pick"}</b><span>${q}</span></div>`:""}`;
 
 // Sidebar MA1: unified views on top, then each account's tree.
 function sideMA1(o={}){const sel=o.sel||"inbox",w=o.w||248,open=o.open||["p"];
@@ -162,7 +167,7 @@ function sideMA1(o={}){const sel=o.sel||"inbox",w=o.w||248,open=o.open||["p"];
        :k==="g"?si("g-in","inbox","Inbox",1,1)+si("g-se","send","Sent")+`<div class="grp" style="padding-left:10px">Labels</div>`+si("g-l1","label","Running")+si("g-l2","label","Orders")
        :si("w-in","inbox","Inbox",2,1)+si("w-se","send","Sent")+si("w-f1","folder","Projects"))+`</div>`:"")};
   return `<div class="side" style="width:${w}px">
-    <div class="btnc">${ic("edit",18,PRI)}Compose<small>c</small></div>
+    <div style="display:flex;gap:8px"><div class="btnc" style="flex:1">${ic("edit",18,PRI)}Compose<small>c</small></div><span class="ib" style="width:40px;height:40px" title="Collapse to the rail (b)">${ic("left_panel_close",20,T2)}</span></div>
     ${si("inbox","inbox","All inboxes",5,1)}${si("unread","mark_email_unread","Unread",5)}${si("flag","star","Starred",2)}${si("drafts","draft","Drafts",1)}${si("sent","send","Sent")}
     <div class="grp">Accounts</div>${acc("p")}${acc("w")}${acc("g")}
     <div style="flex:1"></div>
@@ -216,6 +221,16 @@ function reader(o={}){const mode=o.mode||"thread";
   return top+body+reply+(o.extra||"");}
 const footer=(t)=>`<div class="foot">${t}</div>`;
 const syncFoot=footer(`${ic("sync",14,GRN)}<span>All accounts synced · 09:43</span><span style="margin-left:auto"><b>j k</b> move · <b>Enter</b> open · <b>e</b> archive · <b>#</b> delete · <b>r</b> reply · <b>/</b> search · <b>?</b> keys</span>`);
+// The sidebar collapsed (MW1's rail, from MW2): 64 px; unified views as icons, a disc per account, expand at the top.
+function rail(o={}){const sel=o.sel||"inbox";
+  const r=(id,g,dot)=>`<span class="ib${id===sel?" on":""}" style="width:40px;height:40px;position:relative${id===sel?";background:var(--pric)":""}">${ic(g,20,id===sel?PRI:T3,id===sel?1:0)}${dot?`<span style="position:absolute;right:6px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--pri)"></span>`:""}</span>`;
+  return `<div class="side" style="width:64px;align-items:center;padding:16px 8px;gap:6px">
+    <span class="ib" style="width:40px;height:40px" title="Open the sidebar (b)">${ic("left_panel_open",20,T2)}</span>
+    <span class="ib" style="width:40px;height:40px;background:var(--pric)">${ic("edit",20,PRI)}</span><div style="height:8px"></div>
+    ${r("inbox","inbox",1)}${r("unread","mark_email_unread")}${r("flag","star")}${r("drafts","draft")}${r("sent","send")}
+    <div style="height:1px;width:32px;background:var(--hi);margin:8px 0"></div>
+    ${Object.entries(ACC).map(([k,A])=>`<span class="ib" style="width:40px;height:40px;position:relative"><span style="width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,${A.col} 25%,transparent);display:flex;align-items:center;justify-content:center;font:500 12px Rubik;color:${A.col}">${A.name[0]}</span><span style="position:absolute;right:2px;bottom:4px;min-width:14px;height:14px;border-radius:7px;background:${A.col};color:var(--crust);font:500 10px/14px Rubik;text-align:center">${{p:2,w:2,g:1}[k]}</span></span>`).join("")}
+    <div style="flex:1"></div><span class="ib" style="width:40px;height:40px">${ic("manage_accounts",20,T3)}</span></div>`;}
 
 // MW1–MW3: the main window, unified inbox with three accounts (Personal = Proton, Work = IMAP, Gmail).
 const W=1280,H=800;
@@ -223,13 +238,9 @@ const mw1=win(W,H,
   sideMA1({open:[]})+
   `<div class="pane" style="width:400px;border-right:1px solid var(--hi)">${listHead("All inboxes","5 unread · 3 accounts",`<span class="ib">${ic("filter_list",20,T2)}</span>`)}${searchBox()}${list({sel:1,mark:"chip"})}</div>`+
   `<div class="pane" style="flex:1">${reader({mode:"thread"})}</div>`+syncFoot);
+const mw1r=win(W,H,rail()+`<div class="pane" style="width:440px;border-right:1px solid var(--hi)">${listHead("All inboxes","5 unread · 3 accounts",`<span class="ib">${ic("filter_list",20,T2)}</span>`)}${searchBox()}${list({sel:1,mark:"chip"})}</div>`+`<div class="pane" style="flex:1">${reader({mode:"thread"})}</div>`+syncFoot);
 const mw2=win(W,H,
-  `<div class="side" style="width:64px;align-items:center;padding:16px 8px;gap:6px">
-    <span class="ib" style="width:40px;height:40px;background:var(--pric)">${ic("edit",20,PRI)}</span><div style="height:8px"></div>
-    <span class="ib on" style="width:40px;height:40px">${ic("inbox",20,PRI,1)}</span><span class="ib" style="width:40px;height:40px">${ic("mark_email_unread",20,T3)}</span><span class="ib" style="width:40px;height:40px">${ic("star",20,T3)}</span><span class="ib" style="width:40px;height:40px">${ic("send",20,T3)}</span>
-    <div style="height:1px;width:32px;background:var(--hi);margin:8px 0"></div>
-    ${Object.values(ACC).map(A=>`<span class="ib" style="width:40px;height:40px"><span style="width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,${A.col} 25%,transparent);display:flex;align-items:center;justify-content:center;font:500 11px Rubik;color:${A.col}">${A.name[0]}</span></span>`).join("")}
-    <div style="flex:1"></div><span class="ib" style="width:40px;height:40px">${ic("manage_accounts",20,T3)}</span></div>`+
+  rail()+
   `<div class="pane" style="width:440px;border-right:1px solid var(--hi)">${listHead("All inboxes","5 unread")}${searchBox()}${list({sel:1,mark:"bar"})}</div>`+
   `<div class="pane" style="flex:1">${reader({mode:"thread",extra:`<div class="msg" style="margin-top:12px;display:flex;align-items:center;gap:10px;color:var(--tx3)">${ic("reply",18,T3)}Reply to Jonas, Priya… <span style="margin-left:auto">${chip("w")}</span></div>`,reply:false})}</div>`+syncFoot);
 // MW3: one wide list; Enter replaces it with the message (Esc back).
@@ -249,10 +260,11 @@ const mw3b=win(760,560,`<div class="pane" style="flex:1">${reader({mode:"thread"
 document.getElementById("board").innerHTML=
  intro("Mail window: MW1–MW3",["The main window at real size (1280 × 800), the <b>unified inbox</b> of three made-up accounts: <b>Personal</b> (Proton, mauve), <b>Work</b> (IMAP, teal), <b>Gmail</b> (peach). Every row says its account: MW1 a named chip, MW2 a colour stripe, MW3 a dot. Decisions M1, M6, M7.",
    "Calm: no toolbar, actions on keys (footer) and a few icon buttons; sync in the footer, never a dialog."],
-   "the layout (MW1, MW2 or MW3) and the account mark (chip, stripe or dot: any layout can take any mark).")+
- `<div class="var">${head("MW1","Three panes: sidebar, list, conversation",true)}${note("<b>Like Caelestia's panels, Thunderbird's layout without its clutter.</b> The sidebar (MA1) holds the unified views and each account's folders and labels; the list has the account as a named chip; the conversation (MR1) on the right. Best on a wide window; at 1280 the list is 400. Sidebar folds away with <code>b</code>. Recommended: everything in sight, the familiar mail shape, and the chip says the account in words.")}${mw1}</div>`+
- `<div class="var">${head("MW2","Two panes: icon rail, list, conversation")}${note("<b>The sidebar becomes a 64 px rail</b> (views, then one disc per account; hover shows names, a click filters to that account); more room for the list and the conversation. The account is a colour stripe at the row's start. The reply box sits under the conversation. Folders and labels open from the rail (a drawer) or with <code>g</code>.")}${mw2}</div>`+
- `<div class="var">${head("MW3","List first, one pane at a time")}${note("<b>Minimal, Caelestia-ish:</b> one wide list (one line per mail: dot, sender, subject — snippet, time), account filter chips and views on top, no sidebar (folders with <code>g</code>). Enter opens the conversation full-window, Esc goes back. Calmest, but you never see list and message together.")}<div class="row" style="flex-direction:column;gap:24px">${mw3}${mw3b}</div></div>`;
+   "<b>MW1</b>, its sidebar collapsible to MW2's rail (<code>b</code> or the button at the sidebar's top); the account as a named chip. MW2 and MW3 not taken (decision M8).",1)+
+ `<div class="var">${head("MW1","Three panes: sidebar, list, conversation","pick")}${note("<b>Like Caelestia's panels, Thunderbird's layout without its clutter.</b> The sidebar (MA1) holds the unified views and each account's folders and labels; the list has the account as a named chip; the conversation (MR1) on the right. Best on a wide window; at 1280 the list is 400. Everything in sight, the familiar mail shape, and the chip says the account in words. The button right of Compose (or <code>b</code>) folds the sidebar to the rail below.")}${mw1}</div>`+
+ `<div class="var">${head("MW1","Sidebar collapsed to the rail (from MW2)","pick")}${note("<b>Your add-on to MW1:</b> the sidebar folds to a 64 px rail: open-sidebar button on top, Compose, the unified views as icons (a dot where unread), a disc per account in its colour with its unread count (a click opens that account's inbox, hover names it), Accounts at the bottom. The list and the conversation take the room. <code>b</code> or the top button opens the tree again; the window remembers which, and starts as the rail when narrower than about 1100 px.")}${mw1r}</div>`+
+ `<div class="var">${head("MW2","Two panes: icon rail, list, conversation","","off")}${note("<b>The sidebar becomes a 64 px rail</b> (views, then one disc per account; hover shows names, a click filters to that account); more room for the list and the conversation. The account is a colour stripe at the row's start. The reply box sits under the conversation. Folders and labels open from the rail (a drawer) or with <code>g</code>.")}${mw2}</div>`+
+ `<div class="var">${head("MW3","List first, one pane at a time","","off")}${note("<b>Minimal, Caelestia-ish:</b> one wide list (one line per mail: dot, sender, subject — snippet, time), account filter chips and views on top, no sidebar (folders with <code>g</code>). Enter opens the conversation full-window, Esc goes back. Calmest, but you never see list and message together.")}<div class="row" style="flex-direction:column;gap:24px">${mw3}${mw3b}</div></div>`;
 </script>
 </body>
 </html>

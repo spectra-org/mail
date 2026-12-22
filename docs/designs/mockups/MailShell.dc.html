@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Shell integration: MS1 bar badge + popout, MS2 notifications only</title>
-<!-- Static HTML: open it in any browser. Mail decisions M1, M7 (proposed).
+<title>Shell integration: MS2 notifications only (picked), MS1 bar badge + popout (not taken)</title>
+<!-- Static HTML: open it in any browser. Mail decisions M1, M8 (MS2 picked).
      Real scale; sizes from the kit's Look.qml only: control sm 32 / md 40 / lg 48, radiusSmall 12, radiusNormal 17, radiusLarge 25,
      space xs 4 / sm 8 / md 12 / lg 16 / xl 24 / xxl 32, type caption 11 / label 12 / body 13 / title 15 / headline 17 / headlineLarge 24.
      Catppuccin Macchiato. Every name, address and mail is made up. -->
@@ -110,6 +110,11 @@ code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);b
 .pane>*,.side>*{flex-shrink:0}
 .pane,.side{overflow:hidden}
 .win.hasfoot>.pane,.win.hasfoot>.side{height:calc(100% - 28px)}
+.vt .tag.pick{background:var(--grn)}
+.vt .pickl{font:500 13px Rubik;color:var(--grn)}
+.vt .offl{font:500 13px Rubik;color:var(--tx3)}
+.decide.picked{border-color:var(--grn)}
+.decide.picked>b{color:var(--grn)}
 .board{width:1440px}
 </style>
 </head>
@@ -147,9 +152,9 @@ const chip=(k,style="chip")=>{const A=ACC[k];
   if(style==="dot")return `<span class="dot" style="background:${A.col}" title="${A.name}"></span>`;
   return `<span class="chip" style="background:color-mix(in srgb,${A.col} 18%,transparent);color:${A.col}">${A.name}</span>`;};
 const win=(w,h,inner,cap)=>`<div>${cap?`<div class="cap">${cap}</div>`:""}<div class="win${inner.includes('class="foot"')?" hasfoot":""}" style="width:${w}px;height:${h}px">${inner}</div></div>`;
-const head=(tag,title,rec,cls="")=>`<div class="vt"><span class="tag ${rec?"rec":cls}">${tag}</span><h2>${title}</h2>${rec?`<span class="recl">recommended</span>`:""}</div>`;
+const head=(tag,title,rec,cls="")=>{const p=rec==="pick",o=cls==="off";return `<div class="vt"><span class="tag ${p?"pick":rec?"rec":cls}">${tag}</span><h2>${title}</h2>${p?`<span class="pickl">picked (you) · the default</span>`:rec?`<span class="recl">recommended</span>`:o?`<span class="offl">not taken</span>`:""}</div>`;};
 const note=t=>`<div class="note">${t}</div>`;
-const intro=(h,ps,q)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide"><b>To pick</b><span>${q}</span></div>`:""}`;
+const intro=(h,ps,q,picked)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide${picked?" picked":""}"><b>${picked?"Picked (you, 2026-12-22)":"To pick"}</b><span>${q}</span></div>`:""}`;
 
 // Sidebar MA1: unified views on top, then each account's tree.
 function sideMA1(o={}){const sel=o.sel||"inbox",w=o.w||248,open=o.open||["p"];
@@ -162,7 +167,7 @@ function sideMA1(o={}){const sel=o.sel||"inbox",w=o.w||248,open=o.open||["p"];
        :k==="g"?si("g-in","inbox","Inbox",1,1)+si("g-se","send","Sent")+`<div class="grp" style="padding-left:10px">Labels</div>`+si("g-l1","label","Running")+si("g-l2","label","Orders")
        :si("w-in","inbox","Inbox",2,1)+si("w-se","send","Sent")+si("w-f1","folder","Projects"))+`</div>`:"")};
   return `<div class="side" style="width:${w}px">
-    <div class="btnc">${ic("edit",18,PRI)}Compose<small>c</small></div>
+    <div style="display:flex;gap:8px"><div class="btnc" style="flex:1">${ic("edit",18,PRI)}Compose<small>c</small></div><span class="ib" style="width:40px;height:40px" title="Collapse to the rail (b)">${ic("left_panel_close",20,T2)}</span></div>
     ${si("inbox","inbox","All inboxes",5,1)}${si("unread","mark_email_unread","Unread",5)}${si("flag","star","Starred",2)}${si("drafts","draft","Drafts",1)}${si("sent","send","Sent")}
     <div class="grp">Accounts</div>${acc("p")}${acc("w")}${acc("g")}
     <div style="flex:1"></div>
@@ -216,6 +221,16 @@ function reader(o={}){const mode=o.mode||"thread";
   return top+body+reply+(o.extra||"");}
 const footer=(t)=>`<div class="foot">${t}</div>`;
 const syncFoot=footer(`${ic("sync",14,GRN)}<span>All accounts synced · 09:43</span><span style="margin-left:auto"><b>j k</b> move · <b>Enter</b> open · <b>e</b> archive · <b>#</b> delete · <b>r</b> reply · <b>/</b> search · <b>?</b> keys</span>`);
+// The sidebar collapsed (MW1's rail, from MW2): 64 px; unified views as icons, a disc per account, expand at the top.
+function rail(o={}){const sel=o.sel||"inbox";
+  const r=(id,g,dot)=>`<span class="ib${id===sel?" on":""}" style="width:40px;height:40px;position:relative${id===sel?";background:var(--pric)":""}">${ic(g,20,id===sel?PRI:T3,id===sel?1:0)}${dot?`<span style="position:absolute;right:6px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--pri)"></span>`:""}</span>`;
+  return `<div class="side" style="width:64px;align-items:center;padding:16px 8px;gap:6px">
+    <span class="ib" style="width:40px;height:40px" title="Open the sidebar (b)">${ic("left_panel_open",20,T2)}</span>
+    <span class="ib" style="width:40px;height:40px;background:var(--pric)">${ic("edit",20,PRI)}</span><div style="height:8px"></div>
+    ${r("inbox","inbox",1)}${r("unread","mark_email_unread")}${r("flag","star")}${r("drafts","draft")}${r("sent","send")}
+    <div style="height:1px;width:32px;background:var(--hi);margin:8px 0"></div>
+    ${Object.entries(ACC).map(([k,A])=>`<span class="ib" style="width:40px;height:40px;position:relative"><span style="width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,${A.col} 25%,transparent);display:flex;align-items:center;justify-content:center;font:500 12px Rubik;color:${A.col}">${A.name[0]}</span><span style="position:absolute;right:2px;bottom:4px;min-width:14px;height:14px;border-radius:7px;background:${A.col};color:var(--crust);font:500 10px/14px Rubik;text-align:center">${{p:2,w:2,g:1}[k]}</span></span>`).join("")}
+    <div style="flex:1"></div><span class="ib" style="width:40px;height:40px">${ic("manage_accounts",20,T3)}</span></div>`;}
 
 // MS1–MS2: the shell's side. A desktop slice: the vertical bar at the left (filled style, 48 wide) and the screen.
 const SW=1100,SH=640;
@@ -237,13 +252,12 @@ const notif=(m,hidden)=>`<div style="width:380px;background:var(--surf);border-r
   `<div style="display:flex;gap:12px;align-items:center">${av(m.from,40)}<div style="min-width:0"><b style="font:500 13px Rubik">${m.from}</b><div style="color:var(--tx)">${m.subj}</div><div style="color:var(--tx3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px">${m.snip}</div></div></div>
   <div style="display:flex;gap:8px"><span class="btn">${ic("archive",18,TX)}Archive</span><span class="btn">${ic("drafts",18,TX)}Mark read</span><span class="btn">${ic("reply",18,TX)}Reply</span></div>`}</div>`;
 const ms1=screen(bar(badge(3,true))+popout+`<span class="ann" style="left:64px;top:${SH-84}px">hover or click the badge (left)</span>`);
-const ms2=screen(bar(`<span class="ib">${ic("notifications",20,T2,1)}</span>`)+`<div style="position:absolute;right:16px;top:16px;display:flex;flex-direction:column;gap:12px">${notif(MAIL[0])}${notif(MAIL[2])}</div>`+
-  `<div style="position:absolute;right:16px;bottom:16px">${notif(MAIL[1],true)}</div><span class="ann" style="right:410px;bottom:60px">the same while sharing</span>`);
+const ms2=screen(bar(`<span class="ib">${ic("notifications",20,T2,1)}</span>`)+`<div style="position:absolute;right:16px;top:16px;display:flex;flex-direction:column;gap:12px">${notif(MAIL[0])}${notif(MAIL[2])}</div>`);
 document.getElementById("board").innerHTML=
- intro("Shell integration: MS1–MS2",["What the Spectra shell shows of Mail, on a desktop slice (the vertical bar at the left, filled style). The daemon only ever gets <b>counts</b> (mail-core's <code>for_host</code>); senders and subjects come from the mail service itself (its popout in the shell's QML, its notifications), and hide while the screen is shared. Decisions M1, M7."],
-  "MS1 (bar badge + popout, with notifications) or MS2 (notifications only, no bar entry); both: per-account mute in config, quiet in game mode.")+
- `<div class="var">${head("MS1","Bar badge and a popout of unread mail",true)}${note("<b>A mail glyph with the unread count</b> (only inboxes you chose count). Hover or click: a popout with the unread mails across accounts (account chips), Open Mail, Compose, Mark all read; a row opens the mail in the window. Notifications as in MS2 come on top (off per account). Recommended: a glance at the bar tells you, nothing pops unless you want it.")}${ms1}</div>`+
- `<div class="var">${head("MS2","Notifications only")}${note("<b>No bar entry.</b> Each new mail is a notification with Archive, Mark read and Reply (opens the window's inline reply); several at once group per account. While sharing: \"New mail\" with no sender or subject (bottom). Quieter bar, but no count at a glance.")}${ms2}</div>`;
+ intro("Shell integration: MS1–MS2",["What the Spectra shell shows of Mail, on a desktop slice (the vertical bar at the left, filled style). Mail posts its notifications to the session notification server (the daemon), like any app; no Mail code in the shell. Decisions M1, M8."],
+  "<b>MS2</b>, notifications only: no bar badge, no popout (you; decision M1, M8). The shell needs no Mail code for it: the daemon's notification server already holds popups while sharing and keeps DND and per-app rules. Per-account and per-mailbox notifications in Mail's config.",1)+
+ `<div class="var">${head("MS1","Bar badge and a popout of unread mail","","off")}${note("<b>A mail glyph with the unread count</b> (only inboxes you chose count). Hover or click: a popout with the unread mails across accounts (account chips), Open Mail, Compose, Mark all read; a row opens the mail in the window. Notifications as in MS2 come on top (off per account). Not taken: no bar entry for Mail.")}${ms1}</div>`+
+ `<div class="var">${head("MS2","Notifications only","pick")}${note("<b>No bar entry.</b> Each new mail is a notification with Archive, Mark read and Reply (opens the window's inline reply); several at once group per account. While the screen is shared the shell holds every popup (its privacy mode), Mail's too; they wait in the history. Quieter bar, no count at a glance.")}${ms2}</div>`;
 </script>
 </body>
 </html>

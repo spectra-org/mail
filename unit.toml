@@ -1,8 +1,8 @@
 # The unit's facts (126): what it is, its tier, its decisions and its live test.
 kind = "app"
 tier = "experimental"
-what = "Mail: many accounts at once (IMAP/SMTP, Proton, JMAP, Gmail, Outlook), unified and per-account inboxes; a service, its own window and the shell's unread count. Decided, not built."
-decisions = ["M1", "M2", "M3", "M4", "M5", "M6", "M7"]
+what = "Mail: many accounts at once (IMAP/SMTP and Proton first; Gmail, Outlook next), unified and per-account inboxes; a service, its own window and notifications. Decided, not built."
+decisions = ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9"]
 options = []
 config = "mail.toml or config.toml [mail]"
 live = []

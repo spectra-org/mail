@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Adding an account: one generic flow; Proton PA1 Bridge, PA1b Mail drives Bridge, PA2 direct (researching); Gmail, IMAP</title>
-<!-- Static HTML: open it in any browser. Mail decisions M2, M3, M4 (proposed).
+<title>Adding an account: one generic flow; Proton PA1 through Bridge, optionally run by Mail (picked), PA1b, PA2 (researching); Gmail, IMAP</title>
+<!-- Static HTML: open it in any browser. Mail decisions M2, M3, M4 (PA1 picked).
      Real scale; sizes from the kit's Look.qml only: control sm 32 / md 40 / lg 48, radiusSmall 12, radiusNormal 17, radiusLarge 25,
      space xs 4 / sm 8 / md 12 / lg 16 / xl 24 / xxl 32, type caption 11 / label 12 / body 13 / title 15 / headline 17 / headlineLarge 24.
      Catppuccin Macchiato. Every name, address and mail is made up. -->
@@ -110,6 +110,11 @@ code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);b
 .pane>*,.side>*{flex-shrink:0}
 .pane,.side{overflow:hidden}
 .win.hasfoot>.pane,.win.hasfoot>.side{height:calc(100% - 28px)}
+.vt .tag.pick{background:var(--grn)}
+.vt .pickl{font:500 13px Rubik;color:var(--grn)}
+.vt .offl{font:500 13px Rubik;color:var(--tx3)}
+.decide.picked{border-color:var(--grn)}
+.decide.picked>b{color:var(--grn)}
 .board{width:1864px}
 </style>
 </head>
@@ -147,9 +152,9 @@ const chip=(k,style="chip")=>{const A=ACC[k];
   if(style==="dot")return `<span class="dot" style="background:${A.col}" title="${A.name}"></span>`;
   return `<span class="chip" style="background:color-mix(in srgb,${A.col} 18%,transparent);color:${A.col}">${A.name}</span>`;};
 const win=(w,h,inner,cap)=>`<div>${cap?`<div class="cap">${cap}</div>`:""}<div class="win${inner.includes('class="foot"')?" hasfoot":""}" style="width:${w}px;height:${h}px">${inner}</div></div>`;
-const head=(tag,title,rec,cls="")=>`<div class="vt"><span class="tag ${rec?"rec":cls}">${tag}</span><h2>${title}</h2>${rec?`<span class="recl">recommended</span>`:""}</div>`;
+const head=(tag,title,rec,cls="")=>{const p=rec==="pick",o=cls==="off";return `<div class="vt"><span class="tag ${p?"pick":rec?"rec":cls}">${tag}</span><h2>${title}</h2>${p?`<span class="pickl">picked (you) · the default</span>`:rec?`<span class="recl">recommended</span>`:o?`<span class="offl">not taken</span>`:""}</div>`;};
 const note=t=>`<div class="note">${t}</div>`;
-const intro=(h,ps,q)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide"><b>To pick</b><span>${q}</span></div>`:""}`;
+const intro=(h,ps,q,picked)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide${picked?" picked":""}"><b>${picked?"Picked (you, 2026-12-22)":"To pick"}</b><span>${q}</span></div>`:""}`;
 
 // Sidebar MA1: unified views on top, then each account's tree.
 function sideMA1(o={}){const sel=o.sel||"inbox",w=o.w||248,open=o.open||["p"];
@@ -162,7 +167,7 @@ function sideMA1(o={}){const sel=o.sel||"inbox",w=o.w||248,open=o.open||["p"];
        :k==="g"?si("g-in","inbox","Inbox",1,1)+si("g-se","send","Sent")+`<div class="grp" style="padding-left:10px">Labels</div>`+si("g-l1","label","Running")+si("g-l2","label","Orders")
        :si("w-in","inbox","Inbox",2,1)+si("w-se","send","Sent")+si("w-f1","folder","Projects"))+`</div>`:"")};
   return `<div class="side" style="width:${w}px">
-    <div class="btnc">${ic("edit",18,PRI)}Compose<small>c</small></div>
+    <div style="display:flex;gap:8px"><div class="btnc" style="flex:1">${ic("edit",18,PRI)}Compose<small>c</small></div><span class="ib" style="width:40px;height:40px" title="Collapse to the rail (b)">${ic("left_panel_close",20,T2)}</span></div>
     ${si("inbox","inbox","All inboxes",5,1)}${si("unread","mark_email_unread","Unread",5)}${si("flag","star","Starred",2)}${si("drafts","draft","Drafts",1)}${si("sent","send","Sent")}
     <div class="grp">Accounts</div>${acc("p")}${acc("w")}${acc("g")}
     <div style="flex:1"></div>
@@ -216,6 +221,16 @@ function reader(o={}){const mode=o.mode||"thread";
   return top+body+reply+(o.extra||"");}
 const footer=(t)=>`<div class="foot">${t}</div>`;
 const syncFoot=footer(`${ic("sync",14,GRN)}<span>All accounts synced · 09:43</span><span style="margin-left:auto"><b>j k</b> move · <b>Enter</b> open · <b>e</b> archive · <b>#</b> delete · <b>r</b> reply · <b>/</b> search · <b>?</b> keys</span>`);
+// The sidebar collapsed (MW1's rail, from MW2): 64 px; unified views as icons, a disc per account, expand at the top.
+function rail(o={}){const sel=o.sel||"inbox";
+  const r=(id,g,dot)=>`<span class="ib${id===sel?" on":""}" style="width:40px;height:40px;position:relative${id===sel?";background:var(--pric)":""}">${ic(g,20,id===sel?PRI:T3,id===sel?1:0)}${dot?`<span style="position:absolute;right:6px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--pri)"></span>`:""}</span>`;
+  return `<div class="side" style="width:64px;align-items:center;padding:16px 8px;gap:6px">
+    <span class="ib" style="width:40px;height:40px" title="Open the sidebar (b)">${ic("left_panel_open",20,T2)}</span>
+    <span class="ib" style="width:40px;height:40px;background:var(--pric)">${ic("edit",20,PRI)}</span><div style="height:8px"></div>
+    ${r("inbox","inbox",1)}${r("unread","mark_email_unread")}${r("flag","star")}${r("drafts","draft")}${r("sent","send")}
+    <div style="height:1px;width:32px;background:var(--hi);margin:8px 0"></div>
+    ${Object.entries(ACC).map(([k,A])=>`<span class="ib" style="width:40px;height:40px;position:relative"><span style="width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,${A.col} 25%,transparent);display:flex;align-items:center;justify-content:center;font:500 12px Rubik;color:${A.col}">${A.name[0]}</span><span style="position:absolute;right:2px;bottom:4px;min-width:14px;height:14px;border-radius:7px;background:${A.col};color:var(--crust);font:500 10px/14px Rubik;text-align:center">${{p:2,w:2,g:1}[k]}</span></span>`).join("")}
+    <div style="flex:1"></div><span class="ib" style="width:40px;height:40px">${ic("manage_accounts",20,T3)}</span></div>`;}
 
 // Adding an account: one generic flow (address -> autodetect -> only what's missing); Proton is one provider of several.
 const PW=560,PH=640;
@@ -227,17 +242,25 @@ const fld=(lab,val,o={})=>`<div class="flab">${lab}</div><div class="field${o.ph
 const chk=(ok,t,sub)=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0">${ic(ok===1?"check_circle":ok===0?"radio_button_unchecked":"error",20,ok===1?GRN:ok===0?T3:YEL,ok===1?1:0)}<div><div>${t}</div>${sub?`<div style="font:400 12px Rubik;color:var(--tx3)">${sub}</div>`:""}</div></div>`;
 const prov=(g,c,t,s)=>`<div style="display:flex;align-items:center;gap:12px;height:48px;padding:0 12px;border-radius:12px;background:var(--cont)">${ic(g,22,c)}<div><div>${t}</div><div style="font:400 11px Rubik;color:var(--tx3)">${s}</div></div><span style="margin-left:auto">${ic("chevron_right",20,T3)}</span></div>`;
 const found=(g,c,t,s)=>`<div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:17px;background:color-mix(in srgb,${c} 12%,var(--cont));margin-bottom:8px">${ic(g,24,c)}<div><div style="font:500 13px Rubik">${t}</div><div style="font:400 12px Rubik;color:var(--tx2)">${s}</div></div></div>`;
-const tag=(t,rec,off)=>`<div class="vt" style="margin-bottom:8px"><span class="tag ${rec?"rec":off?"off":""}">${t[0]}</span><h2 style="font-size:17px">${t[1]}</h2>${rec?`<span class="recl">recommended</span>`:""}</div>`;
+const tag=(t,rec,off)=>`<div class="vt" style="margin-bottom:8px"><span class="tag ${rec==="pick"?"pick":rec?"rec":off?"off":""}">${t[0]}</span><h2 style="font-size:17px">${t[1]}</h2>${rec==="pick"?`<span class="pickl">picked (you)</span>`:rec?`<span class="recl">recommended</span>`:""}</div>`;
 const p0=panel("Add an account",steps(0)+fld("Your address","sam.example@proton.me",{focus:1,g:"alternate_email"})+
   `<div style="font:400 12px Rubik;color:var(--tx3);margin:8px 0 16px">Mail looks up the right settings: known providers, then the domain's autoconfig and SRV records.</div>
   <div class="flab">Or pick a provider</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${prov("lock","var(--mve)","Proton Mail","through Proton Mail Bridge")+prov("mail","var(--pch)","Gmail","sign in with Google")+prov("work","var(--sky)","Outlook / Microsoft","sign in with Microsoft")+prov("bolt","var(--grn)","Fastmail","JMAP, app password")+prov("dns","var(--tx2)","Other (IMAP and SMTP)","any server")+prov("description","var(--tx2)","From config","managed in Nix")}</div>`,
   `<span class="btn p">Next<span class="kbd" style="margin-left:4px;color:var(--crust);border-color:rgba(24,25,38,.4)">Enter</span></span>`);
 const pa1=panel("Add Proton Mail",steps(1)+found("lock","var(--mve)","Proton Mail · through Bridge","proton.me is a Proton domain. Mail reads it through Proton Mail Bridge, which keeps your mail end-to-end encrypted.")+
-  chk(1,"Bridge is running on this computer","127.0.0.1 · IMAP 1143 · SMTP 1025 (started by Spectra's Nix module)")+
+  chk(1,"Bridge is running on this computer","127.0.0.1 · IMAP 1143 · SMTP 1025 (yours, found: Mail does not start it)")+
   chk(1,"Signed in to Proton in Bridge","sam.example@proton.me · combined addresses")+
   chk(1,"Bridge's certificate","pinned: SHA-256 4F:9A:…:C2 (only this one is trusted)")+
   fld("Bridge password","••••••••••••••••",{g:"key",r:`<span class="btn t" style="height:28px">Paste</span>`,hint:"From Bridge (<code>protonmail-bridge --cli</code> → <code>info</code>). Not your Proton password. Kept in the keyring."}),
   `<span class="btn">Back</span><span class="btn p">Check and add</span>`);
+const pa1run=panel("Add Proton Mail",steps(1)+found("lock","var(--mve)","Proton Mail · Mail runs Bridge","Optional, off by default: <code>[mail.proton] bridge = \"run\"</code> (Nix: <code>programs.spectra.mail.proton.runBridge</code>). Needs a paid Proton plan and an unlocked keyring.")+
+  chk(1,"Bridge started by Mail","its user service spectra-mail-bridge · 127.0.0.1 · IMAP 1143 · SMTP 1025")+
+  chk(2,"Not signed in to Proton in Bridge yet","once per Proton account; Bridge keeps it")+
+  `<div style="margin:8px 0 0 30px;display:flex;flex-direction:column;gap:8px">
+   <div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--cont)">${ic("terminal",20,PRI)}<div style="flex:1"><div>Sign in in a terminal</div><div style="font:400 11px Rubik;color:var(--tx3)">Mail pauses its Bridge and opens <code>protonmail-bridge --cli</code>; type <code>login</code>, then close it</div></div><span class="btn">Open</span></div>
+   <div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--cont);opacity:.6">${ic("login",20,T3)}<div style="flex:1"><div>Sign in here (PA1b)</div><div style="font:400 11px Rubik;color:var(--tx3)">after a spike: password and 2FA on this page, through Bridge</div></div></div></div>`+
+  chk(0,"Bridge's certificate and password","taken by Mail after the sign-in, kept in the keyring"),
+  `<span class="btn">Back</span><span class="btn p" style="opacity:.4">Check and add</span>`);
 const pa1b=panel("Add Proton Mail",steps(1)+found("lock","var(--mve)","Proton Mail · Mail sets up Bridge for you","Your Proton sign-in goes to Bridge on this computer (its local interface), never through Spectra's service; Bridge then serves your mail to Mail.")+
   fld("Proton address","sam.example@proton.me",{g:"alternate_email"})+fld("Proton password","••••••••••",{g:"password"})+fld("Two-factor code","",{ph:1,g:"pin",focus:1,r:`<span style="font:400 12px Rubik;color:var(--tx3)">asked when needed</span>`})+
   `<div style="font:400 12px Rubik;color:var(--tx3);margin-top:12px">${ic("info",16,T3)} Then: the mailbox password if your account has one, Bridge's certificate pinned and its password kept, without you seeing Bridge.</div>`,
@@ -257,10 +280,11 @@ const im=panel("Add an account",steps(1)+found("dns","var(--tx2)","northwind.exa
   `<span class="btn">Back</span><span class="btn p">Check and add</span>`);
 document.getElementById("board").innerHTML=
  intro("Adding an account: one flow, Proton one provider of several",["The window's Accounts page (the kit's accounts pieces), at 560 × 640 per step. <b>One generic flow</b> (M4): the address, then autodetect (known providers, autoconfig, SRV), then <b>only what is missing</b>. Proton, Gmail and a plain IMAP server are three outcomes of the same step 2. Accounts go to the app's state, secrets to the keyring, never to the config. Decisions M2, M3, M4."],
-  "for Proton: PA1 (find Bridge, paste its password), PA1b (Mail drives Bridge's own login: a spike first) or, later, PA2 (no Bridge, researching). The rest of the flow is the same for all.")+
- `<div class="row"><div>${tag(["1","Address and provider"],0,1)}${p0}</div><div>${tag(["PA1","Proton through Bridge you run"],1)}${pa1}</div><div>${tag(["PA1b","Proton: Mail drives Bridge's login"])}${pa1b}</div></div>`+
- note("<b>PA1</b> (recommended now): works with any Bridge (the Nix module runs it as a service), uses only Bridge's public side (IMAP/SMTP, its exported certificate); you sign in to Proton once in Bridge's CLI and paste its password. <b>PA1b</b>: the same Bridge, but its login (password, 2FA, mailbox password) from Mail's page through Bridge's local gRPC interface, the one Bridge's own window uses; nicer, but that interface is internal to Bridge and may change. <b>PA2</b>: no Bridge at all, Proton's API directly: not before a spike (M3).")+
- `<div class="row"><div>${tag(["G","Gmail: OAuth2 in the browser"],0,1)}${go}</div><div>${tag(["I","Any IMAP/SMTP server: detected, editable"],0,1)}${im}</div><div>${tag(["PA2","Proton directly, no Bridge (researching)"],0,1)}${pa2}</div></div>`+
+  "<b>PA1</b>, Proton through Bridge, and Mail can run Bridge itself (optional, off by default: not everyone uses Proton). Proton Bridge needs a <b>paid Proton plan</b> (Mail Plus or higher). Open: the first sign-in when Mail runs Bridge, the terminal now and PA1b after a spike (proposed), decision M3.",1)+
+ `<div class="row"><div>${tag(["1","Address and provider"],0,1)}${p0}</div><div>${tag(["PA1","Proton through a Bridge you run"],"pick")}${pa1}</div><div>${tag(["PA1","Proton: Mail runs Bridge (optional)"],"pick")}${pa1run}</div></div>`+
+ note("<b>PA1</b> (picked): works with any Bridge; Mail uses one that runs (<code>bridge = \"find\"</code>, the default) or runs it itself (<code>\"run\"</code>, right); a second Bridge is never started beside one that runs, uses only Bridge's public side (IMAP/SMTP, its exported certificate); you sign in to Proton once in Bridge's CLI and paste its password. <b>PA1b</b>: the same Bridge, but its login (password, 2FA, mailbox password) from Mail's page through Bridge's local gRPC interface, the one Bridge's own window uses; nicer, but that interface is internal to Bridge and may change. <b>PA2</b>: no Bridge at all, Proton's API directly: not before a spike (M3).")+
+ `<div class="row"><div>${tag(["PA1b","Later: the sign-in on Mail's page (spike first)"])}${pa1b}</div><div>${tag(["PA2","Proton directly, no Bridge (researching)"],0,1)}${pa2}</div></div>`+
+ `<div class="row"><div>${tag(["G","Gmail: OAuth2 in the browser"],0,1)}${go}</div><div>${tag(["I","Any IMAP/SMTP server: detected, editable"],0,1)}${im}</div></div>`+
  note("<b>G</b> and <b>I</b> are not choices, they show the same step for other providers: Gmail and Outlook open their sign-in page only when you press Continue (never by themselves); any other server gets its settings found and shown for checking, the password can come from the vault. Fastmail: JMAP with an app password, the same page as I with one field.");
 </script>
 </body>

@@ -6,49 +6,57 @@
             "x": 0,
             "y": 0,
             "w": 1440,
-            "h": 3800,
+            "h": 4730,
             "page": "mail",
-            "title": "Mail window: MW1 three panes (recommended), MW2 icon rail + two panes, MW3 list first; unified inbox of three accounts (Proton, IMAP, Gmail)"
+            "title": "Mail window: MW1 three panes, the sidebar collapsible to a rail (picked), MW2 icon rail + two panes, MW3 list first (not taken)"
         },
         "MailSidebar.dc.html": {
             "x": 1520,
             "y": 0,
             "w": 1440,
-            "h": 2280,
+            "h": 2300,
             "page": "mail",
-            "title": "Sidebar and account switcher: MA1 one tree, unified views then foldable accounts (recommended), MA2 a switcher on top"
+            "title": "Sidebar: MA1 one tree, unified views then foldable accounts, folds to the rail (picked), MA2 a switcher on top (not taken)"
         },
         "MailReading.dc.html": {
             "x": 3040,
             "y": 0,
             "w": 1680,
-            "h": 1970,
+            "h": 1950,
             "page": "mail",
-            "title": "Reading: MR1 threaded, earlier mails folded (recommended), MR2 one mail at a time with a thread strip; HTML mail with remote content blocked"
+            "title": "Reading: MR1 threaded, earlier mails folded (picked), MR2 one mail at a time (not taken); remote content blocked"
         },
         "MailCompose.dc.html": {
             "x": 4800,
             "y": 0,
             "w": 1680,
-            "h": 1280,
+            "h": 1300,
             "page": "mail",
-            "title": "Compose: MC1 inline reply (recommended for replies), MC2 a compose window (recommended for new mail); the from-account picker"
+            "title": "Compose: MC1 inline for replies and forwards, MC2 a window for every new mail (both picked); the from-account picker"
         },
         "MailShell.dc.html": {
             "x": 0,
-            "y": 3880,
+            "y": 4810,
             "w": 1440,
-            "h": 1890,
+            "h": 1910,
             "page": "mail",
-            "title": "Shell integration: MS1 bar badge + popout of unread mail (recommended), MS2 notifications only; hidden while sharing"
+            "title": "Shell integration: MS2 notifications only (picked), MS1 bar badge + popout (not taken)"
         },
         "MailAddAccount.dc.html": {
             "x": 1520,
-            "y": 3880,
+            "y": 4810,
             "w": 1864,
-            "h": 1950,
+            "h": 2690,
             "page": "mail",
-            "title": "Adding an account: one generic flow (address, autodetect, only what's missing); Proton PA1 Bridge (recommended), PA1b Mail drives Bridge's login, PA2 direct (researching); Gmail OAuth2, any IMAP/SMTP"
+            "title": "Adding an account: one generic flow; Proton PA1 through Bridge, a Bridge you run or one Mail runs (picked), PA1b sign-in on Mail's page (spike), PA2 direct (researching); Gmail OAuth2, any IMAP/SMTP"
+        },
+        "MailHtml.dc.html": {
+            "x": 3460,
+            "y": 4810,
+            "w": 2464,
+            "h": 1420,
+            "page": "mail",
+            "title": "HTML mail: one newsletter original (the toggle), adapted to the dark theme (default), in the light theme"
         }
     },
     "order": [
@@ -57,7 +65,8 @@
         "MailReading.dc.html",
         "MailCompose.dc.html",
         "MailShell.dc.html",
-        "MailAddAccount.dc.html"
+        "MailAddAccount.dc.html",
+        "MailHtml.dc.html"
     ],
     "pages": [
         {
