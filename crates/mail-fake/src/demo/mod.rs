@@ -33,339 +33,112 @@ pub fn folders(store: &mut Store, bridge: bool) {
     }
 }
 
+/// Writes mail into a store; `thread` starts a conversation that each
+/// `say` continues (Re: and References).
+struct Seeder<'a> {
+    store: &'a mut Store,
+    me: Who,
+    now: i64,
+    tag: &'a str,
+    n: u32,
+    subject: String,
+    refs: Vec<String>,
+}
+
+impl Seeder<'_> {
+    fn put(
+        &mut self,
+        b: &str,
+        (from, to): (Who, Who),
+        subject: &str,
+        ago: i64,
+        body: Body,
+        flags: &[&str],
+    ) -> String {
+        self.n += 1;
+        let id = format!("{}.{}@demo.example.org", self.tag, self.n);
+        let m = Mail {
+            id: id.clone(),
+            from,
+            to: vec![to],
+            cc: vec![],
+            subject: subject.into(),
+            date: self.now - ago,
+            refs: self.refs.clone(),
+            body,
+        };
+        self.store.append(b, &m.raw(), flags);
+        id
+    }
+
+    fn one(&mut self, b: &str, from: Who, subject: &str, ago: i64, body: Body, flags: &[&str]) {
+        self.refs.clear();
+        let to = if from == self.me { JONAS } else { self.me };
+        self.put(b, (from, to), subject, ago, body, flags);
+    }
+
+    fn thread(&mut self, subject: &str) {
+        self.subject = subject.into();
+        self.refs.clear();
+    }
+
+    /// The next mail of the conversation: from me into Sent, else Inbox.
+    fn say(&mut self, from: Who, to: Who, ago: i64, body: Body, flags: &[&str]) {
+        let b = if from == self.me { "Sent" } else { "INBOX" };
+        let subject = match self.refs.is_empty() {
+            true => self.subject.clone(),
+            false => format!("Re: {}", self.subject),
+        };
+        let id = self.put(b, (from, to), &subject, ago, body, flags);
+        self.refs.push(id);
+    }
+}
+
+fn text(s: &str) -> Body {
+    Body::Text(s.replace('\n', "\r\n"))
+}
+
+const READ: &[&str] = &["\\Seen"];
+const NEW: &[&str] = &[];
+
 /// Fills `store` for `me` (`bridge`: the Proton account's folder names).
+/// Work: a conversation of five over Inbox and Sent with a file, a
+/// newsletter, a receipt. Proton: one started in Sent, a dark HTML mail,
+/// a plain one. Both: drafts, Archive, Trash, the user's folders.
+// A table of mail: one line each reads better than rustfmt's columns.
+#[rustfmt::skip]
 pub fn fill(store: &mut Store, me: Who, now: i64, bridge: bool, tag: &str) {
     folders(store, bridge);
-    let receipts = if bridge {
-        "Folders/Receipts"
-    } else {
-        "Receipts"
-    };
-    let project = if bridge {
-        "Folders/Trips/2027"
-    } else {
-        "Projects/Atlas"
-    };
-    let mut n = 0;
-    let mut id = |what: &str| {
-        n += 1;
-        format!("{tag}.{what}.{n}@demo.example.org")
-    };
-    let mut put = |b: &str, m: &Mail, flags: &[&str]| {
-        store.append(b, &m.raw(), flags);
-    };
-    let mail =
-        |id: String, from: Who, to: Who, subject: &str, ago: i64, refs: &[String], body: Body| {
-            Mail {
-                id,
-                from,
-                to: vec![to],
-                cc: vec![],
-                subject: subject.into(),
-                date: now - ago,
-                refs: refs.to_vec(),
-                body,
-            }
-        };
-    let text = |s: &str| Body::Text(s.replace('\n', "\r\n"));
-
-    // Work: a conversation of five, both sides (Inbox and Sent), with a
-    // file; a newsletter and a receipt. Proton: a conversation started in
-    // Sent, a dark HTML mail, a plain one. Each keeps its own mail.
-    if !bridge {
-        let s = "Atlas launch plan";
-        let a = id("atlas");
-        put(
-            "INBOX",
-            &mail(
-                a.clone(),
-                JONAS,
-                me,
-                s,
-                30 * H,
-                &[],
-                text(
-                    "Hi,\n\nhere is the first cut of the launch plan. Could you look at the timeline\nbefore Thursday? The risky part is the data migration in week 2.\n\nJonas",
-                ),
-            ),
-            &["\\Seen"],
-        );
-        let b = id("atlas");
-        put(
-            "Sent",
-            &mail(
-                b.clone(),
-                me,
-                JONAS,
-                &format!("Re: {s}"),
-                28 * H,
-                std::slice::from_ref(&a),
-                text(
-                    "Looks good. I'd move the migration to week 3 so we have a dry run first.\n\n> The risky part is the data migration in week 2.",
-                ),
-            ),
-            &["\\Seen"],
-        );
-        let c = id("atlas");
-        let mut m = mail(
-            c.clone(),
-            PRIYA,
-            me,
-            &format!("Re: {s}"),
-            26 * H,
-            &[a.clone(), b.clone()],
-            Body::File(
-                "Agreed with the dry run. Updated plan attached, see page 2.\n\nPriya"
-                    .replace('\n', "\r\n"),
-                "atlas-plan-v2.pdf",
-                "application/pdf",
-                mime::pdf("Atlas plan v2"),
-            ),
-        );
-        m.cc = vec![JONAS];
-        put("INBOX", &m, &["\\Seen", "\\Flagged"]);
-        let d = id("atlas");
-        put(
-            "Sent",
-            &mail(
-                d.clone(),
-                me,
-                PRIYA,
-                &format!("Re: {s}"),
-                25 * H,
-                &[a.clone(), b.clone(), c.clone()],
-                text("Thanks, that works. I'll book the room for the dry run."),
-            ),
-            &["\\Seen"],
-        );
-        put(
-            "INBOX",
-            &mail(
-                id("atlas"),
-                JONAS,
-                me,
-                &format!("Re: {s}"),
-                2 * H,
-                &[a, b, c, d],
-                text("Room is fine. One more thing: can we keep Friday free for fixes?"),
-            ),
-            &[],
-        );
-    }
+    let mut s = Seeder { store, me, now, tag, n: 0, subject: String::new(), refs: vec![] };
     if bridge {
-        let s = "Dinner on Friday?";
-        let a = id("dinner");
-        put(
-            "Sent",
-            &mail(
-                a.clone(),
-                me,
-                MAYA,
-                s,
-                50 * H,
-                &[],
-                text("Are you around on Friday? The new place by the river opens at 7."),
-            ),
-            &["\\Seen"],
-        );
-        let b = id("dinner");
-        put(
-            "INBOX",
-            &mail(
-                b.clone(),
-                MAYA,
-                me,
-                &format!("Re: {s}"),
-                47 * H,
-                std::slice::from_ref(&a),
-                text(
-                    "Yes! I'll bring Tomás. 7:30 is better for us.\n\n> Are you around on Friday?",
-                ),
-            ),
-            &["\\Seen"],
-        );
-        let c = id("dinner");
-        put(
-            "Sent",
-            &mail(
-                c.clone(),
-                me,
-                MAYA,
-                &format!("Re: {s}"),
-                46 * H,
-                &[a.clone(), b.clone()],
-                text("7:30 it is, table for three."),
-            ),
-            &["\\Seen"],
-        );
-        put(
-            "INBOX",
-            &mail(
-                id("dinner"),
-                TOMAS,
-                me,
-                &format!("Re: {s}"),
-                5 * H,
-                &[a, b, c],
-                Body::File(
-                    "Found the photo from last time, thought you'd like it.".into(),
-                    "river.png",
-                    "image/png",
-                    mime::png(),
-                ),
-            ),
-            &[],
-        );
+        s.thread("Dinner on Friday?");
+        s.say(me, MAYA, 50 * H, text("Are you around on Friday? The new place by the river opens at 7."), READ);
+        s.say(MAYA, me, 47 * H, text("Yes! I'll bring Tomás. 7:30 is better for us.\n\n> Are you around on Friday?"), READ);
+        s.say(me, MAYA, 46 * H, text("7:30 it is, table for three."), READ);
+        let photo = Body::File("Found the photo from last time, thought you'd like it.".into(), "river.png", "image/png", mime::png());
+        s.say(TOMAS, me, 5 * H, photo, NEW);
+        s.one("INBOX", NIGHT, "Tonight: the long night mix", 8 * H, Body::Html(html::DARK_TEXT.into(), html::dark()), NEW);
+        s.one("INBOX", LENA, "Notes from the reading group", 70 * H, text("We stopped at chapter 9. Next time at mine, bring tea.\n\nLena"), READ);
+        s.one("Drafts", me, "Re: Notes from the reading group", 60 * H, text("Chapter 9 was the best so far. About next time:"), &["\\Seen", "\\Draft"]);
+        s.one("Archive", MAYA, "Train tickets for Saturday", 300 * H, text("Seats 41 and 42 on the 9:12."), READ);
+        s.one("Folders/Receipts", SHOP, "Your order 19980 has shipped", 500 * H, Body::Html(html::RECEIPT_TEXT.into(), html::receipt()), READ);
+        s.one("Folders/Trips/2027", MAYA, "Ferry times", 120 * H, text("The 8:40 ferry is the only one with bikes."), READ);
+    } else {
+        s.thread("Atlas launch plan");
+        s.say(JONAS, me, 30 * H, text("Hi,\n\nhere is the first cut of the launch plan. Could you look at the timeline\nbefore Thursday? The risky part is the data migration in week 2.\n\nJonas"), READ);
+        s.say(me, JONAS, 28 * H, text("Looks good. I'd move the migration to week 3 so we have a dry run first.\n\n> The risky part is the data migration in week 2."), READ);
+        let plan = Body::File("Agreed with the dry run. Updated plan attached, see page 2.\r\n\r\nPriya".into(), "atlas-plan-v2.pdf", "application/pdf", mime::pdf("Atlas plan v2"));
+        s.say(PRIYA, me, 26 * H, plan, &["\\Seen", "\\Flagged"]);
+        s.say(me, PRIYA, 25 * H, text("Thanks, that works. I'll book the room for the dry run."), READ);
+        s.say(JONAS, me, 2 * H, text("Room is fine. One more thing: can we keep Friday free for fixes?"), NEW);
+        s.one("INBOX", CINEMA, "This week at the cinema", 3 * H, Body::Html(html::NEWS_TEXT.into(), html::news()), NEW);
+        s.one("INBOX", SHOP, "Your order 20417 has shipped", 20 * H, Body::Html(html::RECEIPT_TEXT.into(), html::receipt()), READ);
+        s.one("Drafts", me, "Dry run checklist", 4 * H, text("1. Snapshot\n2. Migrate\n3. "), &["\\Seen", "\\Draft"]);
+        s.one("Archive", JONAS, "Kick-off notes", 400 * H, text("Notes from the kick-off are in the wiki."), READ);
+        s.one("Receipts", SHOP, "Your order 19980 has shipped", 500 * H, Body::Html(html::RECEIPT_TEXT.into(), html::receipt()), READ);
+        s.one("Projects/Atlas", PRIYA, "Atlas: open questions", 100 * H, text("Two open questions are at the end of the plan."), READ);
     }
-    if !bridge {
-        put(
-            "INBOX",
-            &mail(
-                id("news"),
-                CINEMA,
-                me,
-                "This week at the cinema",
-                3 * H,
-                &[],
-                Body::Html(html::NEWS_TEXT.into(), html::news()),
-            ),
-            &[],
-        );
-        put(
-            "INBOX",
-            &mail(
-                id("order"),
-                SHOP,
-                me,
-                "Your order 20417 has shipped",
-                20 * H,
-                &[],
-                Body::Html(html::RECEIPT_TEXT.into(), html::receipt()),
-            ),
-            &["\\Seen"],
-        );
-    }
-    if bridge {
-        put(
-            "INBOX",
-            &mail(
-                id("radio"),
-                NIGHT,
-                me,
-                "Tonight: the long night mix",
-                8 * H,
-                &[],
-                Body::Html(html::DARK_TEXT.into(), html::dark()),
-            ),
-            &[],
-        );
-        put(
-            "INBOX",
-            &mail(
-                id("book"),
-                LENA,
-                me,
-                "Notes from the reading group",
-                70 * H,
-                &[],
-                text("We stopped at chapter 9. Next time at mine, bring tea.\n\nLena"),
-            ),
-            &["\\Seen"],
-        );
-    }
-
-    // Drafts, Archive, Trash and the user's folders.
-    put(
-        "Drafts",
-        &mail(
-            id("draft"),
-            me,
-            LENA,
-            "Re: Notes from the reading group",
-            60 * H,
-            &[],
-            text("Chapter 9 was the best so far. About next time:"),
-        ),
-        &["\\Seen", "\\Draft"],
-    );
-    put(
-        "Drafts",
-        &mail(
-            id("draft"),
-            me,
-            PRIYA,
-            "Dry run checklist",
-            4 * H,
-            &[],
-            text("1. Snapshot\n2. Migrate\n3. "),
-        ),
-        &["\\Seen", "\\Draft"],
-    );
-    put(
-        "Archive",
-        &mail(
-            id("old"),
-            JONAS,
-            me,
-            "Kick-off notes",
-            400 * H,
-            &[],
-            text("Notes from the kick-off are in the wiki."),
-        ),
-        &["\\Seen"],
-    );
-    put(
-        "Archive",
-        &mail(
-            id("old"),
-            MAYA,
-            me,
-            "Train tickets for Saturday",
-            300 * H,
-            &[],
-            text("Seats 41 and 42 on the 9:12."),
-        ),
-        &["\\Seen"],
-    );
-    put(
-        "Trash",
-        &mail(
-            id("bin"),
-            CINEMA,
-            me,
-            "Last week at the cinema",
-            200 * H,
-            &[],
-            Body::Html(html::NEWS_TEXT.into(), html::news()),
-        ),
-        &["\\Seen"],
-    );
-    put(
-        receipts,
-        &mail(
-            id("rcpt"),
-            SHOP,
-            me,
-            "Your order 19980 has shipped",
-            500 * H,
-            &[],
-            Body::Html(html::RECEIPT_TEXT.into(), html::receipt()),
-        ),
-        &["\\Seen"],
-    );
-    put(
-        project,
-        &mail(
-            id("proj"),
-            PRIYA,
-            me,
-            "Atlas: open questions",
-            100 * H,
-            &[],
-            text("Two open questions are at the end of the plan."),
-        ),
-        &["\\Seen"],
-    );
+    s.one("Trash", CINEMA, "Last week at the cinema", 200 * H, Body::Html(html::NEWS_TEXT.into(), html::news()), READ);
 }
 
 #[cfg(test)]
