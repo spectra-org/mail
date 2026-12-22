@@ -4,7 +4,7 @@ Mail for the Spectra desktop: many accounts at once, one unified inbox and each 
 
 - One service (`spectra-mail serve`) syncs every account into a local cache (SQLite with full-text search), keeps an outbox for changes and sends, and posts new mail as notifications (M1, M5).
 - A provider-neutral mail domain with ports; each provider is one adapter folder: IMAP/SMTP and Proton through Proton Mail Bridge (M2, M3).
-- Its own window (MW1): sidebar (collapsible to a rail), list, conversation; inline replies, a compose window for new mail (M8).
+- Its own window (MW1): sidebar (collapsible to a rail; one account: one flat list in Proton's order, SB1a/RL1a), list, conversation; inline replies, a compose window for new mail (M8).
 - HTML mail sanitised by the service, remote content off until you allow a sender, a designed mail on its own paper, a plain one in the theme's colours, no text below 4.5:1 contrast (M9, M14).
 - Accounts in the app's state, passwords in the keyring; the config can declare accounts too (M4).
 

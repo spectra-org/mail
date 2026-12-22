@@ -22,7 +22,7 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 Accepted (you, 2026-12-22: "build it. as a separate repo ofc"): the picked variants only; what is parked stays parked, PA2 stays `researching`.
 
 ## Picked so far (you, 2026-12-22)
-- Looks (M8): MW1 with the sidebar collapsible to MW2's rail, MA1, MR1, MC1 for replies (new mail in MC2's window), MS2 (no bar badge).
+- Looks (M8): MW1 with the sidebar collapsible to the rail (RL1a), MA1 (one account: SB1a), MR1, MC1 for replies (new mail in MC2's window), MS2 (no bar badge).
 - Proton (M3): PA1 with Bridge; Mail can run Bridge, optional. Needs a paid Proton plan.
 - Providers (M2): v1 IMAP/SMTP + Proton via Bridge; Gmail and Outlook next; JMAP later.
 - HTML mail (M9): as close to the original as possible, themed dark/light like the shell (original/adapted: good); litehtml renders it in v1, no Quickshell fork.

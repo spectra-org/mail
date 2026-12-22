@@ -44,9 +44,16 @@ Singleton {
             drafts: "draft",
             trash: "delete",
             spam: "report",
-            archive: "archive"
+            archive: "archive",
+            starred: "star",
+            all: "all_inbox"
         };
         return icons[role] ?? (kind === "tag" ? "label" : "folder");
+    }
+
+    // A folder or label: a colour of its own (the provider gives none).
+    function folderColor(name: string): color {
+        return avatarColor(name);
     }
 
     function avatarColor(name: string): color {

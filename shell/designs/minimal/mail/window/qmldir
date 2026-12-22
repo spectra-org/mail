@@ -1,7 +1,5 @@
 MailWindow MailWindow.qml
 MailView MailView.qml
-Sidebar Sidebar.qml
-SideItem SideItem.qml
 MailList MailList.qml
 MailRow MailRow.qml
 Reader Reader.qml

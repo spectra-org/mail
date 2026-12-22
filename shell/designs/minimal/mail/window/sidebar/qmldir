@@ -1,0 +1,9 @@
+Sidebar Sidebar.qml
+Rail Rail.qml
+RailButton RailButton.qml
+Flyout Flyout.qml
+AccountList AccountList.qml
+ViewItems ViewItems.qml
+SideItem SideItem.qml
+SideFoot SideFoot.qml
+SideCaption SideCaption.qml

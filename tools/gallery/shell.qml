@@ -15,7 +15,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "ComposeGroup"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "ComposeGroup"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -81,11 +81,12 @@ ShellRoot {
         // One account only (the user's case): its mailboxes and mail.
         case "MailOne":
         case "MailOneRail":
+        case "MailOneFolders":
             MailLink.state = state({
                 accounts: Fake.accounts.filter(a => a.name === "Personal"),
                 unread: 2,
                 prefs: {
-                    sidebar: name === "MailOneRail" ? "rail" : "open"
+                    sidebar: name === "MailOne" ? "open" : "rail"
                 }
             });
             Mail.mailboxes = Fake.mailboxes.filter(b => b.account === "Personal");
@@ -206,6 +207,9 @@ ShellRoot {
                         add.step = 2;
                 });
             });
+        // The rail's Folders flyout, opened as by a press.
+        if (p === "MailOneFolders")
+            Qt.callLater(() => root.find(view.item, "railFolders")?.clicked());
         grab.restart();
     }
 

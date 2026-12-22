@@ -93,7 +93,7 @@ const views = [
     }
 ];
 
-function box(account, path, name, role, kind, unread) {
+function box(account, path, name, role, kind, unread, total) {
     return {
         id: account + "/" + path,
         account: account,
@@ -102,11 +102,11 @@ function box(account, path, name, role, kind, unread) {
         role: role,
         kind: kind ?? "folder",
         unread: unread ?? 0,
-        total: 10
+        total: total ?? 10
     };
 }
 
-const mailboxes = [box("Personal", "INBOX", "Inbox", "inbox", "folder", 2), box("Personal", "Archive", "Archive", "archive"), box("Personal", "Sent", "Sent", "sent"), box("Personal", "Drafts", "Drafts", "drafts"), box("Personal", "Spam", "Spam", "spam"), box("Personal", "Trash", "Trash", "trash"), box("Personal", "Folders/Receipts", "Receipts", "custom"), box("Personal", "Labels/Family", "Family", "custom", "tag"), box("Personal", "Labels/Travel", "Travel", "custom", "tag"), box("Work", "INBOX", "Inbox", "inbox", "folder", 2), box("Work", "Sent", "Sent", "sent"), box("Work", "Projects", "Projects", "custom"), box("Home", "INBOX", "Inbox", "inbox", "folder", 1), box("Home", "Sent", "Sent", "sent")];
+const mailboxes = [box("Personal", "INBOX", "Inbox", "inbox", "folder", 2), box("Personal", "Archive", "Archive", "archive"), box("Personal", "Sent", "Sent", "sent"), box("Personal", "Drafts", "Drafts", "drafts", "folder", 0, 1), box("Personal", "Spam", "Spam", "spam", "folder", 3), box("Personal", "Trash", "Trash", "trash"), box("Personal", "Folders/Receipts", "Receipts", "custom"), box("Personal", "Folders/Travel plans", "Travel plans", "custom", "folder", 1), box("Personal", "Labels/Family", "Family", "custom", "tag", 1), box("Personal", "Labels/Travel", "Travel", "custom", "tag"), box("Work", "INBOX", "Inbox", "inbox", "folder", 2), box("Work", "Sent", "Sent", "sent"), box("Work", "Projects", "Projects", "custom"), box("Home", "INBOX", "Inbox", "inbox", "folder", 1), box("Home", "Sent", "Sent", "sent")];
 
 function row(i, account, from, addr, subject, snippet, date, extra) {
     return Object.assign({

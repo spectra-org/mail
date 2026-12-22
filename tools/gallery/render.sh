@@ -4,7 +4,7 @@
 # mockups (docs/designs/mockups: MailWindow, MailReading, MailCompose,
 # MailAccounts with the accounts kit, MailHtml).
 #   tools/gallery/render.sh <outdir> [filled|outlined|flat|all] [Page,Page]
-# Pages: Mail{Window,Rail,One,OneRail,Narrow,Reply,Sharing,Empty,Add,Settings,From},
+# Pages: Mail{Window,Rail,One,OneRail,OneFolders,Narrow,Reply,Sharing,Empty,Add,Settings,From},
 # Html{Adapted,Original,Booking,News,Dark,Narrow}: the demo's HTML mail through
 # the service's real pipeline (cargo writes them first, GALLERY_HTML).
 # Isolated as the shell's gallery: a private

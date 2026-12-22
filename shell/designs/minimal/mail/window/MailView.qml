@@ -5,6 +5,7 @@ import "../.."
 import "../../blocks"
 import ".."
 import "../accounts"
+import "sidebar"
 
 // The window's content (MW1): the sidebar (or its rail), the list and the
 // conversation; Add account and Settings take the two right panes. A
@@ -93,12 +94,25 @@ FocusScope {
         onTriggered: root.now = new Date()
     }
 
-    Sidebar {
+    // The full sidebar or its rail (b).
+    Loader {
         id: side
         width: root.rail ? MailLook.rail : MailLook.sidebar
         height: root.height - foot.height
-        slim: root.rail
-        onToggle: root.toggleSidebar()
+        sourceComponent: root.rail ? railC : sideC
+    }
+    Component {
+        id: railC
+        Rail {
+            overlay: root
+            onToggle: root.toggleSidebar()
+        }
+    }
+    Component {
+        id: sideC
+        Sidebar {
+            onToggle: root.toggleSidebar()
+        }
     }
 
     Item {
