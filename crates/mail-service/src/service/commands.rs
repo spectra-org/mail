@@ -9,6 +9,7 @@ use spectra_mail_core::protocol::{ClientMsg, Role, ServerMsg};
 use super::prefs::Prefs;
 use super::{Hub, accounts, mail};
 use crate::content::adapt::Theme;
+use crate::ports::chooser::Ask;
 use crate::ports::store::MailStore;
 
 fn done(seq: u64, r: Result<(), String>) -> Vec<ServerMsg> {
@@ -243,6 +244,23 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             done(seq, Ok(()))
         }
         ClientMsg::Status { seq } => done(seq, Ok(())),
+        ClientMsg::Pick {
+            seq,
+            kind,
+            title,
+            name,
+            folder,
+            parent,
+        } => {
+            let ask = Ask {
+                kind,
+                title,
+                name,
+                folder,
+                parent,
+            };
+            vec![super::pick::run(hub, seq, ask).await]
+        }
     }
 }
 

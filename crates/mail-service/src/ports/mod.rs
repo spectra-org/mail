@@ -1,7 +1,8 @@
 //! The ports (M2): traits only. Providers implement `remote`, `push` and
 //! `send` (registered in `adapters/mod.rs`); the store and its index,
-//! autodetect's lookups and notifications are adapters too.
+//! autodetect's lookups, notifications and the file chooser are adapters too.
 
+pub mod chooser;
 pub mod directory;
 pub mod discover;
 pub mod index;

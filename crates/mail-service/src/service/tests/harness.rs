@@ -15,6 +15,7 @@ use spectra_rt::BoxFuture;
 use spectra_secret::FakeStore;
 use spectra_servicekit::link::Link;
 
+use crate::ports::chooser::{Ask, Chooser, Chosen};
 use crate::ports::directory::Directory;
 use crate::ports::discover::Lookup;
 use crate::ports::notify::{Action, NewMail, Notifier};
@@ -94,6 +95,30 @@ impl Directory for FakeContacts {
 
 /// What `used` was told (all tests of this binary).
 pub static USED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// The file chooser: answers what the test set, records what it was asked.
+pub struct Picker {
+    pub answer: Mutex<Result<Chosen, String>>,
+    pub asked: Mutex<Vec<Ask>>,
+}
+
+impl Default for Picker {
+    fn default() -> Self {
+        Picker {
+            answer: Mutex::new(Ok(Chosen::Unavailable)),
+            asked: Mutex::new(Vec::new()),
+        }
+    }
+}
+
+impl Chooser for Picker {
+    fn pick<'a>(&'a self, ask: &'a Ask) -> BoxFuture<'a, Result<Chosen, String>> {
+        Box::pin(async move {
+            self.asked.lock().unwrap().push(ask.clone());
+            self.answer.lock().unwrap().clone()
+        })
+    }
+}
 
 pub struct NoNet;
 
@@ -188,6 +213,7 @@ pub fn now() -> i64 {
 
 pub struct Running {
     pub notes: Arc<Recorded>,
+    pub chooser: Arc<Picker>,
     /// How often the window was to be opened (a notification's Open).
     pub opened: Arc<std::sync::atomic::AtomicUsize>,
     task: std::thread::JoinHandle<anyhow::Result<()>>,
@@ -199,6 +225,7 @@ pub async fn start(dir: &Path, config: Config, secrets: Arc<FakeStore>) -> Runni
         secrets.set(&format!("mail/{name}"), pass).await.unwrap();
     }
     let notes = Arc::new(Recorded::default());
+    let chooser = Arc::new(Picker::default());
     let opened = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let count = opened.clone();
     let opts = Opts {
@@ -210,6 +237,7 @@ pub async fn start(dir: &Path, config: Config, secrets: Arc<FakeStore>) -> Runni
         lookup: Arc::new(NoNet),
         directory: Arc::new(FakeContacts),
         notifier: Some(notes.clone()),
+        chooser: Some(chooser.clone()),
         hold: Some(HOLD),
         opener: Some(Arc::new(move || {
             count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -219,6 +247,7 @@ pub async fn start(dir: &Path, config: Config, secrets: Arc<FakeStore>) -> Runni
     let task = std::thread::spawn(move || spectra_rt::block_on(serve(opts)));
     Running {
         notes,
+        chooser,
         opened,
         task,
     }

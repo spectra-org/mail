@@ -12,6 +12,7 @@ mod mail;
 mod moves;
 mod notify;
 mod outbox;
+mod pick;
 pub mod prefs;
 mod recipients;
 mod signin;
@@ -33,6 +34,7 @@ use spectra_secret::SecretStore;
 
 use crate::adapters::sqlite::SqliteStore;
 use crate::content::adapt::Theme;
+use crate::ports::chooser::Chooser;
 use crate::ports::directory::Directory;
 use crate::ports::discover::Lookup;
 use crate::ports::notify::{Action, Notifier};
@@ -53,6 +55,8 @@ pub struct Opts {
     pub directory: Arc<dyn Directory>,
     /// None: the desktop's notification server.
     pub notifier: Option<Arc<dyn Notifier>>,
+    /// None: the desktop portal's file chooser on the session bus.
+    pub chooser: Option<Arc<dyn Chooser>>,
     /// Opens the window (a notification's Open); None: `spectra-mail app open`.
     pub opener: Option<Arc<dyn Fn() + Send + Sync>>,
     /// How long a move waits for an undo before it is sent; None: `HOLD`.
@@ -73,6 +77,7 @@ impl Opts {
             lookup: Arc::new(crate::adapters::discover::lookup::NetLookup),
             directory: Arc::new(crate::adapters::contacts::ContactsSocket::session()),
             notifier: None,
+            chooser: None,
             opener: None,
             hold: None,
         }
@@ -99,6 +104,7 @@ pub struct Hub {
     pub lookup: Arc<dyn Lookup>,
     pub directory: Arc<dyn Directory>,
     pub notifier: Arc<dyn Notifier>,
+    pub chooser: Arc<dyn Chooser>,
     pub opener: Arc<dyn Fn() + Send + Sync>,
     pub hold: Duration,
     /// The last move, while it can be undone.
@@ -177,6 +183,9 @@ pub async fn serve(o: Opts) -> anyhow::Result<()> {
         lookup: o.lookup,
         directory: o.directory,
         notifier,
+        chooser: o
+            .chooser
+            .unwrap_or_else(|| Arc::new(crate::adapters::portal::Portal::default())),
         opener: o
             .opener
             .unwrap_or_else(|| Arc::new(crate::cli::app::open_window)),

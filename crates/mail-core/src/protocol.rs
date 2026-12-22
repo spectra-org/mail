@@ -28,6 +28,18 @@ impl Role {
     }
 }
 
+/// What a `pick` asks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PickKind {
+    /// Files to attach, several at once.
+    Open,
+    /// Where to save one file.
+    Save,
+    /// A folder (to save every attachment in).
+    Folder,
+}
+
 /// Client → service. A request carries a `seq` its answer brings back.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -90,6 +102,24 @@ pub enum ClientMsg {
         index: Option<usize>,
         #[serde(default)]
         save: Option<String>,
+    },
+    /// The desktop's file chooser (the XDG portal's FileChooser, so the
+    /// desktop's own picker shows): files to attach (several), where to save
+    /// one (`name` suggested), or a folder. `folder`: where it starts;
+    /// `parent`: the window's handle, if it has one. Answered `picked` once
+    /// it closes; the client's other requests go on meanwhile.
+    Pick {
+        #[serde(default)]
+        seq: u64,
+        kind: PickKind,
+        #[serde(default)]
+        title: String,
+        #[serde(default)]
+        name: String,
+        #[serde(default)]
+        folder: String,
+        #[serde(default)]
+        parent: String,
     },
     /// Read/unread and flagged, set at once and sent to the server after.
     Mark {
@@ -370,6 +400,14 @@ pub enum ServerMsg {
         seq: u64,
         path: String,
     },
+    /// The chooser closed: the picked `paths` (none: cancelled). `fallback`:
+    /// the desktop has no portal chooser, the window shows its own dialog.
+    Picked {
+        seq: u64,
+        paths: Vec<String>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        fallback: bool,
+    },
     /// A test's result (`test_account`).
     Checked {
         seq: u64,
@@ -459,6 +497,39 @@ mod tests {
         })
         .unwrap();
         assert_eq!(s, r#"{"type":"done","seq":3}"#);
+    }
+
+    #[test]
+    fn pick_shapes() {
+        let m: ClientMsg = serde_json::from_str(
+            r#"{"type":"pick","seq":4,"kind":"save","name":"plan.pdf","folder":"/home/me/Downloads"}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            m,
+            ClientMsg::Pick {
+                seq: 4,
+                kind: PickKind::Save,
+                title: String::new(),
+                name: "plan.pdf".into(),
+                folder: "/home/me/Downloads".into(),
+                parent: String::new(),
+            }
+        );
+        let s = serde_json::to_string(&ServerMsg::Picked {
+            seq: 4,
+            paths: vec![],
+            fallback: true,
+        })
+        .unwrap();
+        assert_eq!(s, r#"{"type":"picked","seq":4,"paths":[],"fallback":true}"#);
+        let s = serde_json::to_string(&ServerMsg::Picked {
+            seq: 5,
+            paths: vec!["/a".into()],
+            fallback: false,
+        })
+        .unwrap();
+        assert_eq!(s, r#"{"type":"picked","seq":5,"paths":["/a"]}"#);
     }
 
     #[test]

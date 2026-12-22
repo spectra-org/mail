@@ -5,4 +5,5 @@ mod flow;
 mod groups;
 mod harness;
 mod moves;
+mod pick;
 mod proton_signin;
