@@ -30,6 +30,7 @@ pub const SUBJECTS: [&str; 12] = [
     "Quick question about the sync work",
 ];
 
+/// The first eight go with the subjects of the same index.
 pub const LINES: [&str; 8] = [
     "I booked the 9:12 one, seats 41 and 42. Can you bring the snacks?",
     "Agreed on the first two points. For the sync work I'd rather wait a week.",
@@ -153,7 +154,7 @@ pub fn bridge_layout(store: &mut Store) {
     }
 }
 
-fn rfc2822(t: i64) -> String {
+pub fn rfc2822(t: i64) -> String {
     const DAYS: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
     const MONTHS: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",

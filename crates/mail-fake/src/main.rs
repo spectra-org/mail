@@ -2,10 +2,11 @@
 //! live checks and the budget probe (on 127.0.0.1 only).
 //!   spectra-mail-fake [--imap PORT] [--smtp PORT] [--security plain|tls|starttls]
 //!     [--user U] [--password P] [--seed N] [--bridge] [--cert-out FILE]
-//!     [--trickle SECS]
+//!     [--trickle SECS] [--demo NAME]
 //! --bridge plays Proton Mail Bridge: its folder tree, STARTTLS, no
 //! CONDSTORE, sent mail kept in Sent. --trickle delivers a new made-up mail
-//! every SECS seconds. Prints `FAKE imap=<port> smtp=<port>`.
+//! every SECS seconds. --demo adds the demo's mail for NAME <user>:
+//! conversations over Inbox and Sent, drafts, HTML mail, files, folders. Prints `FAKE imap=<port> smtp=<port>`.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -15,6 +16,7 @@ fn main() -> anyhow::Result<()> {
     let mut a = std::env::args().skip(1);
     let (mut imap, mut smtp, mut sec) = (0u16, 0u16, Security::Tls);
     let mut trickle = 0u64;
+    let mut demo: Option<String> = None;
     let (mut user, mut password, mut n, mut bridge, mut cert_out) = (
         "me@fake.example".to_string(),
         "secret".to_string(),
@@ -39,6 +41,7 @@ fn main() -> anyhow::Result<()> {
             "--password" => password = v()?,
             "--seed" => n = v()?.parse()?,
             "--bridge" => bridge = true,
+            "--demo" => demo = Some(v()?),
             "--cert-out" => cert_out = Some(v()?),
             "--trickle" => trickle = v()?.parse()?,
             _ => anyhow::bail!("unknown {k}"),
@@ -52,6 +55,20 @@ fn main() -> anyhow::Result<()> {
             seed::bridge_layout(&mut st);
         }
         seed::fill(&mut st, &user, now, n, if bridge { "b" } else { "f" });
+        if let Some(name) = demo {
+            // A fake that runs until the demo ends: leaking two strings is fine.
+            let me = (
+                &*Box::leak(name.into_boxed_str()),
+                &*Box::leak(user.clone().into_boxed_str()),
+            );
+            spectra_mail_fake::demo::fill(
+                &mut st,
+                me,
+                now,
+                bridge,
+                if bridge { "bd" } else { "fd" },
+            );
+        }
     }
     if bridge {
         fake.condstore = false;
@@ -82,8 +99,8 @@ fn main() -> anyhow::Result<()> {
                     let raw = seed::plain(
                         p,
                         &to,
-                        seed::SUBJECTS[(i + 3) % seed::SUBJECTS.len()],
-                        seed::LINES[i % seed::LINES.len()],
+                        seed::SUBJECTS[(i + 3) % seed::LINES.len()],
+                        seed::LINES[(i + 3) % seed::LINES.len()],
                         date,
                         &format!("trickle.{i}@fake.example"),
                         &[],

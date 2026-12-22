@@ -4,10 +4,10 @@
 # in every 30 s. Its state, config, socket and password files live in a temp
 # dir; no real server, no keyring. Ctrl-C ends it and removes the temp dir.
 # Don't add real accounts here: use the installed Mail for that.
-#   tools/demo [--mails N]
+#   tools/demo [--mails N]   (N more generated mails per account besides the demo set)
 set -euo pipefail
 repo=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
-mails=200
+mails=0
 [ "${1:-}" = --mails ] && mails=${2:?--mails N}
 
 echo "demo: building" >&2
@@ -55,8 +55,8 @@ fake_up() { # name args... → its FAKE line
         exit 1
     }
 }
-w=$(fake_up work --security tls --user me@work.example --password work-pass --seed "$mails" --trickle 30 --cert-out "$dir/work.pem")
-p=$(fake_up bridge --security starttls --bridge --user me@proton.example --password bridge-pass --seed "$mails" --trickle 45 --cert-out "$dir/bridge.pem")
+w=$(fake_up work --security tls --user me@work.example --password work-pass --seed "$mails" --demo "Sam Carter" --trickle 30 --cert-out "$dir/work.pem")
+p=$(fake_up bridge --security starttls --bridge --user me@proton.example --password bridge-pass --seed "$mails" --demo "Sam Carter" --trickle 45 --cert-out "$dir/bridge.pem")
 port() { sed -E "s/.*$1=([0-9]+).*/\1/" <<<"$2"; }
 printf work-pass >"$dir/work.pw"
 printf bridge-pass >"$dir/bridge.pw"

@@ -54,6 +54,14 @@ Item {
             onAccepted: Mail.search(text)
             onTextChanged: if (text === "" && Mail.query !== "")
                 Mail.search("")
+            // A view picked elsewhere ends the search: the field empties too.
+            Connections {
+                target: Mail
+                function onQueryChanged() {
+                    if (Mail.query === "" && search.text !== "")
+                        search.text = "";
+                }
+            }
             onKeyPressed: event => {
                 if (event.key === Qt.Key_Escape) {
                     search.text = "";

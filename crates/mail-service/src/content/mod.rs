@@ -24,8 +24,12 @@ pub fn body(p: &Parsed, remote: bool, original: bool, theme: adapt::Theme) -> Bo
     let adapted = !original && theme.dark && !own_dark;
     let safe = sanitize::sanitize(html, &p.inline, remote, adapted.then_some(theme));
     let page = if adapted {
+        // Links without a colour of their own: a light blue, not Qt's
+        // default #0000ff, which is unreadable on a dark surface.
+        let link = theme.foreground(colour::Rgb(0.10, 0.45, 0.91));
         format!(
-            "<div style=\"color: {}\">{}</div>",
+            "<html><head><style>a {{ color: {} }}</style></head><body><div style=\"color: {}\">{}</div></body></html>",
+            colour::to_hex(link),
             colour::to_hex(theme.text),
             safe.html
         )
@@ -45,5 +49,22 @@ pub fn body(p: &Parsed, remote: bool, original: bool, theme: adapt::Theme) -> Bo
         allowed: remote,
         look: if adapted { "adapted" } else { "original" }.into(),
         missing: false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn adapted_links_are_readable() {
+        let p = Parsed {
+            html: Some(r#"<p>x <a href="https://example.org">l</a></p>"#.into()),
+            ..Default::default()
+        };
+        let b = body(&p, false, false, adapt::Theme::new("#24273a", "#cad3f5"));
+        let c = b.html.split("a { color: ").nth(1).unwrap();
+        let l = colour::oklch(colour::parse(&c[..7]).unwrap()).0;
+        assert!(l > 0.65, "{c}");
     }
 }

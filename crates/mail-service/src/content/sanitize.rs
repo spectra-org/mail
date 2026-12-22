@@ -79,6 +79,9 @@ pub struct Safe {
 
 type Filter = Box<dyn for<'u> Fn(&str, &str, &'u str) -> Option<Cow<'u, str>> + Send + Sync>;
 
+/// A transparent 1×1 GIF: what a held-back image shows.
+const HELD: &str = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
 fn filter(
     cids: Vec<(String, String)>,
     remote: bool,
@@ -101,7 +104,9 @@ fn filter(
                 return Some(Cow::Owned(v.to_string()));
             }
             blocked.fetch_add(1, Ordering::Relaxed);
-            None
+            // An empty pixel keeps its place (no src: Qt would load the
+            // window's own file as the image).
+            Some(Cow::Borrowed(HELD))
         }
         "style" => Some(Cow::Owned(style(v, remote, theme, &blocked))),
         "bgcolor" => Some(Cow::Owned(
