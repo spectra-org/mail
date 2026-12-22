@@ -97,6 +97,14 @@
             "h": 3000,
             "page": "mail",
             "title": "A conversation as cards, like Proton Mail: MR1a bordered cards with actions on the open card, MR1b a folded stack, MR1c your own mails set apart"
+        },
+        "MailBars.dc.html": {
+            "x": 7600,
+            "y": 7600,
+            "w": 1440,
+            "h": 3200,
+            "page": "mail",
+            "title": "The bottom bars: the footer line (MB1a none, MB1b only when there is news, MB1c slimmer) and the Reply row (MR2a on the card plus a quick reply, MR2b in the top bar, MR2c pinned)"
         }
     },
     "order": [
@@ -111,7 +119,8 @@
         "MailFolders.dc.html",
         "MailFilters.dc.html",
         "MailFoldersFM1.dc.html",
-        "MailCards.dc.html"
+        "MailCards.dc.html",
+        "MailBars.dc.html"
     ],
     "pages": [
         {

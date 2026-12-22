@@ -13,4 +13,5 @@ Status: accepted · Source: you (2026-12-22: "MW1 and if its too wasteful maybe 
 Not taken (kept in the boards only): MW2 as its own layout (its rail lives on as the collapsed sidebar), MW3, MA2, MR2, MS1.
 
 **Flaws:** the rail hides folder and label names (hover, or `g` for the folder picker). A reply being written inline is lost from view when you move to another mail: it stays a draft and the conversation shows "Draft" (inferred).
+**Bars (MB1, MR2, proposed, `../designs/mockups/MailBars.dc.html`):** you weren't sure about "the bottom bar" (you, 2026-12-22). Two candidates: the footer line (sync state and key hints) and the Reply row under a conversation. Recommended MB1a (no footer: sync news in the sidebar's foot only when something is wrong, keys in tooltips and a `?` sheet) and MR2a (Reply, Reply all, Forward on each open card plus a quick-reply field, like Proton; the same as MR1a) (inferred). Waiting for your pick.
 **Open:** whether a reply can be popped out to a window (`Shift R`, proposed yes).
