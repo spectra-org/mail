@@ -1,0 +1,12 @@
+# M3 Proton: through Bridge, set up from the app; the API directly only after a spike
+Status: proposed (P1); P2 `researching` · Source: you (2026-12-22: "it must also directly support ProtonMail (that's the one I'm using)") + inferred (the approach, from `../research.md`).
+
+**Options:**
+- **P1 Bridge (recommended):** Proton is an account kind whose adapter is the IMAP/SMTP adapters pointed at Proton Mail Bridge (127.0.0.1:1143/1025), plus what makes it feel direct: Mail **finds Bridge** (port answers with gluon's greeting), **trusts its certificate** by pinning the one Bridge exported (never "accept any cert"), takes the **Bridge password** into the keyring, and maps `Folders/…`, `Labels/…`, Starred and All Mail onto the domain's labels (M6). The Nix module can run Bridge as a user service (`protonmail-bridge --noninteractive`; nixpkgs has the package and a `services.protonmail-bridge` module). The first login stays in Bridge (its CLI or GUI). **P1b (spike):** do that login from Mail's own Add-account page by driving Bridge's local gRPC frontend (what Bridge's own GUI uses: login, 2FA, mailbox password, cert export, bridge password), so the user never sees Bridge.
+- **P2 Proton's API directly:** SRP login, 2FA, mailbox password, PGP keys, decrypt/encrypt every message, the events loop. No Bridge, maybe free plans. **Not now:** no official third-party API, captcha ("human verification") at login, a large crypto surface, the only Rust crate (`proton-api-rs`) unmaintained since 2023, risk of the account being flagged. Status `researching`: a spike against go-proton-api's source decides if it is ever worth it.
+- P3 Proton's own desktop app: Electron, its own window, no API: not a path.
+
+**Main trade-off:** P1 is official and stable and reuses the generic IMAP/SMTP adapter (no Proton crypto in our code), but needs a **paid Proton plan**, one more process with its own cache and a keychain, and a one-time Bridge login (P1b may hide that). P2 would be truly direct but is unofficial and fragile.
+
+**Flaws:** Bridge's gRPC is internal, not a promised API (P1b may break on a Bridge update: keep P1's "Bridge already set up" path whole). Bridge has no CONDSTORE/QRESYNC (resync by UID; fine for one account's size, inferred). Split-address mode makes one IMAP account per address: Mail should prefer combined mode and use identities for the addresses.
+**Open:** your plan (paid?). Do we manage Bridge (start it, log in through it) or only find one you run? Proposed: manage it when Nix installs it, find it otherwise.

@@ -1,0 +1,68 @@
+{
+    "v": 3,
+    "attachments": {},
+    "boards": {
+        "MailWindow.dc.html": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 3800,
+            "page": "mail",
+            "title": "Mail window: MW1 three panes (recommended), MW2 icon rail + two panes, MW3 list first; unified inbox of three accounts (Proton, IMAP, Gmail)"
+        },
+        "MailSidebar.dc.html": {
+            "x": 1520,
+            "y": 0,
+            "w": 1440,
+            "h": 2280,
+            "page": "mail",
+            "title": "Sidebar and account switcher: MA1 one tree, unified views then foldable accounts (recommended), MA2 a switcher on top"
+        },
+        "MailReading.dc.html": {
+            "x": 3040,
+            "y": 0,
+            "w": 1680,
+            "h": 1970,
+            "page": "mail",
+            "title": "Reading: MR1 threaded, earlier mails folded (recommended), MR2 one mail at a time with a thread strip; HTML mail with remote content blocked"
+        },
+        "MailCompose.dc.html": {
+            "x": 4800,
+            "y": 0,
+            "w": 1680,
+            "h": 1280,
+            "page": "mail",
+            "title": "Compose: MC1 inline reply (recommended for replies), MC2 a compose window (recommended for new mail); the from-account picker"
+        },
+        "MailShell.dc.html": {
+            "x": 0,
+            "y": 3880,
+            "w": 1440,
+            "h": 1890,
+            "page": "mail",
+            "title": "Shell integration: MS1 bar badge + popout of unread mail (recommended), MS2 notifications only; hidden while sharing"
+        },
+        "MailAddAccount.dc.html": {
+            "x": 1520,
+            "y": 3880,
+            "w": 1864,
+            "h": 1950,
+            "page": "mail",
+            "title": "Adding an account: one generic flow (address, autodetect, only what's missing); Proton PA1 Bridge (recommended), PA1b Mail drives Bridge's login, PA2 direct (researching); Gmail OAuth2, any IMAP/SMTP"
+        }
+    },
+    "order": [
+        "MailWindow.dc.html",
+        "MailSidebar.dc.html",
+        "MailReading.dc.html",
+        "MailCompose.dc.html",
+        "MailShell.dc.html",
+        "MailAddAccount.dc.html"
+    ],
+    "pages": [
+        {
+            "id": "mail",
+            "name": "Mail"
+        }
+    ]
+}

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reading: MR1 threaded, MR2 one mail at a time; HTML mail</title>
+<!-- Static HTML: open it in any browser. Mail decisions M6, M7 (proposed).
+     Real scale; sizes from the kit's Look.qml only: control sm 32 / md 40 / lg 48, radiusSmall 12, radiusNormal 17, radiusLarge 25,
+     space xs 4 / sm 8 / md 12 / lg 16 / xl 24 / xxl 32, type caption 11 / label 12 / body 13 / title 15 / headline 17 / headlineLarge 24.
+     Catppuccin Macchiato. Every name, address and mail is made up. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;family=Rubik:wght@300;400;500&amp;display=block">
+<style>
+:root{--crust:#181926;--mantle:#1e2030;--cont:#1e2030;--surf:#24273a;--hi:#363a4f;--hi2:#494d64;--tx:#cad3f5;--tx2:#a5adcb;--tx3:#6e738d;
+  --pri:#8aadf4;--pric:#363f5c;--yel:#eed49f;--red:#ed8796;--grn:#a6da95;--pch:#f5a97f;--mve:#c6a0f6;--tea:#8bd5ca;--sky:#91d7e3;--hov:rgba(202,211,245,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--crust);font-family:Rubik,sans-serif;color:var(--tx);font-size:13px}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';display:inline-block;vertical-align:middle}
+code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);border-radius:6px;padding:1px 6px}
+.board{padding:48px 60px 72px;display:flex;flex-direction:column;gap:40px}
+.intro h1{margin:0 0 8px;font-size:28px;font-weight:500}
+.intro p{margin:0 0 6px;font-size:15px;line-height:1.55;color:var(--tx2);max-width:1300px}
+.intro b{font-weight:500;color:var(--tx)}
+.decide{border:2px solid var(--yel);border-radius:17px;padding:16px 22px;background:var(--cont);display:flex;flex-direction:column;gap:6px;max-width:1300px}
+.decide>b{font:500 17px Rubik;color:var(--yel)}
+.decide>span{font:400 15px/1.55 Rubik;color:var(--tx)}
+.var{display:flex;flex-direction:column;gap:12px}
+.vt{display:flex;align-items:baseline;gap:12px}
+.vt .tag{font:500 15px Rubik;color:var(--crust);background:var(--pri);border-radius:8px;padding:3px 10px}
+.vt .tag.rec{background:var(--grn)}
+.vt .tag.off{background:var(--hi2);color:var(--tx)}
+.vt h2{margin:0;font:500 20px Rubik}
+.vt .recl{font:500 13px Rubik;color:var(--grn)}
+.note{font:400 14px/1.55 Rubik;color:var(--tx2);max-width:1300px}
+.note b{color:var(--tx);font-weight:500}
+.row{display:flex;gap:32px;align-items:flex-start;flex-wrap:nowrap}
+.cap{font:500 13px Rubik;color:var(--tx3);margin-bottom:8px}
+/* window */
+.win{background:var(--surf);border-radius:17px;outline:1px solid var(--hi);overflow:hidden;display:flex;position:relative}
+.pane{display:flex;flex-direction:column;min-width:0;position:relative}
+.side{background:var(--mantle);display:flex;flex-direction:column;padding:16px 12px;gap:2px;flex:none}
+.side .sh{display:flex;align-items:center;gap:8px;padding:4px 8px 12px;font:500 15px Rubik}
+.btnc{display:flex;align-items:center;gap:8px;height:40px;border-radius:12px;background:var(--pric);color:var(--pri);font:500 13px Rubik;padding:0 16px;margin-bottom:12px}
+.btnc small,.kbd{margin-left:auto;font:400 11px Rubik;color:var(--tx3);border:1px solid var(--hi2);border-radius:6px;padding:1px 6px}
+.si{display:flex;align-items:center;gap:12px;height:32px;padding:0 10px;border-radius:12px;color:var(--tx2);font:400 13px Rubik;white-space:nowrap}
+.si.on{background:var(--pric);color:var(--tx)}
+.si .n{margin-left:auto;font:500 12px Rubik;color:var(--tx3)}
+.si.on .n,.si .n.u{color:var(--pri)}
+.grp{font:500 11px Rubik;color:var(--tx3);padding:14px 10px 6px;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.chip{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:10px;font:500 11px Rubik;flex:none;white-space:nowrap}
+/* list */
+.lh{display:flex;align-items:center;gap:8px;padding:16px 16px 8px}
+.lh h3{margin:0;font:500 17px Rubik}
+.lh .sub{font:400 12px Rubik;color:var(--tx3)}
+.search{display:flex;align-items:center;gap:8px;height:40px;margin:0 16px 8px;padding:0 12px;border-radius:12px;background:var(--hi);color:var(--tx3);font:400 13px Rubik}
+.day{font:500 11px Rubik;color:var(--tx3);padding:12px 20px 4px;text-transform:uppercase;letter-spacing:.04em}
+.mr{display:flex;gap:12px;padding:10px 12px 10px 8px;margin:0 8px;border-radius:12px;position:relative}
+.mr.sel{background:var(--pric)}
+.mr .bar{width:3px;border-radius:2px;flex:none;align-self:stretch}
+.mr .av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:500 13px Rubik;color:var(--crust);flex:none}
+.mr .c{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mr .t1{display:flex;align-items:center;gap:6px}
+.mr .from{font:400 13px Rubik;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr.u .from{font-weight:500;color:var(--tx)}
+.mr .time{margin-left:auto;font:400 11px Rubik;color:var(--tx3);white-space:nowrap}
+.mr.u .time{color:var(--pri)}
+.mr .subj{font:400 13px Rubik;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr.u .subj{color:var(--tx)}
+.mr .snip{font:400 12px Rubik;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr .cnt{font:500 11px Rubik;color:var(--tx3);border:1px solid var(--hi2);border-radius:8px;padding:0 5px}
+.mr .ud{width:8px;height:8px;border-radius:50%;background:var(--pri);flex:none}
+/* one-line rows (MW3) */
+.ml{display:flex;align-items:center;gap:12px;height:40px;padding:0 16px;margin:0 8px;border-radius:12px;white-space:nowrap}
+.ml.sel{background:var(--pric)}
+.ml .from{width:180px;flex:none;overflow:hidden;text-overflow:ellipsis;color:var(--tx2)}
+.ml.u .from{color:var(--tx);font-weight:500}
+.ml .s{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--tx3)}
+.ml .s b{font-weight:400;color:var(--tx2)}
+.ml.u .s b{color:var(--tx);font-weight:500}
+.ml .time{width:56px;text-align:right;color:var(--tx3);font-size:12px}
+/* reader */
+.rh{padding:20px 24px 12px;display:flex;flex-direction:column;gap:8px}
+.rh h2{margin:0;font:500 17px/1.3 Rubik}
+.acts{display:flex;gap:4px;align-items:center}
+.ib{width:32px;height:32px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center}
+.ib.on{background:var(--hi)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:16px;background:var(--hi);font:500 13px Rubik;color:var(--tx);white-space:nowrap}
+.btn.p{background:var(--pri);color:var(--crust)}
+.btn.t{background:transparent;color:var(--pri)}
+.msg{margin:0 16px 8px;border-radius:17px;background:var(--cont);padding:14px 16px}
+.msg.col{padding:10px 16px;display:flex;align-items:center;gap:12px}
+.msg .mh{display:flex;align-items:center;gap:12px}
+.msg .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.msg .who b{font:500 13px Rubik}
+.msg .who span{font:400 12px Rubik;color:var(--tx3)}
+.msg .body{font:400 13px/1.6 Rubik;color:var(--tx);padding:12px 0 4px 44px}
+.msg .body p{margin:0 0 10px}
+.att{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:12px;background:var(--hi);font:400 12px Rubik;margin-right:8px}
+.banner{display:flex;align-items:center;gap:8px;margin:0 16px 8px;padding:8px 12px;border-radius:12px;background:var(--hi);font:400 12px Rubik;color:var(--tx2)}
+.foot{position:absolute;left:0;right:0;bottom:0;height:28px;display:flex;align-items:center;gap:16px;padding:0 16px;font:400 11px Rubik;color:var(--tx3);border-top:1px solid var(--hi)}
+.foot b{font-weight:500;color:var(--tx2)}
+.ann{position:absolute;font:500 12px Rubik;color:var(--yel);background:rgba(24,25,38,.92);border:1px dashed var(--yel);border-radius:8px;padding:4px 8px;white-space:nowrap;z-index:5}
+.field{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:12px;background:var(--hi);font:400 13px Rubik;color:var(--tx)}
+.field.ph{color:var(--tx3)}
+.flab{font:500 12px Rubik;color:var(--tx2);margin:12px 0 6px}
+.menu{position:absolute;background:var(--hi);border-radius:17px;padding:8px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:6}
+.menu .mi{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border-radius:12px;font:400 13px Rubik}
+.menu .mi.on{background:var(--hi2)}
+.menu .mi small{display:block;font:400 11px Rubik;color:var(--tx3)}
+.ok{color:var(--grn)}
+.pane>*,.side>*{flex-shrink:0}
+.pane,.side{overflow:hidden}
+.win.hasfoot>.pane,.win.hasfoot>.side{height:calc(100% - 28px)}
+.board{width:1680px}
+</style>
+</head>
+<body>
+<div class="board" id="board"></div>
+<script>
+// Shared pieces of the Mail boards. Fake accounts and mail only: every name and address is made up.
+const ic=(n,s=20,c="var(--tx2)",f=0)=>`<span class="ms" style="font-size:${s}px;color:${c};font-variation-settings:'FILL' ${f},'wght' 400,'GRAD' 0,'opsz' ${s<20?20:24}">${n}</span>`;
+const PRI="var(--pri)",T2="var(--tx2)",T3="var(--tx3)",TX="var(--tx)",CR="var(--crust)",YEL="var(--yel)",GRN="var(--grn)",RED="var(--red)";
+// Accounts: colour = the chip in unified views.
+const ACC={
+  p:{name:"Personal",kind:"Proton",addr:"sam.example@proton.me",col:"var(--mve)",g:"lock"},
+  w:{name:"Work",kind:"IMAP",addr:"sam@northwind.example",col:"var(--tea)",g:"work"},
+  g:{name:"Gmail",kind:"Gmail",addr:"sam.example@gmail.com",col:"var(--pch)",g:"mail"},
+};
+const MAIL=[
+  {a:"p",from:"Maya Lindqvist",subj:"Train tickets for Saturday",snip:"I booked the 9:12 one, seats 41 and 42. Can you bring the…",t:"09:42",u:1,day:"Today"},
+  {a:"w",from:"Jonas Becker",subj:"Re: Q1 roadmap review",snip:"Agreed on the first two points. For the sync work I'd rather…",t:"09:15",u:1,n:4,att:1,day:"Today"},
+  {a:"g",from:"Tomás Rivera",subj:"Dinner on Friday?",snip:"We could try the new place by the river, they open at 7…",t:"08:51",u:1,day:"Today"},
+  {a:"g",from:"Orbit Books",subj:"Your order has shipped",snip:"Order 20417 is on its way and should arrive on Thursday.",t:"08:30",day:"Today"},
+  {a:"w",from:"Build bot",subj:"Build 482 passed on master",snip:"All 312 checks passed in 6 min 14 s.",t:"07:58",day:"Today"},
+  {a:"p",from:"Clara Ortiz",subj:"Photos from the hike",snip:"Here are the ones from the ridge, the light was unreal.",t:"Mon",s:1,att:1,day:"Yesterday"},
+  {a:"w",from:"Priya Natarajan",subj:"Design review notes",snip:"Notes from today attached; two open questions at the end.",t:"Mon",s:1,att:1,n:2,day:"Yesterday"},
+  {a:"p",from:"Ana Weiss",subj:"Heating maintenance visit",snip:"The technician comes on the 8th between 10 and 12.",t:"Mon",day:"Yesterday"},
+  {a:"g",from:"Riverside Runners",subj:"Sunday route change",snip:"The bridge is closed, so we start at the north gate instead.",t:"Sun",day:"Earlier"},
+  {a:"p",from:"Leo Fischer",subj:"Board games night",snip:"Bring your copy if you still have it, we're six this time.",t:"Sun",day:"Earlier"},
+  {a:"w",from:"Hannah Cole",subj:"Holiday cover plan",snip:"Please add your days to the sheet by Friday.",t:"Sat",day:"Earlier"},
+];
+const ini=n=>n.split(" ").map(x=>x[0]).slice(0,2).join("");
+const avc=["var(--pri)","var(--grn)","var(--yel)","var(--sky)","var(--red)","var(--tea)","var(--mve)","var(--pch)"];
+const avcol=n=>avc[[...n].reduce((s,c)=>s+c.charCodeAt(0),0)%avc.length];
+const av=(n,s=32)=>`<span class="av" style="width:${s}px;height:${s}px;background:${avcol(n)};border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:500 ${s>28?13:11}px Rubik;color:var(--crust);flex:none">${ini(n)}</span>`;
+// The account chip: "dot" (colour dot), "chip" (tinted pill with the name), "bar" (a stripe at the row's start).
+const chip=(k,style="chip")=>{const A=ACC[k];
+  if(style==="dot")return `<span class="dot" style="background:${A.col}" title="${A.name}"></span>`;
+  return `<span class="chip" style="background:color-mix(in srgb,${A.col} 18%,transparent);color:${A.col}">${A.name}</span>`;};
+const win=(w,h,inner,cap)=>`<div>${cap?`<div class="cap">${cap}</div>`:""}<div class="win${inner.includes('class="foot"')?" hasfoot":""}" style="width:${w}px;height:${h}px">${inner}</div></div>`;
+const head=(tag,title,rec,cls="")=>`<div class="vt"><span class="tag ${rec?"rec":cls}">${tag}</span><h2>${title}</h2>${rec?`<span class="recl">recommended</span>`:""}</div>`;
+const note=t=>`<div class="note">${t}</div>`;
+const intro=(h,ps,q)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide"><b>To pick</b><span>${q}</span></div>`:""}`;
+
+// Sidebar MA1: unified views on top, then each account's tree.
+function sideMA1(o={}){const sel=o.sel||"inbox",w=o.w||248,open=o.open||["p"];
+  const si=(id,g,t,n,u)=>`<div class="si${id===sel?" on":""}">${ic(g,18,id===sel?PRI:T3,id===sel?1:0)}${t}${n?`<span class="n${u?" u":""}">${n}</span>`:""}</div>`;
+  const acc=k=>{const A=ACC[k],op=open.includes(k);
+    return `<div class="si${sel===k?" on":""}" style="margin-top:2px"><span class="dot" style="background:${A.col}"></span><span style="color:${TX}">${A.name}</span><span class="n">${{p:1,w:1,g:1}[k]?{p:2,w:2,g:1}[k]:""}</span>${ic(op?"expand_less":"expand_more",18,T3)}</div>`+
+    (op?`<div style="padding-left:18px;display:flex;flex-direction:column;gap:2px">`+
+      (k==="p"?si("p-in","inbox","Inbox",2,1)+si("p-ar","archive","Archive")+si("p-se","send","Sent")+si("p-dr","draft","Drafts")+si("p-sp","report","Spam")+si("p-tr","delete","Trash")+
+        `<div class="grp" style="padding-left:10px">Folders</div>`+si("p-f1","folder","Home")+si("p-f2","folder","Receipts")+`<div class="grp" style="padding-left:10px">Labels</div>`+si("p-l1","label","Family")+si("p-l2","label","Travel")
+       :k==="g"?si("g-in","inbox","Inbox",1,1)+si("g-se","send","Sent")+`<div class="grp" style="padding-left:10px">Labels</div>`+si("g-l1","label","Running")+si("g-l2","label","Orders")
+       :si("w-in","inbox","Inbox",2,1)+si("w-se","send","Sent")+si("w-f1","folder","Projects"))+`</div>`:"")};
+  return `<div class="side" style="width:${w}px">
+    <div class="btnc">${ic("edit",18,PRI)}Compose<small>c</small></div>
+    ${si("inbox","inbox","All inboxes",5,1)}${si("unread","mark_email_unread","Unread",5)}${si("flag","star","Starred",2)}${si("drafts","draft","Drafts",1)}${si("sent","send","Sent")}
+    <div class="grp">Accounts</div>${acc("p")}${acc("w")}${acc("g")}
+    <div style="flex:1"></div>
+    <div class="si">${ic("manage_accounts",18,T3)}Accounts</div></div>`;}
+// Sidebar MA2: a switcher on top (All + one chip per account); the list below follows it.
+function sideMA2(o={}){const cur=o.cur||"all",sel=o.sel||"inbox",w=o.w||248;
+  const si=(id,g,t,n,u)=>`<div class="si${id===sel?" on":""}">${ic(g,18,id===sel?PRI:T3,id===sel?1:0)}${t}${n?`<span class="n${u?" u":""}">${n}</span>`:""}</div>`;
+  const sw=`<div style="display:flex;gap:6px;flex-wrap:wrap;padding:0 4px 12px">${[["all","All","var(--pri)"],...Object.entries(ACC).map(([k,A])=>[k,A.name,A.col])].map(([k,t,c])=>
+     `<span style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;font:500 12px Rubik;${k===cur?`background:color-mix(in srgb,${c} 22%,transparent);color:${c}`:`background:var(--hi);color:var(--tx2)`}">${k==="all"?ic("all_inbox",16,k===cur?c:T3):`<span class="dot" style="width:8px;height:8px;background:${c}"></span>`}${t}</span>`).join("")}</div>`;
+  let body;
+  if(cur==="all")body=si("inbox","inbox","Inbox",5,1)+si("unread","mark_email_unread","Unread",5)+si("flag","star","Starred",2)+si("drafts","draft","Drafts",1)+si("sent","send","Sent")+si("arch","archive","Archive")+si("trash","delete","Trash")+
+    `<div class="grp">Views</div>`+si("v1","bolt","Work today",2)+si("v2","attach_file","With attachments")+si("v3","schedule","Waiting for reply");
+  else{const A=ACC[cur];body=`<div style="display:flex;align-items:center;gap:8px;padding:0 10px 10px;font:400 12px Rubik;color:var(--tx3)">${ic(A.g,16,A.col)}${A.addr}</div>`+
+    si("inbox","inbox","Inbox",2,1)+si("arch","archive","Archive")+si("sent","send","Sent")+si("drafts","draft","Drafts")+si("spam","report","Spam")+si("trash","delete","Trash")+
+    `<div class="grp">Folders</div>`+si("f1","folder","Home")+si("f2","folder","Receipts")+`<div class="grp">Labels</div>`+si("l1","label","Family")+si("l2","label","Travel")+si("l3","label","Paperwork");}
+  return `<div class="side" style="width:${w}px"><div class="btnc">${ic("edit",18,PRI)}Compose<small>c</small></div>${sw}${body}<div style="flex:1"></div><div class="si">${ic("manage_accounts",18,T3)}Accounts</div></div>`;}
+
+// Message list (two-line rows). o: rows, sel index, mark ("chip"|"dot"|"bar"), days, w
+function list(o={}){const rows=o.rows||MAIL,mark=o.mark||"chip";let last="",out="";
+  rows.forEach((m,i)=>{if(o.days!==false&&m.day!==last){out+=`<div class="day">${m.day}</div>`;last=m.day;}
+    const A=ACC[m.a];
+    out+=`<div class="mr${m.u?" u":""}${i===o.sel?" sel":""}">${mark==="bar"?`<span class="bar" style="background:${A.col}"></span>`:`<span style="width:3px"></span>`}
+      ${av(m.from)}<div class="c"><div class="t1">${m.u?`<span class="ud"></span>`:""}<span class="from">${m.from}</span>${m.n?`<span class="cnt">${m.n}</span>`:""}
+      ${mark==="dot"?chip(m.a,"dot"):""}<span class="time">${m.t}</span></div>
+      <div class="t1"><span class="subj">${m.subj}</span>${m.att?ic("attach_file",14,T3):""}${m.s?ic("star",14,YEL,1):""}${mark==="chip"?`<span style="margin-left:auto">${chip(m.a)}</span>`:""}</div>
+      <div class="snip">${m.snip}</div></div></div>`;});
+  return out;}
+function listHead(t,sub,extra=""){return `<div class="lh"><h3>${t}</h3><span class="sub">${sub}</span><span style="margin-left:auto;display:flex;gap:4px">${extra}</span></div>`;}
+const searchBox=(w)=>`<div class="search">${ic("search",18,T3)}Search all accounts<span class="kbd">/</span></div>`;
+
+// A conversation (Jonas's thread, Work account).
+const THREAD=[
+  {from:"Jonas Becker",to:"to Team roadmap",t:"Fri 16:02",snip:"Here's the draft for Q1: three themes, sync first…"},
+  {from:"Priya Natarajan",to:"to Jonas, Team roadmap",t:"Fri 17:20",snip:"Looks good. I'd move search up, people keep asking for it…"},
+  {from:"Sam Example",to:"to Jonas, Priya",t:"Mon 10:05",snip:"Fine with both, as long as the cache lands before search.",me:1},
+  {from:"Jonas Becker",to:"to Sam, Priya, Team roadmap",t:"09:15",body:["Agreed on the first two points. For the sync work I'd rather start with the outbox, so offline edits stop getting lost; search can follow in February.","I've put the updated plan in the attached file. Can you both have a look before Thursday's review?","Jonas"],att:"Q1-roadmap-v3.pdf · 212 KB"},
+];
+function reader(o={}){const mode=o.mode||"thread";
+  const top=`<div class="rh"><div class="acts">${ic("arrow_back",20,o.back?T2:"transparent")}<span style="flex:1"></span>
+    ${["archive","delete","mark_email_unread","label","drive_file_move","more_vert"].map(g=>`<span class="ib">${ic(g,20,T2)}</span>`).join("")}</div>
+    <div style="display:flex;align-items:center;gap:8px"><h2>Re: Q1 roadmap review</h2>${chip("w")}</div>
+    <div style="display:flex;gap:8px;align-items:center;font:400 12px Rubik;color:var(--tx3)">${ic("label",14,T3)}Projects · 4 messages · 3 people</div></div>`;
+  const full=(m)=>`<div class="msg"><div class="mh">${av(m.from)}<div class="who"><b>${m.from}</b><span>${m.to}</span></div><span style="margin-left:auto;font:400 12px Rubik;color:var(--tx3)">${m.t}</span>
+    <span class="ib">${ic("reply",18,T2)}</span><span class="ib">${ic("more_vert",18,T2)}</span></div>
+    <div class="body">${m.body.map(p=>`<p>${p}</p>`).join("")}${m.att?`<div style="padding-top:6px"><span class="att">${ic("picture_as_pdf",18,RED)}${m.att}</span></div>`:""}</div></div>`;
+  const col=(m)=>`<div class="msg col">${av(m.from,28)}<b style="font:500 13px Rubik;width:130px;flex:none">${m.from}</b><span style="flex:1;min-width:0;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.snip}</span><span style="font:400 12px Rubik;color:var(--tx3)">${m.t}</span></div>`;
+  let body="";
+  if(mode==="thread")body=THREAD.slice(0,3).map(col).join("")+full(THREAD[3]);
+  else body=`<div style="display:flex;align-items:center;gap:8px;margin:0 16px 10px;font:400 12px Rubik;color:var(--tx3)">${THREAD.map((m,i)=>`<span style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:14px;${i===3?"background:var(--pric);color:var(--tx)":"background:var(--hi)"}">${av(m.from,18)}${m.t}</span>`).join(ic("chevron_right",14,T3))}</div>`+full(THREAD[3]);
+  const reply=o.reply===false?"":`<div style="display:flex;gap:8px;padding:8px 16px 0 60px"><span class="btn">${ic("reply",18,TX)}Reply<span class="kbd" style="margin-left:4px">r</span></span><span class="btn">${ic("reply_all",18,TX)}Reply all<span class="kbd" style="margin-left:4px">a</span></span><span class="btn">${ic("forward",18,TX)}Forward<span class="kbd" style="margin-left:4px">f</span></span></div>`;
+  return top+body+reply+(o.extra||"");}
+const footer=(t)=>`<div class="foot">${t}</div>`;
+const syncFoot=footer(`${ic("sync",14,GRN)}<span>All accounts synced · 09:43</span><span style="margin-left:auto"><b>j k</b> move · <b>Enter</b> open · <b>e</b> archive · <b>#</b> delete · <b>r</b> reply · <b>/</b> search · <b>?</b> keys</span>`);
+
+// MR1–MR2: reading a conversation (the reading pane at MW1's size, 760 × 800).
+const W=760,H=800;
+const mr1=win(W,H,`<div class="pane" style="flex:1">${reader({mode:"thread"})}</div>`);
+const mr2=win(W,H,`<div class="pane" style="flex:1">${reader({mode:"single"})}</div>`);
+const blocked=`<div class="banner">${ic("image_not_supported",18,T3)}Remote images blocked<span style="margin-left:auto" class="btn t">Load once</span><span class="btn t">Always for Orbit Books</span></div>`;
+const html=win(W,560,`<div class="pane" style="flex:1"><div class="rh"><div style="display:flex;align-items:center;gap:8px"><h2>Your order has shipped</h2>${chip("g")}</div></div>
+  ${blocked}<div class="msg"><div class="mh">${av("Orbit Books")}<div class="who"><b>Orbit Books</b><span>orders@orbit-books.example · to me</span></div><span style="margin-left:auto;font:400 12px Rubik;color:var(--tx3)">08:30</span></div>
+  <div class="body"><p><b style="font-weight:500">Order 20417 is on its way</b></p><p>It should arrive on Thursday. Track it with the link below.</p>
+  <div style="display:flex;gap:12px;align-items:center;padding:8px 0"><span style="width:64px;height:84px;border-radius:8px;background:var(--hi);border:1px dashed var(--hi2);display:flex;align-items:center;justify-content:center">${ic("image",22,T3)}</span><span style="color:var(--tx2)">The Quiet Orbit · paperback<br><span style="color:var(--tx3)">1 × 14.90</span></span></div>
+  <p><span style="color:var(--pri);text-decoration:underline">Track the parcel</span> <span style="font:400 11px Rubik;color:var(--tx3)">(orbit-books.example)</span></p></div></div>
+  <div style="display:flex;gap:8px;padding:0 16px 0 60px"><span class="btn">${ic("code",18,TX)}Show as plain text</span></div></div>`);
+document.getElementById("board").innerHTML=
+ intro("Reading: MR1–MR2",["A conversation of four mails on the Work account (made up), in the reading pane at MW1's size (760 × 800). Below: how a newsletter-style HTML mail shows (M7: remote content blocked, sanitised HTML, links show their domain). Decisions M6, M7."],
+  "MR1 or MR2 (the default; the other could be a key, <code>v</code>), and whether HTML mail should render formatted by default (below) or open as plain text.")+
+ `<div class="row"><div class="var">${head("MR1","Threaded: earlier mails folded, the newest open",true)}${note("<b>Gmail-style conversation.</b> Read mails fold to one line (sender, first words, time); the newest and unread ones are open. A click or <code>o</code> unfolds one, <code>O</code> all. Replies go to the open mail. Recommended: the whole talk on one page, short.")}${mr1}</div>
+  <div class="var">${head("MR2","One mail at a time, the thread as a strip")}${note("<b>Classic one-message view.</b> The thread is a strip of steps on top (who, when), <code>n</code>/<code>p</code> step through. Long mails read better; context costs a step.")}${mr2}</div></div>`+
+ `<div class="var">${head("HT","HTML mail: blocked remote content, sanitised","",'off')}${note("<b>Not a variant, the rule for both:</b> remote images and trackers blocked until you allow them (once, or always for the sender); only safe tags and our type and colours; a link shows its domain. A formatted view only as far as QML text can draw it; a full web view would be a later choice (question 4).")}${html}</div>`;
+</script>
+</body>
+</html>
