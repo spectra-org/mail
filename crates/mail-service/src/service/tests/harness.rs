@@ -197,6 +197,21 @@ pub async fn done(l: &mut Link, m: ClientMsg, seq: u64) -> String {
     .await
 }
 
+/// Sends `m`; its `done` error once a state `ok` holds as well (the state
+/// may come before the answer).
+pub async fn done_and(l: &mut Link, m: ClientMsg, seq: u64, ok: impl Fn(&State) -> bool) -> String {
+    let (mut error, mut seen) = (None, false);
+    ask(l, m, |r| {
+        match r {
+            ServerMsg::Done { seq: s, error: e } if s == seq => error = Some(e),
+            ServerMsg::State { state } if ok(&state) => seen = true,
+            _ => {}
+        }
+        if seen { error.clone() } else { None }
+    })
+    .await
+}
+
 /// Waits until `ok` holds (polling every 50 ms).
 pub async fn until(what: &str, ok: impl Fn() -> bool) {
     for _ in 0..200 {

@@ -75,14 +75,13 @@ async fn test_add_sign_out_and_in_again() {
         seq: 7,
         name: "me".into(),
     };
-    assert_eq!(done(&mut app, out, 7).await, "");
-    assert_eq!(secrets.get("mail/me").await.unwrap(), None);
-    state_where(&mut app, |st| {
+    let needed = |st: &spectra_mail_core::protocol::State| {
         st.accounts
             .iter()
             .any(|a| a.name == "me" && a.login == "needed")
-    })
-    .await;
+    };
+    assert_eq!(done_and(&mut app, out, 7, needed).await, "");
+    assert_eq!(secrets.get("mail/me").await.unwrap(), None);
     let login = |seq, password: &str| ClientMsg::LoginAccount {
         seq,
         name: "me".into(),
