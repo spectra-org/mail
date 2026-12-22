@@ -1,0 +1,146 @@
+//! A raw RFC 5322 message into the envelope's fields and its parts.
+
+use mail_parser::{Address as PAddress, MessageParser, MimeHeaders};
+
+use super::Address;
+use spectra_mail_core::model::Attachment;
+
+/// What a raw message holds.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Parsed {
+    pub message_id: String,
+    pub in_reply_to: Option<String>,
+    pub references: Vec<String>,
+    pub from: Address,
+    pub to: Vec<Address>,
+    pub cc: Vec<Address>,
+    pub reply_to: Vec<Address>,
+    pub subject: String,
+    pub date: i64,
+    pub text: String,
+    pub html: Option<String>,
+    pub attachments: Vec<Attachment>,
+    /// Inline parts by Content-ID: (mime, bytes), for `cid:` images.
+    pub inline: Vec<(String, String, Vec<u8>)>,
+}
+
+fn addresses(a: Option<&PAddress<'_>>) -> Vec<Address> {
+    let Some(a) = a else { return Vec::new() };
+    a.iter()
+        .map(|x| Address {
+            name: x.name().unwrap_or_default().trim().to_string(),
+            addr: x.address().unwrap_or_default().trim().to_string(),
+        })
+        .filter(|x| !x.addr.is_empty())
+        .collect()
+}
+
+fn ids(v: &mail_parser::HeaderValue<'_>) -> Vec<String> {
+    v.as_text_list()
+        .map(|l| {
+            l.iter()
+                .map(|s| s.trim_matches(['<', '>']).to_string())
+                .collect()
+        })
+        .or_else(|| {
+            v.as_text()
+                .map(|s| vec![s.trim_matches(['<', '>']).to_string()])
+        })
+        .unwrap_or_default()
+}
+
+/// Parses `raw`; `None` when it is no message at all.
+pub fn parse(raw: &[u8]) -> Option<Parsed> {
+    let m = MessageParser::default().parse(raw)?;
+    let mut p = Parsed {
+        message_id: m.message_id().unwrap_or_default().to_string(),
+        in_reply_to: ids(m.in_reply_to()).into_iter().next(),
+        references: ids(m.references()),
+        from: addresses(m.from()).into_iter().next().unwrap_or_default(),
+        to: addresses(m.to()),
+        cc: addresses(m.cc()),
+        reply_to: addresses(m.reply_to()),
+        subject: m.subject().unwrap_or_default().to_string(),
+        date: m.date().map(|d| d.to_timestamp()).unwrap_or(0),
+        text: m.body_text(0).map(|t| t.into_owned()).unwrap_or_default(),
+        html: m.body_html(0).map(|t| t.into_owned()),
+        ..Default::default()
+    };
+    // A mail with only HTML: its text from the HTML (snippets, search).
+    if p.text.trim().is_empty()
+        && let Some(h) = &p.html
+    {
+        p.text = crate::content::text::from_html(h);
+    }
+    for part in m.attachments() {
+        let mime = part
+            .content_type()
+            .map(|c| match c.subtype() {
+                Some(s) => format!("{}/{}", c.ctype(), s),
+                None => c.ctype().to_string(),
+            })
+            .unwrap_or_else(|| "application/octet-stream".into());
+        let cid = part
+            .content_id()
+            .map(|c| c.trim_matches(['<', '>']).to_string());
+        let inline = part.content_disposition().is_some_and(|d| d.is_inline())
+            || (cid.is_some() && part.attachment_name().is_none());
+        if let (Some(cid), true) = (&cid, inline) {
+            p.inline.push((cid.clone(), mime, part.contents().to_vec()));
+            continue;
+        }
+        p.attachments.push(Attachment {
+            name: part.attachment_name().unwrap_or("attachment").to_string(),
+            mime,
+            size: part.len() as u64,
+        });
+    }
+    Some(p)
+}
+
+/// The first `n` characters of the text on one line, quotes left out.
+pub fn snippet(text: &str, n: usize) -> String {
+    let mut out = String::new();
+    for line in text.lines() {
+        let l = line.trim();
+        if l.is_empty() || l.starts_with('>') {
+            continue;
+        }
+        if !out.is_empty() {
+            out.push(' ');
+        }
+        out.push_str(l);
+        if out.chars().count() >= n {
+            break;
+        }
+    }
+    out.chars().take(n).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn headers_threads_and_parts() {
+        let raw = b"Message-ID: <b@x>\r\nIn-Reply-To: <a@x>\r\nReferences: <r@x> <a@x>\r\n\
+From: Maya Lindqvist <maya@example.org>\r\nTo: me@example.org, Other <o@example.org>\r\n\
+Subject: Re: Tickets\r\nDate: Tue, 22 Dec 2026 09:42:00 +0000\r\n\r\nHello\r\n> quoted\r\nthere\r\n";
+        let p = parse(raw).unwrap();
+        assert_eq!(p.message_id, "b@x");
+        assert_eq!(p.in_reply_to.as_deref(), Some("a@x"));
+        assert_eq!(p.references, ["r@x", "a@x"]);
+        assert_eq!(p.from.name, "Maya Lindqvist");
+        assert_eq!(p.to.len(), 2);
+        assert_eq!(p.date, 1797932520);
+        assert_eq!(snippet(&p.text, 80), "Hello there");
+    }
+
+    #[test]
+    fn html_only_has_text() {
+        let raw = b"Subject: x\r\nContent-Type: text/html\r\n\r\n<p>Hi <b>you</b></p>";
+        let p = parse(raw).unwrap();
+        assert!(p.html.is_some());
+        assert_eq!(p.text.trim(), "Hi you");
+    }
+}

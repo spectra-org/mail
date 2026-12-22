@@ -4,4 +4,26 @@ version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 
+[[bin]]
+name = "spectra-mail"
+path = "src/main.rs"
+
+# The mail service: `spectra-mail serve`, its CLI, the mail domain, the
+# provider adapters (IMAP, SMTP, Proton through Bridge), the SQLite cache.
+# Builds on spectra-mail-core and the kit only.
 [dependencies]
+anyhow = "1.0.104"
+mail-builder = "0.4"
+mail-parser = "0.11"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+spectra-accounts = { git = "https://github.com/spectra-org/kit", branch = "master" }
+spectra-mail-core = { path = "../mail-core" }
+spectra-qsapp = { git = "https://github.com/spectra-org/kit", branch = "master" }
+spectra-rt = { git = "https://github.com/spectra-org/kit", branch = "master" }
+spectra-secret = { git = "https://github.com/spectra-org/kit", branch = "master" }
+spectra-servicekit = { git = "https://github.com/spectra-org/kit", branch = "master" }
+
+[dev-dependencies]
+tempfile = "3.27.0"

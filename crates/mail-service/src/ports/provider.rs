@@ -1,0 +1,43 @@
+//! A provider kind (`imap`, `proton`): how its accounts sign in and which
+//! RemoteMail, Push and Sender serve them. One per folder in `adapters/`.
+
+use spectra_mail_core::Config;
+use spectra_mail_core::config::AccountConfig;
+use spectra_rt::BoxFuture;
+
+use super::Result;
+use super::push::Push;
+use super::remote::RemoteMail;
+use super::send::Sender;
+
+pub trait Provider: Send + Sync {
+    fn kind(&self) -> &'static str;
+
+    /// The account with what the provider decides filled in (Bridge's
+    /// servers and certificate for Proton).
+    fn settle(&self, account: &AccountConfig, cfg: &Config) -> AccountConfig;
+
+    /// Ready to connect, or why not (Bridge isn't running).
+    fn ready<'a>(
+        &'a self,
+        account: &'a AccountConfig,
+    ) -> BoxFuture<'a, std::result::Result<(), String>> {
+        let _ = account;
+        Box::pin(async { Ok(()) })
+    }
+
+    fn connect<'a>(
+        &'a self,
+        account: &'a AccountConfig,
+        secret: &'a str,
+    ) -> BoxFuture<'a, Result<Box<dyn RemoteMail>>>;
+
+    /// A second session that waits for changes; None: poll.
+    fn push<'a>(
+        &'a self,
+        account: &'a AccountConfig,
+        secret: &'a str,
+    ) -> BoxFuture<'a, Result<Option<Box<dyn Push>>>>;
+
+    fn sender(&self, account: &AccountConfig, secret: &str) -> Box<dyn Sender>;
+}
