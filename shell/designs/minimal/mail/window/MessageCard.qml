@@ -176,11 +176,12 @@ Rectangle {
                 kind: "tonal"
                 icon: "download"
                 text: "Save all"
-                onClicked: folder.open()
+                onClicked: MailFiles.pick("folder", folder.title, "", folder.currentFolder, paths => MailFiles.save(root.message.id, -1, paths[0]), () => folder.open())
             }
             FolderDialog {
                 id: folder
-                // Qt's own: the native GTK one aborts without GSettings schemas.
+                // Without a portal chooser: Qt's own (the native GTK one aborts
+                // without GSettings schemas).
                 options: FolderDialog.DontUseNativeDialog
                 title: "Save all attachments"
                 currentFolder: StandardPaths.writableLocation(StandardPaths.DownloadLocation)

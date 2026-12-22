@@ -10,7 +10,7 @@ import "../../blocks"
 import ".."
 
 // The files an outgoing mail carries: a chip per file (x takes it off)
-// and Attach (a file dialog, several at once).
+// and Attach (the desktop's file chooser, several at once).
 //   files (paths); changed()
 Flow {
     id: root
@@ -69,13 +69,17 @@ Flow {
         kind: "tonal"
         icon: "attach_file"
         text: "Attach"
-        onClicked: dialog.open()
+        onClicked: MailFiles.pick("open", dialog.title, "", dialog.currentFolder, paths => {
+            root.files = root.files.concat(paths);
+            root.changed();
+        }, () => dialog.open())
     }
 
     FileDialog {
         id: dialog
         title: "Attach files"
-        // Qt's own: the native GTK one aborts without GSettings schemas.
+        // Without a portal chooser: Qt's own (the native GTK one aborts
+        // without GSettings schemas).
         options: FileDialog.DontUseNativeDialog
         fileMode: FileDialog.OpenFiles
         currentFolder: StandardPaths.writableLocation(StandardPaths.HomeLocation)

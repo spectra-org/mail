@@ -45,7 +45,7 @@ Mail is its own app: the shell is optional (M11).
 - **Look:** Spectra's `theme.json` when there is one, else the desktop's light or dark and accent colour (the portal), else Catppuccin Macchiato. `[theme] source` picks one.
 - **Notifications:** any freedesktop notification server (GNOME, KDE, mako, dunst, swaync). Without the shell nothing hides them while you share your screen.
 - **Passwords:** any Secret Service (GNOME Keyring, KWallet, KeePassXC); without one, an account's `password_file`.
-- **Files and links:** open with the desktop's app through `xdg-open` (shipped; your session's own comes first). Save uses Qt's own file dialog, not the desktop's yet (M11).
+- **Files and links:** open with the desktop's app through `xdg-open` (shipped; your session's own comes first). Attach and Save use the desktop's file chooser through the XDG portal (Spectra Files', GTK's, KDE's), Qt's own dialog without a portal (M11).
 - **Proton:** Proton Mail Bridge is needed whatever the desktop (a paid plan, a keychain).
 
 ## Licence

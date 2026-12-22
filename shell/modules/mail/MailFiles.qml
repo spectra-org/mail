@@ -54,6 +54,27 @@ Singleton {
         });
     }
 
+    // The desktop's file chooser through the service (the XDG portal): `kind`
+    // "open" (files to attach), "save" (`name` suggested) or "folder";
+    // `done(paths)` once it closes (none: cancelled). `fallback()` when the
+    // desktop has no portal chooser: the caller opens Qt's own dialog.
+    function pick(kind: string, title: string, name: string, folder: var, done: var, fallback: var): void {
+        MailLink.request({
+            type: "pick",
+            kind: kind,
+            title: title,
+            name: name,
+            folder: pathOf(folder)
+        }, m => {
+            if (m.type !== "picked")
+                Mail.error = m.error ?? "";
+            else if (m.fallback)
+                fallback();
+            else if (m.paths.length > 0)
+                done(m.paths);
+        });
+    }
+
     // One (`index`) or all (-1) to `url`: a file for one, a folder for all.
     function save(id: string, index: int, url: var): void {
         const o = {

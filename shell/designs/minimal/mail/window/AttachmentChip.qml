@@ -87,13 +87,14 @@ Rectangle {
             kind: "plain"
             icon: "download"
             accessibleName: "Save " + (root.attachment.name ?? "")
-            onClicked: dialog.open()
+            onClicked: MailFiles.pick("save", dialog.title, root.attachment.name ?? "attachment", dialog.currentFolder, paths => MailFiles.save(root.messageId, root.part, paths[0]), () => dialog.open())
         }
     }
 
     FileDialog {
         id: dialog
-        // Qt's own: the native GTK one aborts without GSettings schemas.
+        // Without a portal chooser: Qt's own (the native GTK one aborts
+        // without GSettings schemas).
         options: FileDialog.DontUseNativeDialog
         title: "Save attachment"
         fileMode: FileDialog.SaveFile

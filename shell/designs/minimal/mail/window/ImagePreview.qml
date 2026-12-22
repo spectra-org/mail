@@ -60,7 +60,11 @@ Rectangle {
                 kind: "tonal"
                 icon: "download"
                 text: "Save"
-                onClicked: dialog.open()
+                onClicked: {
+                    // The preview may close while the chooser is open.
+                    const p = root.p;
+                    MailFiles.pick("save", dialog.title, p.name ?? "picture", dialog.currentFolder, paths => MailFiles.save(p.id, p.index, paths[0]), () => dialog.open());
+                }
             }
             Button {
                 anchors.verticalCenter: parent.verticalCenter
@@ -84,7 +88,8 @@ Rectangle {
 
     FileDialog {
         id: dialog
-        // Qt's own: the native GTK one aborts without GSettings schemas.
+        // Without a portal chooser: Qt's own (the native GTK one aborts
+        // without GSettings schemas).
         options: FileDialog.DontUseNativeDialog
         title: "Save picture"
         fileMode: FileDialog.SaveFile
