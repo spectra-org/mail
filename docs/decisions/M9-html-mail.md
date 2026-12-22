@@ -14,4 +14,5 @@ Status: accepted · Source: you (2026-12-22: "should look as close to original i
    **Decided (you, 2026-12-22: "I don't want to fork Quickshell!"): R2 litehtml is the v1 renderer**, no Quickshell change; a spike checks it on ten made-up newsletters. R1 only ever through an upstream Quickshell contribution (e.g. a startup pragma like `UseQApplication` that calls `QtWebEngineQuick::initialize()`), never a fork: parked (Later). Plain-text mail is drawn by our own QML text always.
 
 **Flaws:** the adapted dark look is a guess at the sender's intent (logos with transparent backgrounds can vanish: those get a light plate, inferred); R2 is a native plugin to build and keep (the apps are pure QML so far); R1 breaks "small". Text selection and find-in-mail must work in whichever renderer.
-**Open:** "Show original" remembered per sender (proposed) or per mail.
+**Built (v1, inferred 2026-12-22):** the service sanitises, holds back remote content and adapts the colours as decided; "show original" is remembered per sender. The window draws the HTML with Qt's rich text, not litehtml yet: a litehtml QML plugin (C++, a package of its own beside Quickshell, never a fork) is a separate spike; until it lands, CSS layout is Qt's subset and `dim_images` does nothing.
+**Open:** the litehtml spike.

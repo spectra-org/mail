@@ -12,4 +12,5 @@ Status: accepted; PA2 `researching` · Source: you (2026-12-22: "it must also di
 
 **Flaws:** Bridge's gRPC is internal (PA1b may break on an update: the terminal path stays whole). Bridge has no CONDSTORE/QRESYNC (resync by UID). Two caches of the same mail (Bridge's and ours). A child Bridge needs the keychain unlocked first (Mail waits, like `spectra-secret`'s `wait_unlocked`).
 **Your plan is paid (you, 2026-12-22).**
+**Built (v1, inferred 2026-12-22):** `bridge = "run"` starts the home-manager unit `spectra-mail-bridge` when it is installed, else Bridge as a child (stopped with the service); SMTP is a small client of our own (lettre cannot trust exactly one self-signed certificate), sharing the IMAP adapter's pinned TLS.
 **Open:** child process or always a user unit (the unit survives Mail restarts; the child is simpler outside Nix)?

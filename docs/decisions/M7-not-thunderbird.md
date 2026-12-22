@@ -13,4 +13,5 @@ Status: accepted · Source: you (2026-12-22: "a little like Thunderbird but I re
 - **Spectra's look:** Look scale and Theme roles only, the shared theme, Caelestia's spacing and motion; HTML mail themed too (M9).
 
 **Flaws:** "small" and "HTML as close to the original as possible" (M9) pull apart: a full web engine is not small. Rebindable keys and per-recipient spellcheck add state to keep in step.
-**Open:** nothing for now.
+**Built (v1, inferred 2026-12-22):** `tools/budget-probe` and the flake check `budget-probe` measure the window's first list (about 250–330 ms) and the own memory (RssAnon) of service and window (65–130 MB with 2 × 2000 mails); the plain RSS (about 290 MB with llvmpipe) also counts the Qt, Mesa and Quickshell libraries the shell's qs maps anyway. Spellcheck: the language per account is remembered (`spellcheck:<account>`); Qt Quick has no spellchecker, so nothing underlines yet.
+**Open:** a spellchecker (hunspell through a small plugin); whether the budget should count RSS instead.

@@ -1,0 +1,20 @@
+# Spectra Mail: details
+
+For contributors: where the code is and how to check it. Decisions M1–M9 in `docs/decisions/`.
+
+- `crates/mail-core` (`spectra-mail-core`): the config (`mail.toml`, `[mail]`), the model and the protocol, paths and how to start the service. No runtime.
+- `crates/mail-service` (`spectra-mail`): `domain/` (accounts, mailboxes and labels, messages, threads, drafts and the outbox's ops, sync plans, views, the search query), `ports/` (RemoteMail, Push, Sender, Provider, Lookup, Notifier, MailStore, SearchIndex), `adapters/` (`sqlite` the cache and FTS5 index, `net` TCP/TLS with a pinned certificate, `imap`, `smtp`, `proton` with Bridge, `discover`, `notify`), `content/` (HTML to text, sanitising, the adapted look), `service/` (the hub, clients, requests, accounts, workers, outbox, notifications, prefs) and `cli/`.
+- `crates/mail-fake` (`spectra-mail-fake`, not published): a fake IMAP (IDLE, CONDSTORE, MOVE, literals) and SMTP server with made-up mail, TLS or STARTTLS with a self-signed certificate, a Bridge layout; the tests run it in-process, live checks and the budget probe as a binary on 127.0.0.1.
+- `shell/`: the Mail window, its own Quickshell process (`mail-app.qml`): `modules/mail/` the data (MailLink: the socket as role `app`; Mail: views, list, conversation, actions; MailApp: open, close, IPC `mailapp`), `designs/minimal/mail/` the looks. The kit's QML through `links.txt` (`tools/kit-link`).
+- `tools/gallery/render.sh <outdir> [style|all] [Pages]`: the window off-screen with made-up data (compare with `docs/designs/mockups`). `tools/budget-probe/run.sh`: M7's budget (also the flake check `budget-probe`).
+
+## Checks
+```
+nix develop -c cargo test --workspace     # the adapters and the service against the fake servers, FakeStore
+nix develop -c tools/gallery/render.sh /tmp/claude-$UID/mail-gallery filled
+nix develop -c tools/sandbox -- tools/budget-probe/run.sh   # with spectra-mail and spectra-mail-fake on PATH (or SPECTRA_MAIL, SPECTRA_MAIL_FAKE)
+nix build .#checks.x86_64-linux.budget-probe
+```
+
+## Live check (never a real server)
+Inside `tools/sandbox` (from the dev shell, so qs and Xvfb are on PATH): two fakes (`spectra-mail-fake --security tls --seed 200 --trickle 30 --cert-out $TMPDIR/w.pem`, and `--bridge --security starttls --imap 1143 --smtp 1025 --cert-out $TMPDIR/b.pem`), a `SPECTRA_MAIL_CONFIG` declaring both with `password_file`s (`tls_cert` the first's pem, `[proton] cert` the second's), `spectra-mail serve`, then the window (`qs -p shell/mail-app.qml` on a private Xvfb, or `--wayland` for a window you can see). `tools/budget-probe/run.sh` is the same setup written down.

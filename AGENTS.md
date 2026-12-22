@@ -1,8 +1,8 @@
 # this repo: notes for agents
-The brief for this repo; the project-wide rules follow at the end. Tier: experimental (decided, not built).
+The brief for this repo; the project-wide rules follow at the end. Tier: experimental (v1 built).
 
 ## Rules
-- Its own optional app, built like [music](https://github.com/spectra-org/music) and [calendar](https://github.com/spectra-org/calendar) (M1): `crates/mail-core` (`spectra-mail-core`: config, wire types, protocol, paths, launch; the shell does not use it for now, M1), `crates/mail-service` (`spectra-mail`: the service `serve`, the domain, the provider adapters, the store, the index, the CLI), `shell/` (QML packages `modules/mail` and `designs/minimal/mail`, the entry `mail-app.qml`), `nix/`. Nothing of it is written yet: decisions M1–M9 first.
+- Its own optional app, built like [music](https://github.com/spectra-org/music) and [calendar](https://github.com/spectra-org/calendar) (M1): `crates/mail-core` (`spectra-mail-core`: config, wire types, protocol, paths, launch; the shell does not use it for now, M1), `crates/mail-service` (`spectra-mail`: the service `serve`, the domain, the provider adapters, the store, the index, the CLI), `shell/` (QML packages `modules/mail` and `designs/minimal/mail`, the entry `mail-app.qml`), `crates/mail-fake` (the fake IMAP/SMTP server of the tests and checks), `nix/`. Where things are: `docs/details.md`.
 - Kit only: Rust `spectra-rt`, `spectra-servicekit`, `spectra-qsapp`, `spectra-secret`, `spectra-accounts`; QML by links only (core, Look, blocks, motion, AppWindow, accounts, modules/windows, modules/accounts, fonts). The shell has no Mail code (M1: notifications only, through the session notification server); a later shell piece would reach Mail only through `spectra-mail-core` (145).
 - **Domain driven (M2, you):** the domain (`domain/`: accounts, mailboxes and labels, messages, threads, drafts, sync state, search) knows no provider; providers are adapters behind the ports in `ports/`. Adding a provider is one folder under `adapters/` and one line in `adapters/mod.rs`; a change to the domain for one provider is a smell, say so first.
 - **Never contact a real mail server or Proton:** no logins, no API calls, never the user's Proton Mail Bridge, never their keyring. Tests: fake IMAP/SMTP/JMAP servers and `FakeStore`; live checks: a local throwaway server (e.g. a Dovecot/greenmail in tools/sandbox) and `password_file`. Proton: a fake Bridge (an IMAP server on a temp port with a self-signed cert), never the real one.
@@ -17,7 +17,11 @@ The brief for this repo; the project-wide rules follow at the end. Tier: experim
 - `[mail.proton] bridge = "run"` (optional, off by default): Mail starts Bridge; never a second Bridge beside one that runs. Never start or sign in to the user's real Bridge from a check.
 
 ## Live test
-None yet. Mockups: `docs/designs/mockups/*.dc.html`, static HTML; render them with a headless browser started with `DBUS_SESSION_BUS_ADDRESS=disabled:` and no `WAYLAND_DISPLAY`, look at the PNGs, delete them after.
+- `nix develop -c cargo test --workspace` (the adapters and the service against the in-process fake servers, FakeStore), `tools/gallery/render.sh` (LOOK at the PNGs, compare with the mockups), the budget probe (`docs/details.md`).
+- A live run only inside `tools/sandbox`, against `spectra-mail-fake` on 127.0.0.1 with `password_file`s and a `SPECTRA_MAIL_CONFIG` (the recipe: `docs/details.md`); never `spectra-mail add` or a window Add account against a real address outside the sandbox (autodetect may ask the ISPDB; a check sets `[discover] ispdb = false`).
+- Checklist: both accounts online; the unified inbox lists both (chips); a conversation opens with its newest mail; mark read reaches the server; reply (inline) and a new mail (compose window, another account's identity) arrive at the fakes' SMTP; `--trickle` mail comes as a notification (a private notification server, or the log's `n new`); search finds it; `b` folds the sidebar and stays folded after a restart.
+
+Mockups: `docs/designs/mockups/*.dc.html`, static HTML; render them with a headless browser started with `DBUS_SESSION_BUS_ADDRESS=disabled:` and no `WAYLAND_DISPLAY`, look at the PNGs, delete them after.
 
 ## Project-wide rules
 How the project works (decisions, looks, tooling, releases): https://github.com/spectra-org/shell/blob/master/AGENTS.md. The safety rules apply in every Spectra repo and are repeated here:

@@ -1,8 +1,12 @@
 # The unit's facts (126): what it is, its tier, its decisions and its live test.
 kind = "app"
 tier = "experimental"
-what = "Mail: many accounts at once (IMAP/SMTP and Proton first; Gmail, Outlook next), unified and per-account inboxes; a service, its own window and notifications. Decided, not built."
+what = "Mail: many accounts at once (IMAP/SMTP, Proton through Bridge), unified and per-account inboxes, conversations, search over the local cache, an outbox; a service, its CLI, its own window (MW1) and notifications."
 decisions = ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9"]
-options = []
+options = ["programs.spectra.mail"]
 config = "mail.toml or config.toml [mail]"
-live = []
+live = [
+  "nix develop -c cargo test --workspace: the adapters and the service against the fake IMAP/SMTP servers and FakeStore",
+  "nix develop -c tools/gallery/render.sh <outdir> all: the window off-screen (MW1, MR1, MC1, M9)",
+  "nix build .#checks.x86_64-linux.budget-probe: M7's budget with two fake accounts",
+]

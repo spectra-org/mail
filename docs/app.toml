@@ -1,0 +1,18 @@
+# The docs site's Apps page of the mail app (147): how it runs and what it
+# supports. Facts from the code; keep it short.
+module = "spectra-mail"
+alone = "The service, the CLI and the Mail window"
+shell_adds = "Nothing: new mail comes as ordinary notifications (the shell's privacy mode holds them while sharing)"
+
+standalone = [
+  "`spectra-mail app open`: the Mail window (unified inbox, each account's folders and labels, conversations, reply, compose, search).",
+  "`spectra-mail add <address>`: adds an account (autodetect, then the password); or Add account in the window.",
+  "`spectra-mail status`, `list`, `search`, `sync`: from a terminal.",
+  "Proton Mail through Proton Mail Bridge (a paid Proton plan): `programs.spectra.mail.proton.runBridge` runs it as a user service.",
+]
+with_shell = [
+  "Nothing yet (decision M1): notifications through the session's notification server.",
+]
+accounts = [
+  "In the app's state (`mail/accounts.json`) and the keyring (`mail/<name>`); the config may declare accounts too (locked in the window), with `password_file` or `password_command`.",
+]

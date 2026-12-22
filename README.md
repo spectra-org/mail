@@ -1,16 +1,37 @@
 # Spectra Mail
 
-Mail for the Spectra desktop: many accounts at once, one unified inbox and each account's own folders and labels, Proton Mail included. Keyboard-first, calm, set up declaratively. **Not built yet:** this repo holds the decisions (`docs/decisions/`) and the mockups (`docs/designs/`).
+Mail for the Spectra desktop: many accounts at once, one unified inbox and each account's own folders and labels, Proton Mail included. Keyboard-first, calm, set up declaratively. Works with or without the Spectra shell.
 
-The plan in short (all `proposed`):
-- One service (`spectra-mail`) that syncs every account, keeps a local cache and index, and sends; its own window; in the shell only its notifications (M1).
-- A provider-neutral mail domain with ports; each provider is one adapter folder: IMAP/SMTP and Proton first, Gmail and Outlook next (M2).
-- HTML mail as close to the original as possible, themed dark or light like the shell (M9).
-- Proton through Proton Mail Bridge (needs a paid Proton plan); Mail can run Bridge for you, optional (M3).
-- Accounts in the app's state (the kit's accounts), secrets in the keyring, OAuth2 for Gmail and Outlook (M4).
+- One service (`spectra-mail serve`) syncs every account into a local cache (SQLite with full-text search), keeps an outbox for changes and sends, and posts new mail as notifications (M1, M5).
+- A provider-neutral mail domain with ports; each provider is one adapter folder: IMAP/SMTP and Proton through Proton Mail Bridge (M2, M3).
+- Its own window (MW1): sidebar (collapsible to a rail), list, conversation; inline replies, a compose window for new mail (M8).
+- HTML mail sanitised by the service, remote content off until you allow a sender, colours adapted to the theme (M9).
+- Accounts in the app's state, passwords in the keyring; the config can declare accounts too (M4).
+
+## Use
+
+```
+spectra-mail app open            # the window (starts the service when none runs)
+spectra-mail add you@example.org # add an account from a terminal (or Add account in the window)
+spectra-mail status              # accounts, their state, unread counts
+spectra-mail search from:ana is:unread
+```
+
+Home-manager: `programs.spectra.mail.enable = true;` (the package, the user service `spectra-mail`, `~/.config/spectra/mail.toml` from `programs.spectra.mail.settings`). Proton: run Proton Mail Bridge yourself, or `programs.spectra.mail.proton.runBridge = true;` (the user service `spectra-mail-bridge`); its first sign-in is in a terminal: `protonmail-bridge --cli`, `login`, then `info` shows the Bridge password Mail asks for.
+
+Keys in the window: `j` `k` move, `Enter` open, `e` archive, `#` delete, `!` spam, `s` star, `u` unread, `r` `a` `f` reply / reply all / forward, `c` compose, `/` search, `b` sidebar, `O` original look, `g` sync now, `Esc` back or close.
 
 ## How it works now
-Nothing is built. Read `docs/decisions/README.md` first.
+- **Service:** `spectra-mail serve`, socket `$XDG_RUNTIME_DIR/spectra-mail.sock` (protocol: `docs/protocol.md`), state in `$XDG_STATE_HOME/spectra/mail/`: `mail.db` (the cache, 0600), `accounts.json`, `prefs.json` (what the window remembers). One worker per account signs in, syncs every mailbox (the inbox first; CONDSTORE when offered, UIDVALIDITY checked, removed mail found by UID), keeps bodies of the last `[sync] bodies_days` (90) and fetches older ones when opened, waits on IMAP IDLE (a second session) or polls every `[sync] poll_minutes` (5), and runs the outbox (flags, moves, sends; retried while offline). Marks and moves are local at once.
+- **Providers:** `imap` (IMAP over TLS or STARTTLS; SMTP submission, our own small client so one pinned certificate works for both) and `proton` (the same against Bridge on 127.0.0.1:1143/1025, trusting only Bridge's certificate: `[proton] cert`, else Bridge's own `protonmail/bridge-v3/cert.pem`; Bridge's `Folders/` are folders, `Labels/` tags, Starred and All Mail left out as copies). `[proton] bridge = "find"` (default) only looks for a running Bridge; `"run"` starts the home-manager unit if there is one, else Bridge as a child (`--noninteractive`), never a second one. Adding a provider: a folder under `crates/mail-service/src/adapters/` and a line in `adapters/mod.rs`.
+- **Add account:** the address first; autodetect tries known providers (Proton, Fastmail, iCloud, Posteo, mailbox.org; Gmail and Outlook with a note), Thunderbird's ISPDB (`[discover] ispdb`, on; only the domain is sent), the domain's autoconfig file, RFC 6186 SRV records, then a guess to check. The service signs in once before it keeps anything.
+- **Views:** unified Inbox, Unread, Starred, Drafts, Sent over every account (folders only: Proton's label copies are not counted twice), your `[[views]]` (a name and a query), each account's mailboxes. A conversation is one row (threads by References / In-Reply-To).
+- **HTML (M9):** the service sanitises (ammonia: no scripts, forms, frames, handlers), inlines `cid:` images, holds back every remote image and style URL unless you allowed the sender, and in a dark theme moves light backgrounds and dark text in lightness only (OKLCH, hues kept); "show original" is remembered per sender. The window draws it as Qt rich text: **the litehtml renderer M9 names is not built yet**, so CSS layout is Qt's subset (tables, colours, fonts; no floats, no `opacity`, so `[html] dim_images` has no effect yet).
+- **Notifications:** new unread mail in the `[notifications] mailboxes` (inbox) of each account, one per account and sync, sender and subject, through the session's notification server; never on an account's first sync.
+- **Privacy:** logs carry counts and ids only. While a host says a screen is shared, the window hides senders, subjects and addresses.
+- **Not yet:** server-side search for mail that isn't cached (search covers the cache), a spellchecker (the language per account is remembered, nothing underlines yet), drafts saved to the server, attachments in compose, Gmail/Outlook sign-in (OAuth2), JMAP, the litehtml renderer, a shell piece.
+
+Details for contributors: `docs/details.md`. Decisions: `docs/decisions/README.md`.
 
 ## Licence
-GPL-3.0-only, like the other Spectra repos. Shared code will come from the [kit](https://github.com/spectra-org/kit).
+GPL-3.0-only, like the other Spectra repos. Shared code comes from the [kit](https://github.com/spectra-org/kit).
