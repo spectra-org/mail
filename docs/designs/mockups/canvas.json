@@ -105,6 +105,14 @@
             "h": 3200,
             "page": "mail",
             "title": "The bottom bars: the footer line (MB1a none, MB1b only when there is news, MB1c slimmer) and the Reply row (MR2a on the card plus a quick reply, MR2b in the top bar, MR2c pinned)"
+        },
+        "MailIcon.dc.html": {
+            "x": 9120,
+            "y": 7600,
+            "w": 1440,
+            "h": 1700,
+            "page": "mail",
+            "title": "The Mail app icon: MI1 an envelope, MI2 two envelopes, MI3 an inbox tray, MI4 an envelope with an unread dot"
         }
     },
     "order": [
@@ -120,7 +128,8 @@
         "MailFilters.dc.html",
         "MailFoldersFM1.dc.html",
         "MailCards.dc.html",
-        "MailBars.dc.html"
+        "MailBars.dc.html",
+        "MailIcon.dc.html"
     ],
     "pages": [
         {

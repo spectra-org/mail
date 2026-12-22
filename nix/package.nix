@@ -18,7 +18,7 @@ stdenvNoCC.mkDerivation {
 
     src = lib.fileset.toSource {
         root = ./..;
-        fileset = lib.fileset.unions [../shell ../links.txt];
+        fileset = lib.fileset.unions [../shell ../links.txt ./spectra-mail.svg];
     };
 
     nativeBuildInputs = [makeWrapper copyDesktopItems];
@@ -31,7 +31,7 @@ stdenvNoCC.mkDerivation {
             genericName = "Mail";
             comment = "Many mail accounts at once: unified and per-account inboxes, Proton through Bridge";
             exec = "spectra-mail app open";
-            icon = "mail";
+            icon = "spectra-mail";
             categories = ["Network" "Email"];
             startupWMClass = "spectra-mail"; # the app's app id
         })
@@ -48,6 +48,7 @@ stdenvNoCC.mkDerivation {
         ${spectra-qml-kit.linkIn} shell
         cp -rL shell $out/share/spectra-mail/shell
         chmod -R u+w $out/share/spectra-mail/shell
+        install -Dm644 nix/spectra-mail.svg $out/share/icons/hicolor/scalable/apps/spectra-mail.svg
         wrapProgram $out/bin/spectra-mail \
           --set-default SPECTRA_QS ${quickshell}/bin/qs \
           --set-default SPECTRA_MAIL $out/bin/spectra-mail \

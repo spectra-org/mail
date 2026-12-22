@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Mail app icon: MI1 an envelope, MI2 two envelopes, MI3 an inbox tray, MI4 an envelope with an unread dot</title>
+<!-- Static HTML: open it in any browser. Mail decision M8 (MI1-MI4). The family of the Spectra app icons: a #24273a tile (rx 28 of 128, a #494d64 edge), the glyph scaled to 0.64 in blue #8aadf4 with one mauve #c6a0f6 accent, no strokes of their own. Shown at 16, 24, 32, 48 and 128 px. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&amp;display=block">
+<style>
+:root{--crust:#181926;--cont:#1e2030;--hi2:#494d64;--tx:#cad3f5;--tx2:#a5adcb;--tx3:#6e738d;--pri:#8aadf4;--grn:#a6da95;--yel:#eed49f}
+body{margin:0;background:var(--crust);font-family:Rubik,sans-serif;color:var(--tx)}
+.board{width:1440px;padding:48px 60px 72px;box-sizing:border-box;display:flex;flex-direction:column;gap:36px}
+h1{margin:0 0 8px;font:500 28px Rubik}
+.intro p{margin:0 0 6px;font:400 15px/1.55 Rubik;color:var(--tx2);max-width:1300px}
+.decide{border:2px solid var(--yel);border-radius:17px;padding:16px 22px;background:var(--cont);font:400 15px/1.55 Rubik}
+.decide b{color:var(--yel);font-weight:500}
+.vt{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
+.tag{font:500 15px Rubik;color:var(--crust);background:var(--pri);border-radius:8px;padding:3px 10px}
+.tag.rec{background:var(--grn)}.tag.off{background:var(--hi2);color:var(--tx)}
+.vt h2{margin:0;font:500 20px Rubik}.recl{font:500 13px Rubik;color:var(--grn)}
+.strip{display:flex;flex-direction:column;gap:0;border-radius:17px;overflow:hidden;width:fit-content}
+.bg{display:flex;align-items:flex-end;gap:28px;padding:20px 28px}
+.bg.dark{background:#24273a}.bg.light{background:#eff1f5}
+.sz{display:flex;flex-direction:column;align-items:center;gap:6px;font:400 11px Rubik;color:var(--tx3)}
+.bg.light .sz{color:#6c6f85}
+.fam{display:flex;gap:16px;align-items:flex-end;padding:20px 28px;border-left:1px solid var(--hi2)}
+.bg.light .fam{border-color:#bcc0cc}
+.note{font:400 14px/1.55 Rubik;color:var(--tx2);max-width:1300px;margin-top:10px}
+.note b{color:var(--tx);font-weight:500}
+</style>
+</head><body><div class="board">
+<div class="intro"><h1>The Mail app icon</h1>
+<p>You noticed Mail has no icon. Every Spectra app icon is the same tile with a two-colour glyph (Music, Calendar, Home, Files, Passwords, shown at 32 px beside each variant). Each variant is drawn at 16, 24, 32, 48 and 128 px, on a dark and a light panel.</p></div>
+<div class="decide"><b>To decide:</b> MI1, MI2, MI3 or MI4. Recommended: <b>MI1</b>. The package already installs MI1 as a stand-in; another pick only swaps <code>nix/spectra-mail.svg</code>.</div>
+<div id="vars"></div>
+</div>
+<script>
+const tile='<rect x="8" y="8" width="112" height="112" rx="28" fill="#24273a"/><rect x="8" y="8" width="112" height="112" rx="28" fill="none" stroke="#494d64" stroke-width="2"/>';
+const B='#8aadf4',M='#c6a0f6',T='#24273a';
+const glyphs={
+ MI1:`<rect x="14" y="26" width="100" height="76" rx="16" fill="${B}"/><path d="M14 42 Q14 26 30 26 H98 Q114 26 114 42 L70 74 Q64 78 58 74 Z" fill="${M}"/>`,
+ MI2:`<rect x="32" y="14" width="84" height="62" rx="14" fill="${M}"/><rect x="12" y="44" width="88" height="68" rx="14" fill="${B}"/><path d="M24 58 L56 82 L88 58" fill="none" stroke="${T}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`,
+ MI3:`<rect x="36" y="10" width="56" height="44" rx="10" fill="${M}"/><path d="M44 22 L64 37 L84 22" fill="none" stroke="${T}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 64 H42 Q47 64 49 69 L52 77 Q54 82 59 82 H69 Q74 82 76 77 L79 69 Q81 64 86 64 H112 V100 A14 14 0 0 1 98 114 H30 A14 14 0 0 1 16 100 Z" fill="${B}"/>`,
+ MI4:`<rect x="14" y="30" width="92" height="72" rx="16" fill="${B}"/><path d="M28 46 L60 70 L92 46" fill="none" stroke="${T}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="102" cy="30" r="22" fill="${T}"/><circle cx="102" cy="30" r="15" fill="${M}"/>`,
+ Music:`<circle cx="34" cy="96" r="18" fill="${B}"/><circle cx="94" cy="86" r="18" fill="${B}"/><rect x="40" y="52" width="13" height="46" rx="5" fill="${B}"/><rect x="99" y="40" width="13" height="48" rx="5" fill="${B}"/><path d="M46 22 L106 10 Q112 9 112 15 V30 Q112 34 106 35 L46 47 Q40 48 40 42 V28 Q40 23 46 22 Z" fill="${M}"/>`,
+ Calendar:`<rect x="16" y="22" width="96" height="26" rx="12" fill="${M}"/><rect x="16" y="54" width="96" height="60" rx="14" fill="${B}"/><rect x="57" y="64" width="14" height="11" rx="3" fill="${M}"/><path d="M40 12 V26 M88 12 V26" stroke="${B}" stroke-width="10" stroke-linecap="round"/>`,
+ Home:`<path d="M26 72.1 L64 40.2 L102 72.1 V104 Q102 114 92 114 H75 V87 Q75 80 68 80 H60 Q53 80 53 87 V114 H36 Q26 114 26 104 Z" fill="${B}"/><path d="M14 60 L64 18 L114 60" fill="none" stroke="${M}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>`,
+ Files:`<rect x="16" y="16" width="50" height="24" rx="12" fill="${M}"/><rect x="16" y="46" width="96" height="68" rx="16" fill="${B}"/>`,
+ Passwords:`<path d="M40 38 A24 24 0 0 1 88 38" fill="none" stroke="${M}" stroke-width="16" stroke-linecap="round"/><rect x="18" y="52" width="92" height="64" rx="16" fill="${B}"/><circle cx="64" cy="80" r="10" fill="${T}"/><rect x="58.5" y="82" width="11" height="20" rx="3" fill="${T}"/>`
+};
+const svg=(g,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 128 128">${tile}<g transform="translate(64 64) scale(0.64) translate(-64 -64)">${glyphs[g]}</g></svg>`;
+const fam=['Music','Calendar','Home','Files','Passwords'];
+const vars=[
+ ['MI1','An envelope','rec','The plainest mail sign: a blue envelope with a mauve flap, built like Files (a mauve tab on a blue body). Reads at 16 px, matches the family best. Flaw: generic; it says "mail", not "many accounts".'],
+ ['MI2','Two envelopes','','A mauve envelope behind a blue one: Mail\'s point, many accounts in one place. Flaw: at 16 px the back one is just a mauve corner.'],
+ ['MI3','An inbox tray','','A tray with a mail dropping in: the unified inbox. Flaw: the busiest glyph; the small envelope blurs below 24 px.'],
+ ['MI4','An envelope with an unread dot','','The envelope with a mauve dot cut into its corner, like a badge. Flaw: reads as "you have mail" all the time, even with none.']];
+document.getElementById('vars').innerHTML=vars.map(([id,name,rec,note])=>`<div style="margin-bottom:36px"><div class="vt"><span class="tag ${rec}">${id}</span><h2>${name}</h2>${rec?'<span class="recl">recommended</span>':''}</div>
+<div class="strip">${['dark','light'].map(b=>`<div style="display:flex"><div class="bg ${b}">${[16,24,32,48,128].map(s=>`<div class="sz">${svg(id,s)}${s}</div>`).join('')}</div><div class="bg ${b} fam" style="${b=='light'?'background:#eff1f5':''}">${[id,...fam].map(f=>`<div class="sz">${svg(f,32)}${f==id?'Mail':f}</div>`).join('')}</div></div>`).join('')}</div>
+<div class="note">${note}</div></div>`).join('');
+</script>
+</body></html>
