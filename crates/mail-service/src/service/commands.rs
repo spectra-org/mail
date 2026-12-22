@@ -1,0 +1,140 @@
+//! A client's requests. A host (a shell piece) may ask the counts and say
+//! it shares a screen, nothing about mail itself.
+
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
+
+use spectra_mail_core::protocol::{ClientMsg, Role, ServerMsg};
+
+use super::prefs::Prefs;
+use super::{Event, Hub, accounts, mail};
+use crate::content::adapt::Theme;
+
+fn done(seq: u64, r: Result<(), String>) -> Vec<ServerMsg> {
+    vec![ServerMsg::Done {
+        seq,
+        error: r.err().unwrap_or_default(),
+    }]
+}
+
+pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
+    if !role.sees_mail() {
+        return match m {
+            ClientMsg::Host { sharing } => {
+                hub.sharing.store(sharing, Ordering::Relaxed);
+                hub.recount();
+                Vec::new()
+            }
+            ClientMsg::Sync { seq, .. } | ClientMsg::Status { seq } => done(seq, Ok(())),
+            m => done(seq_of(&m), Err("not for a host".into())),
+        };
+    }
+    match m {
+        ClientMsg::Hello { .. } | ClientMsg::Quit => Vec::new(),
+        ClientMsg::Host { .. } => Vec::new(),
+        ClientMsg::Theme { surface, text } => {
+            *hub.theme.lock().unwrap() = Theme::new(&surface, &text);
+            Vec::new()
+        }
+        ClientMsg::Tree { seq } => {
+            let (views, mailboxes) = mail::tree(hub);
+            vec![ServerMsg::Tree {
+                seq,
+                views,
+                mailboxes,
+            }]
+        }
+        ClientMsg::List {
+            seq,
+            view,
+            query,
+            offset,
+            limit,
+        } => match mail::list(hub, &view, &query, offset, limit) {
+            Ok((rows, total)) => vec![ServerMsg::List {
+                seq,
+                view,
+                query,
+                rows,
+                total,
+            }],
+            Err(e) => done(seq, Err(e)),
+        },
+        ClientMsg::Thread {
+            seq,
+            account,
+            thread,
+        } => {
+            let messages = mail::thread(hub, &account, &thread).await;
+            vec![ServerMsg::Thread {
+                seq,
+                account,
+                thread,
+                messages,
+            }]
+        }
+        ClientMsg::Body { seq, id, original } => match mail::body(hub, &id, original).await {
+            Ok(body) => vec![ServerMsg::Body { seq, id, body }],
+            Err(e) => done(seq, Err(e)),
+        },
+        ClientMsg::Mark {
+            seq,
+            ids,
+            read,
+            flagged,
+        } => done(seq, mail::mark(hub, &ids, read, flagged)),
+        ClientMsg::Move { seq, ids, to } => done(seq, mail::move_to(hub, &ids, &to)),
+        ClientMsg::Send { seq, draft } => done(seq, mail::send(hub, &draft)),
+        ClientMsg::Sync { seq, account } => {
+            for l in hub.accounts.lock().unwrap().iter() {
+                if account.is_empty() || l.name == account {
+                    l.wake.notify_one();
+                }
+            }
+            done(seq, Ok(()))
+        }
+        ClientMsg::Discover { seq, address } => {
+            let ispdb = hub.config().discover.ispdb;
+            match crate::adapters::discover::discover(&address, hub.lookup.as_ref(), ispdb).await {
+                Some(found) => vec![ServerMsg::Found { seq, found }],
+                None => done(seq, Err("that is not a mail address".into())),
+            }
+        }
+        ClientMsg::AddAccount {
+            seq,
+            account,
+            password,
+        } => done(seq, accounts::add(hub, account, password).await),
+        ClientMsg::RemoveAccount { seq, name } => done(seq, accounts::remove(hub, &name).await),
+        ClientMsg::AllowRemote { seq, sender, allow } => {
+            let mut p = hub.prefs.lock().unwrap();
+            Prefs::toggle(&mut p.remote, &sender, allow);
+            p.save();
+            done(seq, Ok(()))
+        }
+        ClientMsg::Original { seq, sender, on } => {
+            let mut p = hub.prefs.lock().unwrap();
+            Prefs::toggle(&mut p.original, &sender, on);
+            p.save();
+            done(seq, Ok(()))
+        }
+        ClientMsg::SetPref { seq, key, value } => {
+            let r = hub.prefs.lock().unwrap().set(&key, value);
+            hub.recount();
+            done(seq, r)
+        }
+        ClientMsg::Show { seq, view, compose } => {
+            *hub.window.lock().unwrap() = Some((view.clone(), compose));
+            let _ = hub.events.send(Event::Show { view, compose });
+            done(seq, Ok(()))
+        }
+        ClientMsg::Status { seq } => done(seq, Ok(())),
+    }
+}
+
+fn seq_of(m: &ClientMsg) -> u64 {
+    serde_json::to_value(m)
+        .ok()
+        .and_then(|v| v.get("seq").and_then(serde_json::Value::as_u64))
+        .unwrap_or(0)
+}

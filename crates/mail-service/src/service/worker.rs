@@ -1,0 +1,235 @@
+//! One account's worker: signs in, syncs every mailbox (the inbox first),
+//! runs the outbox, then waits for push (IDLE on the inbox), a poll's
+//! timer, a wake (`sync`, a new outbox entry) or a question (a body).
+//! Offline it waits and tries again; the cache still reads.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use spectra_mail_core::model::Status;
+use spectra_rt::sync::mpsc;
+
+use super::accounts::{Ask, Live};
+use super::{Hub, notify, outbox};
+use crate::adapters;
+use crate::domain::mailbox::Role;
+use crate::ports::RemoteError;
+use crate::ports::provider::Provider;
+use crate::ports::push::Push;
+use crate::ports::remote::RemoteMail;
+use crate::ports::store::MailStore;
+
+/// Between tries while offline (doubling up to `MAX_BACKOFF`).
+const BACKOFF: Duration = Duration::from_secs(5);
+const MAX_BACKOFF: Duration = Duration::from_secs(300);
+
+fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+fn status(hub: &Hub, live: &Live, s: Status, why: &str) {
+    if live.set_status(s, why) {
+        hub.recount();
+    }
+}
+
+pub async fn run(hub: Arc<Hub>, live: Arc<Live>, mut asks: mpsc::UnboundedReceiver<Ask>) {
+    let Some(p) = adapters::provider(&live.account.kind) else {
+        status(&hub, &live, Status::Off, "unknown kind");
+        return;
+    };
+    let mut backoff = BACKOFF;
+    loop {
+        match session(&hub, &live, p, &mut asks).await {
+            Ok(()) => return,
+            Err(Stop::SignIn(why)) => {
+                status(&hub, &live, Status::SignIn, &why);
+                eprintln!("mail: {}: sign in needed", live.name);
+                // A new password (the window's sign-in) restarts the worker.
+                wait(&live, &mut asks, MAX_BACKOFF).await;
+            }
+            Err(Stop::Offline(why)) => {
+                status(&hub, &live, Status::Offline, &why);
+                eprintln!("mail: {}: offline ({why})", live.name);
+                wait(&live, &mut asks, backoff).await;
+                backoff = (backoff * 2).min(MAX_BACKOFF);
+                continue;
+            }
+        }
+        backoff = BACKOFF;
+    }
+}
+
+/// Waits `d` or for a wake; questions meanwhile get "not now".
+async fn wait(live: &Live, asks: &mut mpsc::UnboundedReceiver<Ask>, d: Duration) {
+    let until = spectra_rt::time::Instant::now() + d;
+    loop {
+        spectra_rt::select! {
+            _ = spectra_rt::time::sleep_until(until) => return,
+            _ = live.wake.notified() => return,
+            Some(a) = asks.recv() => match a {
+                Ask::Body { reply, .. } => drop(reply.send(None)),
+            },
+        }
+    }
+}
+
+enum Stop {
+    SignIn(String),
+    Offline(String),
+}
+
+impl From<RemoteError> for Stop {
+    fn from(e: RemoteError) -> Stop {
+        match e {
+            RemoteError::Auth => Stop::SignIn("the server refused the password".into()),
+            e => Stop::Offline(e.to_string()),
+        }
+    }
+}
+
+async fn session(
+    hub: &Arc<Hub>,
+    live: &Arc<Live>,
+    p: &'static dyn Provider,
+    asks: &mut mpsc::UnboundedReceiver<Ask>,
+) -> Result<(), Stop> {
+    let cfg = hub.config();
+    let settled = p.settle(&live.account.config, &cfg);
+    p.ready(&settled, &cfg).await.map_err(Stop::Offline)?;
+    let secret = live
+        .secret
+        .resolve(&hub.secrets)
+        .await
+        .map_err(|e| Stop::SignIn(e.to_string()))?;
+    status(hub, live, Status::Connecting, "");
+    let mut remote = p.connect(&settled, &secret).await?;
+    let mut push: Option<Box<dyn Push>> = None;
+    let mut first = true;
+    loop {
+        sync_all(hub, live, remote.as_mut(), first).await?;
+        first = false;
+        outbox::run(hub, live, remote.as_mut(), p, &settled, &secret).await?;
+        status(hub, live, Status::Online, "");
+        let poll = Duration::from_secs(u64::from(hub.config().sync.poll_minutes.max(1)) * 60);
+        if push.is_none() && remote.capabilities().push {
+            push = p.push(&settled, &secret).await.ok().flatten();
+        }
+        let inbox = inbox_path(hub, &live.name);
+        // Waits for one of: push, the poll's time, a wake, a question. An
+        // IDLE cut short can't go on: its session is opened again.
+        loop {
+            let pushed = async {
+                match push.as_mut() {
+                    Some(px) => match px.wait(&inbox, poll).await {
+                        Ok(_) => Woke::Pushed,
+                        Err(e) => Woke::Failed(e),
+                    },
+                    None => {
+                        spectra_rt::time::sleep(poll).await;
+                        Woke::Pushed
+                    }
+                }
+            };
+            let woke = async {
+                live.wake.notified().await;
+                Woke::Wake
+            };
+            let asked = async {
+                match asks.recv().await {
+                    Some(a) => Woke::Ask(a),
+                    None => std::future::pending().await,
+                }
+            };
+            match spectra_rt::future::or(pushed, spectra_rt::future::or(woke, asked)).await {
+                Woke::Pushed => break,
+                Woke::Wake => {
+                    push = None;
+                    break;
+                }
+                Woke::Failed(e) => {
+                    eprintln!("mail: {}: push stopped ({e})", live.name);
+                    push = None;
+                    break;
+                }
+                Woke::Ask(Ask::Body {
+                    mailbox,
+                    uid,
+                    reply,
+                }) => {
+                    push = None;
+                    let body = remote.body(&mailbox, uid).await?;
+                    let _ = reply.send(body);
+                    if push.is_none() && remote.capabilities().push {
+                        push = p.push(&settled, &secret).await.ok().flatten();
+                    }
+                }
+            }
+        }
+    }
+}
+
+enum Woke {
+    Pushed,
+    Wake,
+    Failed(RemoteError),
+    Ask(Ask),
+}
+
+fn inbox_path(hub: &Hub, account: &str) -> String {
+    hub.store
+        .lock()
+        .unwrap()
+        .mailboxes(Some(account))
+        .into_iter()
+        .find(|b| b.role == Role::Inbox)
+        .map(|b| b.path)
+        .unwrap_or_else(|| "INBOX".into())
+}
+
+/// Every mailbox, the inbox first; new mail in the notified mailboxes
+/// becomes a notification (never in a mailbox seen for the first time).
+async fn sync_all(
+    hub: &Arc<Hub>,
+    live: &Live,
+    remote: &mut dyn RemoteMail,
+    first: bool,
+) -> Result<(), Stop> {
+    let name = &live.name;
+    let mut boxes = remote.mailboxes().await?;
+    boxes.retain(|b| b.selectable);
+    boxes.sort_by_key(crate::domain::mailbox::sort_key);
+    hub.store.lock().unwrap().put_mailboxes(name, &boxes);
+    let cfg = hub.config();
+    let bodies_since = now() - i64::from(cfg.sync.bodies_days) * 86_400;
+    let mut any = false;
+    for b in &boxes {
+        let (local, known) = {
+            let s = hub.store.lock().unwrap();
+            (s.sync_state(name, &b.path), s.uids(name, &b.path))
+        };
+        let had = local.is_some();
+        let changes = remote.changes(&b.path, local, &known, bodies_since).await?;
+        if changes.is_empty() && had {
+            continue;
+        }
+        let new = hub.store.lock().unwrap().apply(name, &b.path, &changes);
+        any = true;
+        if had && !new.is_empty() && !changes.reset {
+            notify::new_mail(hub, live, b.role, &new);
+        }
+    }
+    if first {
+        let pruned = hub.store.lock().unwrap().prune_bodies(bodies_since);
+        if pruned > 0 {
+            eprintln!("mail: {name}: {pruned} old bodies dropped from the cache");
+        }
+    }
+    if any || first {
+        hub.changed(vec![name.clone()]);
+    }
+    Ok(())
+}

@@ -1,0 +1,197 @@
+//! `spectra-mail serve`: one service per session on the socket. It keeps
+//! the cache (`mail.db`), runs one worker per account (`worker`: sync,
+//! push, the outbox) and answers its clients (`client`, `commands`).
+
+mod accounts;
+mod client;
+mod commands;
+mod convert;
+mod mail;
+mod notify;
+mod outbox;
+pub mod prefs;
+mod state;
+mod worker;
+
+use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use spectra_mail_core::Config;
+use spectra_mail_core::config;
+use spectra_mail_core::paths::{self, env};
+use spectra_mail_core::protocol::{ServerMsg, State, VERSION};
+use spectra_rt::sync::{broadcast, mpsc, watch};
+use spectra_secret::SecretStore;
+
+use crate::adapters::sqlite::SqliteStore;
+use crate::content::adapt::Theme;
+use crate::ports::discover::Lookup;
+use crate::ports::notify::{Action, Notifier};
+pub use accounts::Live;
+use prefs::Prefs;
+
+pub struct Opts {
+    pub socket: PathBuf,
+    /// `mail.db`, `prefs.json`, `accounts.json`; `None`: in memory only.
+    pub state_dir: Option<PathBuf>,
+    /// A fixed config (tests); `None`: read as the user set it, on each use.
+    pub config: Option<Config>,
+    pub secrets: Arc<dyn SecretStore>,
+    pub lookup: Arc<dyn Lookup>,
+    /// None: the desktop's notification server.
+    pub notifier: Option<Arc<dyn Notifier>>,
+}
+
+impl Opts {
+    pub fn session(socket: PathBuf) -> Opts {
+        Opts {
+            socket,
+            state_dir: paths::state_dir(&env),
+            config: None,
+            secrets: Arc::new(spectra_secret::Keyring::session("Spectra Mail")),
+            lookup: Arc::new(crate::adapters::discover::lookup::NetLookup),
+            notifier: None,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub enum Event {
+    /// Mail changed in these accounts.
+    Changed(Vec<String>),
+    /// The window is to show this (`app` clients).
+    Show {
+        view: String,
+        compose: bool,
+    },
+    Bye,
+}
+
+pub struct Hub {
+    pub store: Mutex<SqliteStore>,
+    pub state: watch::Sender<State>,
+    pub events: broadcast::Sender<Event>,
+    pub accounts: Mutex<Vec<Arc<Live>>>,
+    pub prefs: Mutex<Prefs>,
+    pub secrets: Arc<dyn SecretStore>,
+    pub lookup: Arc<dyn Lookup>,
+    pub notifier: Arc<dyn Notifier>,
+    pub actions: mpsc::UnboundedSender<Action>,
+    pub sharing: AtomicBool,
+    pub theme: Mutex<Theme>,
+    pub hello: ServerMsg,
+    pub stop: spectra_rt::sync::Notify,
+    /// What `show` asked last (the window reads it on `hello`).
+    pub window: Mutex<Option<(String, bool)>>,
+    pub accounts_file: Option<PathBuf>,
+    config: Option<Config>,
+}
+
+impl Hub {
+    /// The config now: a change applies to the next use.
+    pub fn config(&self) -> Config {
+        if let Some(c) = &self.config {
+            return c.clone();
+        }
+        config::load(&config::source(&env)).unwrap_or_else(|e| {
+            eprintln!("mail: {e:#}; the defaults instead");
+            Config::default()
+        })
+    }
+
+    pub fn live(&self, name: &str) -> Option<Arc<Live>> {
+        self.accounts
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|l| l.name == name)
+            .cloned()
+    }
+
+    pub fn changed(&self, accounts: Vec<String>) {
+        self.recount();
+        let _ = self.events.send(Event::Changed(accounts));
+    }
+}
+
+pub async fn serve(o: Opts) -> anyhow::Result<()> {
+    let Some(bound) = spectra_servicekit::socket::claim(&o.socket, Duration::from_secs(2)).await?
+    else {
+        eprintln!("mail: one is already running ({})", o.socket.display());
+        return Ok(());
+    };
+    let store = match &o.state_dir {
+        Some(d) => SqliteStore::open(&d.join("mail.db"))?,
+        None => SqliteStore::memory(),
+    };
+    let me = spectra_mail_core::launch::Build::running();
+    let (state, _) = watch::channel(State::default());
+    let (events, _) = broadcast::channel(256);
+    let (actions, action_rx) = mpsc::unbounded_channel();
+    let notifier: Arc<dyn Notifier> = match o.notifier {
+        Some(n) => n,
+        None => {
+            let tx = actions.clone();
+            Arc::new(crate::adapters::notify::Desktop {
+                on_action: Arc::new(move |a| {
+                    let _ = tx.send(a);
+                }),
+            })
+        }
+    };
+    let hub = Arc::new(Hub {
+        store: Mutex::new(store),
+        state,
+        events,
+        accounts: Mutex::new(Vec::new()),
+        prefs: Mutex::new(Prefs::load(
+            o.state_dir.as_ref().map(|d| d.join("prefs.json")),
+        )),
+        secrets: o.secrets,
+        lookup: o.lookup,
+        notifier,
+        actions,
+        sharing: AtomicBool::new(false),
+        theme: Mutex::new(Theme::new("#24273a", "#cad3f5")),
+        hello: ServerMsg::Hello {
+            version: VERSION,
+            pid: std::process::id(),
+            build: me.id,
+            exe: me.exe,
+        },
+        stop: spectra_rt::sync::Notify::new(),
+        window: Mutex::new(None),
+        accounts_file: o
+            .state_dir
+            .as_ref()
+            .map(|d| d.join(spectra_accounts::store::FILE)),
+        config: o.config,
+    });
+    eprintln!(
+        "mail: service {} on {}",
+        std::process::id(),
+        o.socket.display()
+    );
+    accounts::reload(&hub);
+    let acting = spectra_rt::spawn(notify::actions(hub.clone(), action_rx));
+    let (listener, release) = bound.into_parts();
+    let server = spectra_rt::spawn(client::accept(listener, hub.clone()));
+    let shutdown = spectra_servicekit::signal::shutdown()?;
+    spectra_rt::future::or(shutdown, hub.stop.notified()).await;
+    let _ = hub.events.send(Event::Bye);
+    spectra_rt::time::sleep(Duration::from_millis(100)).await;
+    release.release();
+    server.abort();
+    acting.abort();
+    for l in hub.accounts.lock().unwrap().drain(..) {
+        l.stop();
+    }
+    crate::adapters::proton::bridge::RUNNER.stop();
+    eprintln!("mail: stopped");
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;

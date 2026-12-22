@@ -42,6 +42,11 @@ pub enum ClientMsg {
     Host {
         sharing: bool,
     },
+    /// The window's theme colours (`#rrggbb`), for the adapted HTML look.
+    Theme {
+        surface: String,
+        text: String,
+    },
     /// The sidebar: unified views, your views, each account's mailboxes.
     Tree {
         #[serde(default)]
