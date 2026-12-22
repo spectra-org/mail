@@ -36,9 +36,25 @@ impl Session {
                 [self.fetch(&b, &uids, &items, since), ok("fetched")].concat()
             }
             "SEARCH" => {
+                // Only `HEADER <field> <value>` narrows; anything else: all.
+                let found: Vec<u32> = match args.get(1).map(|a| a.to_ascii_uppercase()) {
+                    Some(h) if h == "HEADER" => {
+                        let field = args.get(2).cloned().unwrap_or_default();
+                        let value = args.get(3).cloned().unwrap_or_default();
+                        let value = value.trim_matches('"');
+                        self.fake.store.lock().unwrap().boxes[&b]
+                            .msgs
+                            .iter()
+                            .filter(|m| header_has(&m.raw, &field, value))
+                            .map(|m| m.uid)
+                            .collect()
+                    }
+                    _ => have.clone(),
+                };
                 let line = format!(
                     "* SEARCH {}\r\n",
-                    have.iter()
+                    found
+                        .iter()
                         .map(u32::to_string)
                         .collect::<Vec<_>>()
                         .join(" ")
@@ -169,4 +185,15 @@ impl Session {
         }
         out
     }
+}
+
+/// Whether the header block has `field` with `value` in it (case aside).
+fn header_has(raw: &[u8], field: &str, value: &str) -> bool {
+    let text = String::from_utf8_lossy(raw);
+    let head = text.split("\r\n\r\n").next().unwrap_or_default();
+    let want = format!("{}:", field.to_ascii_lowercase());
+    head.lines().any(|l| {
+        l.to_ascii_lowercase().starts_with(&want)
+            && l.to_lowercase().contains(&value.to_lowercase())
+    })
 }

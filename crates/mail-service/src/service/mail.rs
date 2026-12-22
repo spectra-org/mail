@@ -6,13 +6,13 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use spectra_mail_core::model::{Body, Draft, Message, ViewInfo};
+use spectra_mail_core::model::{Body, Message, ViewInfo};
 use spectra_rt::sync::oneshot;
 
 use super::accounts::Ask;
 use super::{Hub, convert};
 use crate::content;
-use crate::domain::draft::{Op, Original, build};
+use crate::domain::draft::{Op, Original};
 use crate::domain::message::parse;
 use crate::domain::search::Query;
 use crate::domain::view::{self, UNIFIED, View};
@@ -138,6 +138,16 @@ async fn body_of(hub: &Hub, s: &Stored, original: Option<bool>) -> Body {
 /// A conversation, oldest first; bodies of the newest and the unread.
 pub async fn thread(hub: &Hub, account: &str, thread: &str) -> Vec<Message> {
     let msgs = hub.store.lock().unwrap().thread(account, thread);
+    // Drafts by their folder too: not every client sets `\Draft`.
+    let drafts: Vec<String> = hub
+        .store
+        .lock()
+        .unwrap()
+        .mailboxes(Some(account))
+        .into_iter()
+        .filter(|b| b.role == crate::domain::mailbox::Role::Drafts)
+        .map(|b| b.path)
+        .collect();
     let mut out = Vec::new();
     let last = msgs.len().saturating_sub(1);
     for (i, s) in msgs.iter().enumerate() {
@@ -145,6 +155,7 @@ pub async fn thread(hub: &Hub, account: &str, thread: &str) -> Vec<Message> {
         let cached = hub.store.lock().unwrap().raw(s.id);
         let parsed = cached.as_deref().and_then(parse);
         let mut m = convert::message(s, parsed.as_ref());
+        m.draft |= drafts.contains(&s.envelope.mailbox);
         if want {
             m.body = Some(body_of(hub, s, None).await);
         }
@@ -206,64 +217,11 @@ pub fn mark(
     Ok(())
 }
 
-fn original(hub: &Hub, wire: &str) -> Option<Original> {
+pub(super) fn original(hub: &Hub, wire: &str) -> Option<Original> {
     let s = stored(hub, wire)?;
     Some(Original {
         message_id: s.envelope.message_id.clone(),
         references: s.envelope.references.clone(),
         subject: s.envelope.subject.clone(),
     })
-}
-
-/// Into the outbox; the worker sends it.
-pub fn send(hub: &Arc<Hub>, d: &Draft) -> Result<(), String> {
-    let live = hub
-        .live(&d.account)
-        .ok_or_else(|| format!("no account {:?}", d.account))?;
-    let reply = (!d.reply_to.is_empty())
-        .then(|| original(hub, &d.reply_to))
-        .flatten();
-    let forward = (!d.forward_of.is_empty())
-        .then(|| original(hub, &d.forward_of))
-        .flatten();
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|t| t.as_secs() as i64)
-        .unwrap_or(0);
-    let mut d = d.clone();
-    if forward.is_some()
-        && let Some(s) = stored(hub, &d.forward_of)
-        && let Some(r) = hub.store.lock().unwrap().raw(s.id)
-    {
-        let text = parse(&r).map(|p| p.text).unwrap_or_default();
-        d.text = format!(
-            "{}\n\n---------- Forwarded message ----------\nFrom: {}\nSubject: {}\n\n{}",
-            d.text,
-            s.envelope.from.shown(),
-            s.envelope.subject,
-            text
-        );
-    }
-    let out =
-        build(&d, &live.account, reply.as_ref(), forward.as_ref(), now).map_err(|e| match e {
-            "no_recipient" => "add a recipient".to_string(),
-            "bad_recipient" => "a recipient is not an address".to_string(),
-            "not_your_address" => "that from-address isn't one of this account's".to_string(),
-            e => e.to_string(),
-        })?;
-    hub.store.lock().unwrap().outbox_push(
-        &live.name,
-        &Op::Send {
-            from: out.from,
-            rcpt: out.rcpt,
-            raw: out.raw,
-        },
-    );
-    // The original is answered: mark it read.
-    if let Some(r) = reply.and(Some(d.reply_to.clone())) {
-        let _ = mark(hub, &[r], Some(true), None);
-    }
-    live.wake.notify_one();
-    hub.recount();
-    Ok(())
 }

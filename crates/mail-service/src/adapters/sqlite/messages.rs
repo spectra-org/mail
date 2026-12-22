@@ -61,7 +61,49 @@ pub(super) fn stored(r: &SqlRow<'_>) -> rusqlite::Result<Stored> {
     })
 }
 
-fn index_one(tx: &rusqlite::Transaction<'_>, id: i64, e: &Envelope, body: &str) {
+/// One message row; 0 when (account, mailbox, uid) is taken.
+pub(super) fn insert(
+    tx: &rusqlite::Transaction<'_>,
+    account: &str,
+    mailbox: &str,
+    uid: i64,
+    e: &Envelope,
+    raw: Option<&[u8]>,
+) -> usize {
+    tx.execute(
+        "INSERT OR IGNORE INTO messages(account, mailbox, uid, thread, message_id, in_reply_to, refs,
+           from_name, from_addr, to_json, cc_json, subject, date, seen, flagged, answered, draft,
+           size, attachments, snippet, raw, bulk)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
+        params![
+            account,
+            mailbox,
+            uid,
+            thread::key(e),
+            e.message_id,
+            e.in_reply_to,
+            json(&e.references),
+            e.from.name,
+            e.from.addr,
+            json(&pairs(&e.to)),
+            json(&pairs(&e.cc)),
+            e.subject,
+            e.date,
+            e.flags.seen,
+            e.flags.flagged,
+            e.flags.answered,
+            e.flags.draft,
+            e.size,
+            e.attachments,
+            e.snippet,
+            raw,
+            e.bulk
+        ],
+    )
+    .expect("insert")
+}
+
+pub(super) fn index_one(tx: &rusqlite::Transaction<'_>, id: i64, e: &Envelope, body: &str) {
     let rcpt: Vec<String> =
         e.to.iter()
             .chain(&e.cc)
@@ -94,6 +136,19 @@ impl SqliteStore {
                 crate::domain::draft::Op::Flags { mailbox: m, .. }
                 | crate::domain::draft::Op::Move { mailbox: m, .. } => m == mailbox,
                 _ => false,
+            })
+            .collect();
+        // A draft whose newer version waits in the outbox: the local copy wins.
+        let saving: Vec<String> = self
+            .pending(account)
+            .into_iter()
+            .filter_map(|p| match p.op {
+                crate::domain::draft::Op::SaveDraft {
+                    mailbox: m,
+                    message_id,
+                    ..
+                } if m == mailbox => Some(message_id),
+                _ => None,
             })
             .collect();
         let moving = |uid: u32| {
@@ -146,7 +201,7 @@ impl SqliteStore {
             .expect("flags");
         }
         for (e, raw) in &c.added {
-            if moving(e.uid) {
+            if moving(e.uid) || saving.contains(&e.message_id) {
                 continue;
             }
             let body = raw
@@ -171,38 +226,7 @@ impl SqliteStore {
                 .expect("moved uid");
                 continue;
             }
-            let n = tx
-                .execute(
-                    "INSERT OR IGNORE INTO messages(account, mailbox, uid, thread, message_id, in_reply_to, refs,
-                       from_name, from_addr, to_json, cc_json, subject, date, seen, flagged, answered, draft,
-                       size, attachments, snippet, raw, bulk)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
-                    params![
-                        account,
-                        mailbox,
-                        e.uid,
-                        thread::key(e),
-                        e.message_id,
-                        e.in_reply_to,
-                        json(&e.references),
-                        e.from.name,
-                        e.from.addr,
-                        json(&pairs(&e.to)),
-                        json(&pairs(&e.cc)),
-                        e.subject,
-                        e.date,
-                        e.flags.seen,
-                        e.flags.flagged,
-                        e.flags.answered,
-                        e.flags.draft,
-                        e.size,
-                        e.attachments,
-                        e.snippet,
-                        raw,
-                        e.bulk
-                    ],
-                )
-                .expect("insert");
+            let n = insert(&tx, account, mailbox, e.uid as i64, e, raw.as_deref());
             if n == 1 {
                 let id = tx.last_insert_rowid();
                 index_one(&tx, id, e, &body);

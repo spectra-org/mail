@@ -9,6 +9,7 @@ use spectra_mail_core::protocol::{ClientMsg, Role, ServerMsg};
 use super::prefs::Prefs;
 use super::{Hub, accounts, mail};
 use crate::content::adapt::Theme;
+use crate::ports::store::MailStore;
 
 fn done(seq: u64, r: Result<(), String>) -> Vec<ServerMsg> {
     vec![ServerMsg::Done {
@@ -105,7 +106,37 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             super::moves::move_to(hub, &super::moves::expand(hub, ids, whole), &to),
         ),
         ClientMsg::Undo { seq } => done(seq, super::moves::undo(hub)),
-        ClientMsg::Send { seq, draft } => done(seq, mail::send(hub, &draft)),
+        ClientMsg::Send { seq, draft } => done(seq, super::compose::send(hub, &draft)),
+        ClientMsg::SaveDraft { seq, draft } => match super::compose::save_draft(hub, &draft) {
+            Ok((draft_id, id)) => vec![ServerMsg::DraftSaved { seq, draft_id, id }],
+            Err(e) => done(seq, Err(e)),
+        },
+        ClientMsg::DiscardDraft {
+            seq,
+            account,
+            draft_id,
+        } => done(seq, super::compose::discard_draft(hub, &account, &draft_id)),
+        ClientMsg::OpenDraft { seq, id } => match super::compose::open_draft(hub, &id).await {
+            Ok(draft) => vec![ServerMsg::DraftOf { seq, draft }],
+            Err(e) => done(seq, Err(e)),
+        },
+        ClientMsg::Contacts { seq, prefix } => {
+            let contacts = hub
+                .store
+                .lock()
+                .unwrap()
+                .contacts(&prefix, 8)
+                .into_iter()
+                .map(|(n, a)| {
+                    if n.is_empty() {
+                        a
+                    } else {
+                        format!("{n} <{a}>")
+                    }
+                })
+                .collect();
+            vec![ServerMsg::Contacts { seq, contacts }]
+        }
         ClientMsg::Sync { seq, account } => {
             for l in hub.accounts.lock().unwrap().iter() {
                 if account.is_empty() || l.name == account {

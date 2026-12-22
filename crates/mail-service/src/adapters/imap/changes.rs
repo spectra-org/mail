@@ -8,7 +8,7 @@ use futures_util::TryStreamExt;
 
 use super::connect::error;
 use super::{ImapRemote, uid_set};
-use crate::domain::message::{Envelope, Flags, parse, parse::snippet};
+use crate::domain::message::{Flags, envelope};
 use crate::domain::sync::{Changes, Plan, SyncState, plan};
 use crate::ports::Result;
 
@@ -24,47 +24,6 @@ fn flags(f: &Fetch) -> Flags {
         }
     }
     out
-}
-
-/// An envelope from a fetched header (and the body, when it came along).
-pub fn envelope(
-    account: &str,
-    mailbox: &str,
-    uid: u32,
-    f: Flags,
-    size: u32,
-    header: &[u8],
-    body: Option<&[u8]>,
-) -> Envelope {
-    let p = parse(body.unwrap_or(header)).unwrap_or_default();
-    let message_id = if p.message_id.is_empty() {
-        format!("{account}.{mailbox}.{uid}@spectra-mail.invalid")
-    } else {
-        p.message_id.clone()
-    };
-    Envelope {
-        account: account.into(),
-        mailbox: mailbox.into(),
-        uid,
-        message_id,
-        in_reply_to: p.in_reply_to.clone(),
-        references: p.references.clone(),
-        from: p.from.clone(),
-        to: p.to.clone(),
-        cc: p.cc.clone(),
-        subject: p.subject.clone(),
-        date: p.date,
-        flags: f,
-        size,
-        attachments: body.is_some() && !p.attachments.is_empty(),
-        bulk: p.bulk,
-        snippet: if body.is_some() {
-            snippet(&p.text, 160)
-        } else {
-            String::new()
-        },
-        thread_hint: None,
-    }
 }
 
 impl ImapRemote {

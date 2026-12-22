@@ -9,7 +9,7 @@ use super::SqliteStore;
 use super::messages::{COLUMNS, stored};
 use crate::domain::draft::Op;
 use crate::domain::mailbox::{Mailbox, Role};
-use crate::domain::message::Flags;
+use crate::domain::message::{Envelope, Flags};
 use crate::domain::search::Query;
 use crate::domain::sync::{Changes, SyncState};
 use crate::domain::view::View;
@@ -293,6 +293,15 @@ impl MailStore for SqliteStore {
     }
     fn restore(&mut self, ids: &[(i64, u32)], mailbox: &str) {
         self.put_back(ids, mailbox)
+    }
+    fn contacts(&self, prefix: &str, limit: u32) -> Vec<(String, String)> {
+        self.contacts_like(prefix, limit)
+    }
+    fn draft_local(&mut self, e: &Envelope, raw: &[u8]) -> i64 {
+        self.draft_insert(e, raw)
+    }
+    fn draft_gone(&mut self, account: &str, mailbox: &str, message_id: &str) {
+        self.draft_delete(account, mailbox, message_id)
     }
     fn outbox(&self, account: &str) -> Vec<Pending> {
         self.pending(account)

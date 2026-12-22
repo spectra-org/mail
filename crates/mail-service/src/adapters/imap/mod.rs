@@ -5,6 +5,7 @@
 
 mod changes;
 pub mod connect;
+mod drafts;
 mod idle;
 
 use futures_util::TryStreamExt;
@@ -150,6 +151,15 @@ impl ImapRemote {
                     .map_err(error)?;
                 Ok(())
             }
+            Op::SaveDraft {
+                mailbox,
+                message_id,
+                raw,
+            } => self.save_draft(mailbox, message_id, raw).await,
+            Op::DropDraft {
+                mailbox,
+                message_id,
+            } => self.drop_draft(mailbox, message_id).await,
             Op::Send { .. } => Err(RemoteError::Protocol("sending is the Sender's".into())),
         }
     }

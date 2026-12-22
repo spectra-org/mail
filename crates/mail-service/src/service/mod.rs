@@ -5,6 +5,7 @@
 mod accounts;
 mod client;
 mod commands;
+mod compose;
 mod convert;
 mod files;
 mod mail;
@@ -78,7 +79,7 @@ pub enum Event {
     Changed(Vec<String>),
     /// The window is to show this (`app` clients).
     /// A `show` for the windows (kept for one that says hello later).
-    Show(ServerMsg),
+    Show(Box<ServerMsg>),
     Bye,
 }
 
@@ -220,6 +221,6 @@ impl Hub {
     /// Tells every window what to show, and keeps it for one that starts.
     pub fn show(&self, show: ServerMsg) {
         *self.window.lock().unwrap() = Some(show.clone());
-        let _ = self.events.send(Event::Show(show));
+        let _ = self.events.send(Event::Show(Box::new(show)));
     }
 }

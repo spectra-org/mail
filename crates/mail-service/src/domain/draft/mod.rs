@@ -2,8 +2,10 @@
 //! changes and sends wait in the outbox until the provider took them.
 
 mod build;
+mod read;
 
-pub use build::{Original, Outgoing, build};
+pub use build::{Extra, File, Original, Outgoing, build, split_addr};
+pub use read::{Read, read};
 
 use super::message::Flags;
 
@@ -29,9 +31,26 @@ pub enum Op {
         rcpt: Vec<String>,
         raw: Vec<u8>,
     },
+    /// A draft's newest version into `mailbox` (the Drafts folder): stored
+    /// first, then every older copy with the same Message-ID goes.
+    SaveDraft {
+        mailbox: String,
+        message_id: String,
+        raw: Vec<u8>,
+    },
+    /// Every copy of a draft goes (discarded, or sent).
+    DropDraft { mailbox: String, message_id: String },
 }
 
 impl Op {
+    /// The draft this op saves or drops.
+    pub fn draft_key(&self) -> Option<&str> {
+        match self {
+            Op::SaveDraft { message_id, .. } | Op::DropDraft { message_id, .. } => Some(message_id),
+            _ => None,
+        }
+    }
+
     /// The flags a message has after this op.
     pub fn apply(&self, f: &mut Flags) {
         if let Op::Flags { seen, flagged, .. } = self {

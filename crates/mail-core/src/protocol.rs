@@ -123,6 +123,31 @@ pub enum ClientMsg {
         seq: u64,
         draft: Draft,
     },
+    /// Saves a draft (here at once, to Drafts through the outbox): `draft_saved`.
+    SaveDraft {
+        #[serde(default)]
+        seq: u64,
+        draft: Draft,
+    },
+    /// Discards a saved draft; saving it again soon takes that back.
+    DiscardDraft {
+        #[serde(default)]
+        seq: u64,
+        account: String,
+        draft_id: String,
+    },
+    /// A saved draft (any client's) to edit: `draft_of`.
+    OpenDraft {
+        #[serde(default)]
+        seq: u64,
+        id: String,
+    },
+    /// Addresses seen in mail that start with `prefix` (name or address).
+    Contacts {
+        #[serde(default)]
+        seq: u64,
+        prefix: String,
+    },
     /// Fetches now (one account, or all).
     Sync {
         #[serde(default)]
@@ -258,6 +283,20 @@ pub enum ServerMsg {
     Found {
         seq: u64,
         found: Found,
+    },
+    DraftSaved {
+        seq: u64,
+        draft_id: String,
+        id: String,
+    },
+    DraftOf {
+        seq: u64,
+        draft: crate::model::Draft,
+    },
+    /// "Name <address>", the most written to first.
+    Contacts {
+        seq: u64,
+        contacts: Vec<String>,
     },
     /// Where an attachment is now (the cache, or where it was saved).
     File {

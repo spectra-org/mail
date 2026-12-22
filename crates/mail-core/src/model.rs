@@ -222,6 +222,9 @@ pub struct Message {
     pub message_id: String,
     #[serde(default)]
     pub references: Vec<String>,
+    /// A draft (in Drafts, not sent): the window offers to continue it.
+    #[serde(default)]
+    pub draft: bool,
     #[serde(default)]
     pub attachments: Vec<Attachment>,
     /// The body when asked (the newest and unread ones of a thread).
@@ -246,6 +249,12 @@ pub struct Draft {
     pub reply_to: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub forward_of: String,
+    /// A saved draft's key (its Message-ID); empty: not saved yet.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub draft_id: String,
+    /// Files to attach (paths the service reads).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub attachments: Vec<String>,
 }
 
 /// What Add account found for an address.

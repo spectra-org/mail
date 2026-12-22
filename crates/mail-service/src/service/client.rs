@@ -90,7 +90,7 @@ async fn client(s: UnixStream, hub: Arc<Hub>) {
                 Ok(Event::Changed(accounts)) if role.sees_mail() => vec![ServerMsg::Changed { accounts }],
                 Ok(Event::Show(show)) if role == Role::App => {
                     hub.window.lock().unwrap().take();
-                    vec![show]
+                    vec![*show]
                 }
                 Ok(Event::Bye) => {
                     let _ = send(&mut w, &ServerMsg::Bye).await;

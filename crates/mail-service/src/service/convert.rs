@@ -34,6 +34,7 @@ pub fn message(s: &Stored, parsed: Option<&Parsed>) -> Message {
         flagged: e.flags.flagged,
         message_id: e.message_id.clone(),
         references: e.references.clone(),
+        draft: e.flags.draft,
         attachments: parsed.map(|p| p.attachments.clone()).unwrap_or_default(),
         body: None,
     }

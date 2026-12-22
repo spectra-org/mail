@@ -16,6 +16,35 @@ pub struct Original {
     pub subject: String,
 }
 
+/// A file attached to an outgoing mail.
+#[derive(Clone, Debug, Default)]
+pub struct File {
+    pub name: String,
+    pub mime: String,
+    pub bytes: Vec<u8>,
+}
+
+/// "Ana <ana@x.example>" or "ana@x.example" into (name, address).
+pub fn split_addr(s: &str) -> (String, String) {
+    let s = s.trim();
+    match (s.rfind('<'), s.rfind('>')) {
+        (Some(a), Some(b)) if a < b => (
+            s[..a].trim().trim_matches('"').to_string(),
+            s[a + 1..b].trim().to_string(),
+        ),
+        _ => (String::new(), s.to_string()),
+    }
+}
+
+fn addresses(v: &[String]) -> Vec<BAddress<'static>> {
+    v.iter()
+        .map(|s| {
+            let (n, a) = split_addr(s);
+            BAddress::new_address((!n.is_empty()).then_some(n), a)
+        })
+        .collect()
+}
+
 pub struct Outgoing {
     pub raw: Vec<u8>,
     pub from: String,
@@ -25,9 +54,18 @@ pub struct Outgoing {
 
 fn list(v: &[String]) -> Vec<String> {
     v.iter()
-        .map(|s| s.trim().to_string())
+        .map(|s| split_addr(s).1)
         .filter(|s| !s.is_empty())
         .collect()
+}
+
+/// What else goes into the message: its files, and whether it is a draft
+/// (`draft`: its Message-ID, kept across saves). A draft keeps its Bcc
+/// header, gets no signature yet and may have no recipient.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Extra<'a> {
+    pub files: &'a [File],
+    pub draft: Option<&'a str>,
 }
 
 /// Builds the message; `Err` names what is missing.
@@ -37,6 +75,7 @@ pub fn build(
     reply: Option<&Original>,
     forward: Option<&Original>,
     now: i64,
+    extra: Extra<'_>,
 ) -> Result<Outgoing, &'static str> {
     let from = if d.from.is_empty() {
         account.address.clone()
@@ -48,14 +87,19 @@ pub fn build(
     }
     let (to, cc, bcc) = (list(&d.to), list(&d.cc), list(&d.bcc));
     let rcpt: Vec<String> = to.iter().chain(&cc).chain(&bcc).cloned().collect();
-    if rcpt.is_empty() {
-        return Err("no_recipient");
-    }
-    if rcpt.iter().any(|r| !r.contains('@')) {
-        return Err("bad_recipient");
+    if extra.draft.is_none() {
+        if rcpt.is_empty() {
+            return Err("no_recipient");
+        }
+        if rcpt.iter().any(|r| !r.contains('@')) {
+            return Err("bad_recipient");
+        }
     }
     let domain = from.rsplit('@').next().unwrap_or("localhost");
-    let message_id = format!("{}.{}@{}", now, fastrand_id(&from, now), domain);
+    let message_id = match extra.draft {
+        Some(id) if !id.is_empty() => id.to_string(),
+        _ => format!("{}.{}@{}", now, fastrand_id(&from, now), domain),
+    };
     let mut subject = d.subject.clone();
     if let Some(o) = reply
         && subject.trim().is_empty()
@@ -68,7 +112,8 @@ pub fn build(
         subject = format!("Fwd: {}", base_subject(&o.subject));
     }
     let mut text = d.text.clone();
-    if !account.signature.is_empty() && !text.contains(&account.signature) {
+    if extra.draft.is_none() && !account.signature.is_empty() && !text.contains(&account.signature)
+    {
         text.push_str("\n\n-- \n");
         text.push_str(&account.signature);
     }
@@ -79,24 +124,26 @@ pub fn build(
     };
     let mut m = MessageBuilder::new()
         .from(sender)
-        .to(to
-            .iter()
-            .map(|a| BAddress::new_address(None::<String>, a.clone()))
-            .collect::<Vec<_>>())
         .subject(subject)
         .message_id(message_id.clone())
         .date(now)
         .text_body(text);
+    if !to.is_empty() {
+        m = m.to(addresses(&d.to));
+    }
     if !cc.is_empty() {
-        m = m.cc(cc
-            .iter()
-            .map(|a| BAddress::new_address(None::<String>, a.clone()))
-            .collect::<Vec<_>>());
+        m = m.cc(addresses(&d.cc));
+    }
+    if extra.draft.is_some() && !bcc.is_empty() {
+        m = m.bcc(addresses(&d.bcc));
     }
     if let Some(o) = reply {
         let mut refs = o.references.clone();
         refs.push(o.message_id.clone());
         m = m.in_reply_to(o.message_id.clone()).references(refs);
+    }
+    for f in extra.files {
+        m = m.attachment(f.mime.clone(), f.name.clone(), f.bytes.clone());
     }
     let raw = m.write_to_vec().map_err(|_| "build_failed")?;
     Ok(Outgoing {
@@ -148,7 +195,15 @@ mod tests {
             references: vec!["a@x".into()],
             subject: "Re: Tickets".into(),
         };
-        let out = build(&d, &account(), Some(&o), None, 1_798_000_000).unwrap();
+        let out = build(
+            &d,
+            &account(),
+            Some(&o),
+            None,
+            1_798_000_000,
+            Extra::default(),
+        )
+        .unwrap();
         let p = crate::domain::message::parse(&out.raw).unwrap();
         assert_eq!(p.subject, "Re: Tickets");
         assert_eq!(p.in_reply_to.as_deref(), Some("b@x"));
@@ -161,12 +216,70 @@ mod tests {
     }
 
     #[test]
+    fn a_draft_keeps_its_key_bcc_and_files_and_reads_back() {
+        let d = Draft {
+            to: vec!["Ana Lima <ana@example.org>".into()],
+            bcc: vec!["boss@example.org".into()],
+            subject: "Plan".into(),
+            text: "Half done".into(),
+            ..Default::default()
+        };
+        let files = [File {
+            name: "plan.pdf".into(),
+            mime: "application/pdf".into(),
+            bytes: b"%PDF".to_vec(),
+        }];
+        let extra = Extra {
+            files: &files,
+            draft: Some("d1@work.example"),
+        };
+        let out = build(&d, &account(), None, None, 1_798_000_000, extra).unwrap();
+        assert_eq!(out.message_id, "d1@work.example");
+        let r = super::super::read(&out.raw).unwrap();
+        assert_eq!(r.draft.to, ["Ana Lima <ana@example.org>"]);
+        assert_eq!(r.draft.bcc, ["boss@example.org"]);
+        assert_eq!(r.draft.subject, "Plan");
+        assert_eq!(r.draft.text, "Half done", "no signature in a draft");
+        assert_eq!(r.draft.draft_id, "d1@work.example");
+        let p = crate::domain::message::parse(&out.raw).unwrap();
+        assert_eq!(p.attachments[0].name, "plan.pdf");
+        // No recipient yet is fine for a draft, not for a send.
+        let empty = Draft::default();
+        assert!(build(&empty, &account(), None, None, 0, extra).is_ok());
+        assert_eq!(
+            build(&empty, &account(), None, None, 0, Extra::default()).err(),
+            Some("no_recipient")
+        );
+    }
+
+    #[test]
+    fn a_sent_mail_has_no_bcc_header_and_names_stay() {
+        let d = Draft {
+            to: vec!["Ana Lima <ana@example.org>".into()],
+            bcc: vec!["boss@example.org".into()],
+            text: "Hi".into(),
+            ..Default::default()
+        };
+        let out = build(&d, &account(), None, None, 0, Extra::default()).unwrap();
+        assert_eq!(out.rcpt, ["ana@example.org", "boss@example.org"]);
+        let r = super::super::read(&out.raw).unwrap();
+        assert!(r.draft.bcc.is_empty());
+        assert_eq!(r.draft.to, ["Ana Lima <ana@example.org>"]);
+    }
+
+    #[test]
     fn refuses_what_is_wrong() {
         let a = account();
         let mut d = Draft::default();
-        assert_eq!(build(&d, &a, None, None, 0).err(), Some("no_recipient"));
+        assert_eq!(
+            build(&d, &a, None, None, 0, Extra::default()).err(),
+            Some("no_recipient")
+        );
         d.to = vec!["x@y".into()];
         d.from = "other@else.example".into();
-        assert_eq!(build(&d, &a, None, None, 0).err(), Some("not_your_address"));
+        assert_eq!(
+            build(&d, &a, None, None, 0, Extra::default()).err(),
+            Some("not_your_address")
+        );
     }
 }

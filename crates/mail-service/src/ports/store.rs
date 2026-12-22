@@ -69,6 +69,13 @@ pub trait MailStore: Send {
     fn outbox_cancel(&mut self, id: i64) -> bool;
     /// Puts messages back in `mailbox` with their old uids (an undone move).
     fn restore(&mut self, ids: &[(i64, u32)], mailbox: &str);
+    /// Addresses seen (from and to) starting with `prefix` in the name or
+    /// the address, the most frequent first: (name, address).
+    fn contacts(&self, prefix: &str, limit: u32) -> Vec<(String, String)>;
+    /// A draft saved here first (every older copy in its mailbox goes); its id.
+    fn draft_local(&mut self, e: &Envelope, raw: &[u8]) -> i64;
+    /// Every copy of a draft in `mailbox` goes (discarded or sent).
+    fn draft_gone(&mut self, account: &str, mailbox: &str, message_id: &str);
     fn outbox(&self, account: &str) -> Vec<Pending>;
     fn outbox_done(&mut self, id: i64);
     fn outbox_retry(&mut self, id: i64);
