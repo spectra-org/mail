@@ -1,4 +1,17 @@
 //! The adapters (M2). Providers are registered here, one line each:
 //! adding one is a folder beside these and a line in `PROVIDERS`.
 
+pub mod imap;
+pub mod net;
+pub mod smtp;
 pub mod sqlite;
+
+use crate::ports::provider::Provider;
+
+/// Every provider kind, by its `kind` name.
+pub static PROVIDERS: &[&dyn Provider] = &[&imap::ImapProvider];
+
+pub fn provider(kind: &str) -> Option<&'static dyn Provider> {
+    let kind = if kind.is_empty() { "imap" } else { kind };
+    PROVIDERS.iter().copied().find(|p| p.kind() == kind)
+}

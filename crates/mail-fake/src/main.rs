@@ -1,0 +1,72 @@
+//! `spectra-mail-fake`: a fake IMAP and SMTP server with made-up mail, for
+//! live checks and the budget probe (on 127.0.0.1 only).
+//!   spectra-mail-fake [--imap PORT] [--smtp PORT] [--security plain|tls|starttls]
+//!     [--user U] [--password P] [--seed N] [--bridge] [--cert-out FILE]
+//! --bridge plays Proton Mail Bridge: its folder tree, STARTTLS, no
+//! CONDSTORE, sent mail kept in Sent. Prints `FAKE imap=<port> smtp=<port>`.
+
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use spectra_mail_fake::{Fake, Security, seed};
+
+fn main() -> anyhow::Result<()> {
+    let mut a = std::env::args().skip(1);
+    let (mut imap, mut smtp, mut sec) = (0u16, 0u16, Security::Tls);
+    let (mut user, mut password, mut n, mut bridge, mut cert_out) = (
+        "me@fake.example".to_string(),
+        "secret".to_string(),
+        40usize,
+        false,
+        None,
+    );
+    while let Some(k) = a.next() {
+        let mut v = || a.next().ok_or_else(|| anyhow::anyhow!("{k} needs a value"));
+        match k.as_str() {
+            "--imap" => imap = v()?.parse()?,
+            "--smtp" => smtp = v()?.parse()?,
+            "--security" => {
+                sec = match v()?.as_str() {
+                    "plain" => Security::Plain,
+                    "tls" => Security::Tls,
+                    "starttls" => Security::Starttls,
+                    s => anyhow::bail!("security {s:?}"),
+                }
+            }
+            "--user" => user = v()?,
+            "--password" => password = v()?,
+            "--seed" => n = v()?.parse()?,
+            "--bridge" => bridge = true,
+            "--cert-out" => cert_out = Some(v()?),
+            _ => anyhow::bail!("unknown {k}"),
+        }
+    }
+    let mut fake = Fake::new(&user, &password, sec);
+    let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs() as i64;
+    {
+        let mut st = fake.store.lock().unwrap();
+        if bridge {
+            seed::bridge_layout(&mut st);
+        }
+        seed::fill(&mut st, &user, now, n, if bridge { "b" } else { "f" });
+    }
+    if bridge {
+        fake.condstore = false;
+        fake.saves_sent = true;
+    }
+    if let (Some(path), Some(c)) = (cert_out, &fake.cert) {
+        std::fs::write(path, &c.pem)?;
+    }
+    spectra_rt::block_on(async move {
+        let il = spectra_rt::tcp::TcpListener::bind(("127.0.0.1", imap)).await?;
+        let sl = spectra_rt::tcp::TcpListener::bind(("127.0.0.1", smtp)).await?;
+        println!(
+            "FAKE imap={} smtp={}",
+            il.local_addr()?.port(),
+            sl.local_addr()?.port()
+        );
+        let _i = fake.serve_imap(il);
+        let s = fake.serve_smtp(sl);
+        let _ = s.await;
+        Ok(())
+    })
+}

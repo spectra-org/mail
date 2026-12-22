@@ -13,11 +13,19 @@ path = "src/main.rs"
 # Builds on spectra-mail-core and the kit only.
 [dependencies]
 anyhow = "1.0.104"
+async-imap = "0.12"
+base64 = "0.23.1"
+futures-rustls = { version = "0.26.0", default-features = false, features = [
+  "ring",
+  "tls12",
+] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 mail-builder = "0.4"
 mail-parser = "0.11"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+webpki-roots = "1"
 spectra-accounts = { git = "https://github.com/spectra-org/kit", branch = "master" }
 spectra-mail-core = { path = "../mail-core" }
 spectra-qsapp = { git = "https://github.com/spectra-org/kit", branch = "master" }
@@ -26,4 +34,5 @@ spectra-secret = { git = "https://github.com/spectra-org/kit", branch = "master"
 spectra-servicekit = { git = "https://github.com/spectra-org/kit", branch = "master" }
 
 [dev-dependencies]
+spectra-mail-fake = { path = "../mail-fake" }
 tempfile = "3.27.0"

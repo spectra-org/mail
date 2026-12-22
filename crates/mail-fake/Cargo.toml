@@ -5,4 +5,19 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
+# A fake IMAP and SMTP server with made-up mail: the service's tests, the
+# live checks and the budget probe (a fake Bridge too: STARTTLS on a
+# self-signed certificate). Never in the package.
+[[bin]]
+name = "spectra-mail-fake"
+path = "src/main.rs"
+
 [dependencies]
+anyhow = "1.0.104"
+base64 = "0.23.1"
+futures-rustls = { version = "0.26.0", default-features = false, features = [
+  "ring",
+  "tls12",
+] }
+rcgen = "0.14"
+spectra-rt = { git = "https://github.com/spectra-org/kit", branch = "master" }

@@ -1,1 +1,87 @@
-//! placeholder
+//! A fake mail server: IMAP (LOGIN, LIST with SPECIAL-USE, SELECT, UID
+//! FETCH/STORE/MOVE/COPY/SEARCH/EXPUNGE, APPEND, IDLE, CONDSTORE optional,
+//! STARTTLS) and SMTP submission (STARTTLS, AUTH PLAIN/LOGIN) delivering
+//! into its own mailboxes. Plain TCP on 127.0.0.1, TLS from the first byte,
+//! or STARTTLS like Proton Mail Bridge, on a self-signed certificate.
+//! Made-up mail only (`seed`).
+
+pub mod imap;
+pub mod seed;
+pub mod smtp;
+pub mod store;
+pub mod tls;
+
+use std::sync::{Arc, Mutex};
+
+pub use store::{FakeBox, FakeMsg, Store};
+
+/// How a server is secured.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Security {
+    Plain,
+    Tls,
+    Starttls,
+}
+
+/// What the fake serves: one account's mailboxes and its sign-in.
+#[derive(Clone)]
+pub struct Fake {
+    pub store: Arc<Mutex<Store>>,
+    pub user: String,
+    pub password: String,
+    pub security: Security,
+    pub cert: Option<Arc<tls::Cert>>,
+    /// Offer CONDSTORE (Bridge doesn't).
+    pub condstore: bool,
+    /// Keep a copy of what SMTP sends in Sent (Bridge does).
+    pub saves_sent: bool,
+    /// Every IMAP command line seen (passwords blanked), for the tests.
+    pub log: Arc<Mutex<Vec<String>>>,
+    /// Woken on every change: IDLE sessions tell their client.
+    pub changed: Arc<spectra_rt::sync::Notify>,
+}
+
+impl Fake {
+    pub fn new(user: &str, password: &str, security: Security) -> Fake {
+        Fake {
+            store: Arc::new(Mutex::new(Store::standard())),
+            user: user.into(),
+            password: password.into(),
+            security,
+            cert: (security != Security::Plain).then(|| Arc::new(tls::Cert::self_signed())),
+            condstore: true,
+            saves_sent: false,
+            log: Arc::default(),
+            changed: Arc::new(spectra_rt::sync::Notify::new()),
+        }
+    }
+
+    /// Adds a message to a mailbox (as if it arrived) and wakes IDLE.
+    pub fn deliver(&self, mailbox: &str, raw: &[u8], flags: &[&str]) -> u32 {
+        let uid = self.store.lock().unwrap().append(mailbox, raw, flags);
+        self.changed.notify_waiters();
+        uid
+    }
+
+    pub fn commands(&self) -> Vec<String> {
+        self.log.lock().unwrap().clone()
+    }
+
+    /// Serves IMAP on `listener` until dropped.
+    pub fn serve_imap(&self, listener: spectra_rt::tcp::TcpListener) -> spectra_rt::JoinHandle<()> {
+        spectra_rt::spawn(imap::serve(self.clone(), listener))
+    }
+
+    pub fn serve_smtp(&self, listener: spectra_rt::tcp::TcpListener) -> spectra_rt::JoinHandle<()> {
+        spectra_rt::spawn(smtp::serve(self.clone(), listener))
+    }
+}
+
+/// A listener on a free port of 127.0.0.1.
+pub async fn listen() -> (spectra_rt::tcp::TcpListener, u16) {
+    let l = spectra_rt::tcp::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let port = l.local_addr().expect("addr").port();
+    (l, port)
+}
