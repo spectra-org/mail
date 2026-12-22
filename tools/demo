@@ -61,6 +61,10 @@ port() { sed -E "s/.*$1=([0-9]+).*/\1/" <<<"$2"; }
 printf work-pass >"$dir/work.pw"
 printf bridge-pass >"$dir/bridge.pw"
 cat >"$dir/mail.toml" <<TOML
+# Autodetect stays on this computer (a made-up address must not reach Thunderbird's ISPDB).
+[discover]
+ispdb = false
+
 [proton]
 imap_port = $(port imap "$p")
 smtp_port = $(port smtp "$p")
