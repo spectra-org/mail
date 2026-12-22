@@ -13,6 +13,7 @@ mod moves;
 mod notify;
 mod outbox;
 pub mod prefs;
+mod recipients;
 mod signin;
 mod state;
 mod steps;
@@ -32,6 +33,7 @@ use spectra_secret::SecretStore;
 
 use crate::adapters::sqlite::SqliteStore;
 use crate::content::adapt::Theme;
+use crate::ports::directory::Directory;
 use crate::ports::discover::Lookup;
 use crate::ports::notify::{Action, Notifier};
 pub use accounts::Live;
@@ -47,6 +49,8 @@ pub struct Opts {
     pub config: Option<Config>,
     pub secrets: Arc<dyn SecretStore>,
     pub lookup: Arc<dyn Lookup>,
+    /// The address book (the Contacts app; tests: a fake).
+    pub directory: Arc<dyn Directory>,
     /// None: the desktop's notification server.
     pub notifier: Option<Arc<dyn Notifier>>,
     /// Opens the window (a notification's Open); None: `spectra-mail app open`.
@@ -67,6 +71,7 @@ impl Opts {
             config: None,
             secrets: Arc::new(spectra_secret::Keyring::session("Spectra Mail")),
             lookup: Arc::new(crate::adapters::discover::lookup::NetLookup),
+            directory: Arc::new(crate::adapters::contacts::ContactsSocket::session()),
             notifier: None,
             opener: None,
             hold: None,
@@ -92,6 +97,7 @@ pub struct Hub {
     pub prefs: Mutex<Prefs>,
     pub secrets: Arc<dyn SecretStore>,
     pub lookup: Arc<dyn Lookup>,
+    pub directory: Arc<dyn Directory>,
     pub notifier: Arc<dyn Notifier>,
     pub opener: Arc<dyn Fn() + Send + Sync>,
     pub hold: Duration,
@@ -169,6 +175,7 @@ pub async fn serve(o: Opts) -> anyhow::Result<()> {
         )),
         secrets: o.secrets,
         lookup: o.lookup,
+        directory: o.directory,
         notifier,
         opener: o
             .opener

@@ -8,16 +8,20 @@ import "../../blocks"
 import ".."
 
 // An address field with completion: the last address being typed is
-// looked up in mail seen (MailDrafts.contacts); Down/Up pick, Enter or
-// Tab or a click takes it. Addresses are separated by commas.
-//   text (alias); placeholder; icon; addresses (read, the list);
-//   edited() on every change
+// looked up in Contacts and in mail seen (MailDrafts.complete: groups
+// first); Down/Up pick, Enter or Tab or a click takes it. Addresses are
+// separated by commas. A group becomes a chip above the field (CG3,
+// GroupChip), to Bcc unless `[compose] group_bcc = false`.
+//   text (alias); placeholder; icon; field ("to", "cc", "bcc");
+//   addresses (read, the list); groups (the chips); edited() on every change
 Column {
     id: root
 
     property alias text: field.text
     property string placeholder: ""
     property string icon: "person"
+    property string field: "to"
+    property var groups: []
     property var found: []
     property int pick: 0
     readonly property var addresses: field.text.split(/[,;]/).map(s => s.trim()).filter(s => s !== "")
@@ -27,9 +31,44 @@ Column {
     }
     signal edited
 
+    function label(c: var): string {
+        if (c.kind === "group")
+            return c.name + " · " + c.with_email + " of " + c.members + " with email";
+        return c.name ? c.name + " <" + c.address + ">" : c.address;
+    }
+
+    // A group of Contacts by id, as it is now.
+    function addGroup(id: string): void {
+        MailDrafts.expand(id, e => {
+            if (!e || root.groups.some(g => g.id === e.group))
+                return;
+            root.groups = root.groups.concat([
+                {
+                    id: e.group,
+                    name: e.name,
+                    field: root.field,
+                    bcc: Mail.state?.compose?.group_bcc ?? true,
+                    members: e.addresses,
+                    dropped: [],
+                    skipped: e.skipped,
+                    open: false
+                }
+            ]);
+            root.edited();
+        });
+    }
+
     function take(i: int): void {
+        const c = found[i];
+        if (c.kind === "group") {
+            const keep = field.text.split(/[,;]/).map(s => s.trim()).filter(s => s !== "").slice(0, -1);
+            field.text = keep.length > 0 ? keep.join(", ") + ", " : "";
+            found = [];
+            addGroup(c.id);
+            return;
+        }
         const parts = field.text.split(/[,;]/).map(s => s.trim()).filter(s => s !== "");
-        parts[Math.max(0, parts.length - 1)] = found[i];
+        parts[Math.max(0, parts.length - 1)] = label(c);
         field.text = parts.join(", ") + ", ";
         found = [];
         field.input.cursorPosition = field.text.length;
@@ -50,10 +89,30 @@ Column {
                 root.found = [];
                 return;
             }
-            MailDrafts.contacts(t, list => {
-                root.found = list.filter(x => root.addresses.indexOf(x) < 0);
+            MailDrafts.complete(t, list => {
+                root.found = list.filter(x => x.kind === "group" ? !root.groups.some(g => g.id === x.id) : !root.addresses.some(a => a.indexOf(x.address) >= 0));
                 root.pick = 0;
             });
+        }
+    }
+
+    Repeater {
+        model: root.groups
+        GroupChip {
+            required property var modelData
+            required property int index
+            width: root.width
+            group: modelData
+            onEdited: g => {
+                const all = root.groups.slice();
+                all[index] = g;
+                root.groups = all;
+                root.edited();
+            }
+            onRemoved: {
+                root.groups = root.groups.filter((_, j) => j !== index);
+                root.edited();
+            }
         }
     }
 
@@ -101,19 +160,27 @@ Column {
             Repeater {
                 model: root.found
                 ListRow {
-                    required property string modelData
+                    required property var modelData
                     required property int index
                     width: list.width
                     height: Look.control.md
                     radius: Look.radiusSmall
                     selected: index === root.pick
                     onClicked: root.take(index)
-                    Label {
+                    Icon {
+                        id: kindIcon
                         x: Look.space.md
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 2 * Look.space.md
+                        name: modelData.kind === "group" ? "group" : modelData.kind === "contact" ? "person" : "mail"
+                        filled: modelData.kind === "group"
+                        color: modelData.kind === "group" ? Theme.tertiary : Theme.onSurfaceVariant
+                    }
+                    Label {
+                        x: kindIcon.x + kindIcon.width + Look.space.sm
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - x - Look.space.md
                         elide: Text.ElideRight
-                        text: modelData
+                        text: root.label(modelData)
                     }
                 }
             }

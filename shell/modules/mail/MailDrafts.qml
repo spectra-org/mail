@@ -56,11 +56,21 @@ Singleton {
     }
 
     // `done(["Name <addr>", …])`.
-    function contacts(prefix: string, done: var): void {
+    // Completion rows: { kind: group/contact/seen, id, name, address,
+    // members, with_email }.
+    function complete(query: string, done: var): void {
         MailLink.request({
-            type: "contacts",
-            prefix: prefix
-        }, m => done(m.contacts ?? []));
+            type: "complete",
+            query: query
+        }, m => done(m.items ?? []));
+    }
+
+    // A group of Contacts now: { group, name, addresses, skipped }, or null.
+    function expand(group: string, done: var): void {
+        MailLink.request({
+            type: "expand",
+            group: group
+        }, m => done(m.expanded ?? null));
     }
 
     // Continues a saved draft where it was written: a reply under its

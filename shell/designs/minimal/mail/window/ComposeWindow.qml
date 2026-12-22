@@ -39,6 +39,7 @@ AppWindow {
             to: to.addresses,
             cc: cc.addresses,
             bcc: bcc.addresses,
+            groups: to.groups.concat(cc.groups, bcc.groups),
             subject: subject.text,
             text: body.text,
             draft_id: draftId,
@@ -54,7 +55,7 @@ AppWindow {
 
     function saveNow(done: var): void {
         autosave.stop();
-        const empty = to.text.trim() === "" && subject.text.trim() === "" && body.text.trim() === "" && files.files.length === 0;
+        const empty = to.text.trim() === "" && to.groups.length === 0 && subject.text.trim() === "" && body.text.trim() === "" && files.files.length === 0;
         if (!identity || !dirty || empty) {
             done?.();
             return;
@@ -164,12 +165,17 @@ AppWindow {
                 spacing: Look.space.sm
                 AddressField {
                     id: to
+                    field: "to"
                     width: parent.width - (win.copies ? 0 : more.width + Look.space.sm)
                     icon: "person"
                     placeholder: "To"
                     text: (win.start.to ?? []).join(", ")
                     onEdited: win.touched()
-                    Component.onCompleted: forceActiveFocus()
+                    Component.onCompleted: {
+                        forceActiveFocus();
+                        if (win.start.group)
+                            addGroup(win.start.group);
+                    }
                 }
                 Button {
                     id: more
@@ -181,6 +187,7 @@ AppWindow {
             }
             AddressField {
                 id: cc
+                field: "cc"
                 visible: win.copies && !Mail.sharing
                 width: parent.width
                 icon: "group"
@@ -190,6 +197,7 @@ AppWindow {
             }
             AddressField {
                 id: bcc
+                field: "bcc"
                 visible: win.copies && !Mail.sharing
                 width: parent.width
                 icon: "visibility_off"

@@ -166,6 +166,22 @@ impl Default for Discover {
     }
 }
 
+/// `[compose]`: writing mail.
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, schemars::JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Compose {
+    /// A group of Contacts goes to Bcc wherever it is typed (its members
+    /// don't see each other); false: where it is typed. Each mail can
+    /// change it in the group's menu.
+    pub group_bcc: bool,
+}
+
+impl Default for Compose {
+    fn default() -> Self {
+        Self { group_bcc: true }
+    }
+}
+
 /// `[[views]]`: a smart view.
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Default, schemars::JsonSchema)]
 #[serde(default, deny_unknown_fields)]

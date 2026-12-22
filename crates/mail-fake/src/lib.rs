@@ -37,6 +37,9 @@ pub struct Fake {
     pub condstore: bool,
     /// Keep a copy of what SMTP sends in Sent (Bridge does).
     pub saves_sent: bool,
+    /// Live checks: what SMTP accepted is appended here (the envelope's
+    /// recipients, then the headers).
+    pub sent_log: Option<std::path::PathBuf>,
     /// Every IMAP command line seen (passwords blanked), for the tests.
     pub log: Arc<Mutex<Vec<String>>>,
     /// Woken on every change: IDLE sessions tell their client.
@@ -53,6 +56,7 @@ impl Fake {
             cert: (security != Security::Plain).then(|| Arc::new(tls::Cert::self_signed())),
             condstore: true,
             saves_sent: false,
+            sent_log: None,
             log: Arc::default(),
             changed: Arc::new(spectra_rt::sync::Notify::new()),
         }

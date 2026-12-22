@@ -14,7 +14,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "ComposeGroup"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -130,6 +130,11 @@ ShellRoot {
             });
             Mail.page = "accounts";
             return big;
+        // A group of Contacts in a new mail (CG3): one folded, one unfolded
+        // with a member left out and one without an address; completion open.
+        case "ComposeGroup":
+            shown = "group";
+            return Qt.size(640, 420);
         case "MailFrom":
             shown = "from";
             return Qt.size(560, 300);
@@ -210,6 +215,32 @@ ShellRoot {
                 active: root.shown === "view"
                 anchors.fill: parent
                 sourceComponent: MailView {}
+            }
+            Column {
+                visible: root.shown === "group"
+                x: 24
+                y: 24
+                width: parent.width - 48
+                spacing: Look.space.sm
+                AddressField {
+                    width: parent.width
+                    placeholder: "To"
+                    text: "Sam <sam@northwind.example>, "
+                    groups: Fake.groups
+                }
+                AddressField {
+                    id: typing
+                    width: parent.width
+                    icon: "group"
+                    placeholder: "Cc"
+                    text: "fam"
+                    // After the field's own lookup (it clears an unfocused one).
+                    Timer {
+                        running: root.shown === "group"
+                        interval: 400
+                        onTriggered: typing.found = Fake.completions
+                    }
+                }
             }
             FromPicker {
                 visible: root.shown === "from"

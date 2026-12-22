@@ -12,7 +12,9 @@ spectra-mail: many mail accounts at once (IMAP/SMTP, Proton through Bridge)
                               is:flagged has:attachment in: account: after: before:
   add <address> [name]        add an account (autodetect, then the password)
   remove <account>            remove an account the window added
-  compose                     the window with a new mail
+  compose [--to <address>]… [--group <id>]
+                              the window with a new mail (to them, or to a
+                              group of Contacts)
   app [open|toggle|close|quit]  the window
   quit                        stop the service";
 

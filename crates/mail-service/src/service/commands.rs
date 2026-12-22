@@ -106,8 +106,26 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             super::moves::move_to(hub, &super::moves::expand(hub, ids, whole), &to),
         ),
         ClientMsg::Undo { seq } => done(seq, super::moves::undo(hub)),
-        ClientMsg::Send { seq, draft } => done(seq, super::compose::send(hub, &draft)),
-        ClientMsg::SaveDraft { seq, draft } => match super::compose::save_draft(hub, &draft) {
+        ClientMsg::Send { seq, draft } => {
+            let d = super::recipients::resolve(hub, &draft).await;
+            let r = super::compose::send(hub, &d);
+            if r.is_ok() {
+                super::recipients::used(hub, &d);
+            }
+            done(seq, r)
+        }
+        ClientMsg::Complete { seq, query } => vec![ServerMsg::Completions {
+            seq,
+            items: super::recipients::complete(hub, &query).await,
+        }],
+        ClientMsg::Expand { seq, group } => match super::recipients::expand(hub, &group).await {
+            Ok(expanded) => vec![ServerMsg::Expanded { seq, expanded }],
+            Err(e) => done(seq, Err(e)),
+        },
+        ClientMsg::SaveDraft { seq, draft } => match super::compose::save_draft(
+            hub,
+            &crate::domain::draft::groups::resolve(&draft, &Default::default()),
+        ) {
             Ok((draft_id, id)) => vec![ServerMsg::DraftSaved { seq, draft_id, id }],
             Err(e) => done(seq, Err(e)),
         },
@@ -208,10 +226,18 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             hub.recount();
             done(seq, r)
         }
-        ClientMsg::Show { seq, view, compose } => {
+        ClientMsg::Show {
+            seq,
+            view,
+            compose,
+            to,
+            group,
+        } => {
             hub.show(ServerMsg::Show {
                 view,
                 compose,
+                to,
+                group,
                 open: None,
             });
             done(seq, Ok(()))

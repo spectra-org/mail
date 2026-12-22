@@ -1,3 +1,4 @@
+| M13 | [Contacts in compose: completion and groups from the Contacts app (CG3)](M13-contacts.md) | accepted |
 # Mail's decisions
 
 Decisions that concern Mail only, numbered M1, M2, …; the project's shared history and the template are in [the shell's `docs/decisions`](https://github.com/spectra-org/shell/tree/master/docs/decisions). Status and source words as there (`proposed`, `accepted`, `researching`, …; `you` = the owner's words, `inferred` = the agent's reading). Research behind them: `../research.md`. Mockups: `../designs/`.

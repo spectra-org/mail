@@ -351,7 +351,10 @@ Singleton {
                     root.refreshList();
                 }
                 if (msg.compose)
-                    root.compose(null);
+                    root.compose((msg.to ?? []).length > 0 || msg.group ? {
+                        to: msg.to ?? [],
+                        group: msg.group ?? ""
+                    } : null);
             }
         }
     }

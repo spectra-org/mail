@@ -76,6 +76,8 @@ pub async fn actions(hub: Arc<Hub>, mut rx: mpsc::UnboundedReceiver<Action>) {
                 hub.show(ServerMsg::Show {
                     view: "unified:inbox".into(),
                     compose: false,
+                    to: Vec::new(),
+                    group: String::new(),
                     open,
                 });
                 (hub.opener)();

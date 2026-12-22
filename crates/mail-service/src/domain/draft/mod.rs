@@ -2,6 +2,7 @@
 //! changes and sends wait in the outbox until the provider took them.
 
 mod build;
+pub mod groups;
 mod read;
 
 pub use build::{Extra, File, Original, Outgoing, build, split_addr};

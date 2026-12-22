@@ -148,6 +148,20 @@ pub enum ClientMsg {
         seq: u64,
         prefix: String,
     },
+    /// Completion for an address field: Contacts' groups and people (when
+    /// it answers), then addresses seen in mail: `completions`.
+    Complete {
+        #[serde(default)]
+        seq: u64,
+        query: String,
+    },
+    /// A group of Contacts, its members now: `expanded` (or `done` with
+    /// the error when Contacts does not answer).
+    Expand {
+        #[serde(default)]
+        seq: u64,
+        group: String,
+    },
     /// Fetches now (one account, or all).
     Sync {
         #[serde(default)]
@@ -259,6 +273,12 @@ pub enum ClientMsg {
         view: String,
         #[serde(default)]
         compose: bool,
+        /// The new mail's recipients (`compose --to`).
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        to: Vec<String>,
+        /// A group of Contacts to write to (`compose --group <id>`).
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        group: String,
     },
     Status {
         #[serde(default)]
@@ -337,6 +357,14 @@ pub enum ServerMsg {
         seq: u64,
         contacts: Vec<String>,
     },
+    Completions {
+        seq: u64,
+        items: Vec<crate::recipients::Completion>,
+    },
+    Expanded {
+        seq: u64,
+        expanded: crate::recipients::Expanded,
+    },
     /// Where an attachment is now (the cache, or where it was saved).
     File {
         seq: u64,
@@ -352,6 +380,10 @@ pub enum ServerMsg {
     Show {
         view: String,
         compose: bool,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        to: Vec<String>,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        group: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         open: Option<crate::model::Opened>,
     },
@@ -377,6 +409,7 @@ pub struct State {
     pub html: crate::config::Html,
     pub views: Vec<crate::config::View>,
     pub keys: std::collections::BTreeMap<String, String>,
+    pub compose: crate::config::Compose,
 }
 
 impl State {

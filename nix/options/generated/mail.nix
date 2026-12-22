@@ -12,6 +12,9 @@ let
 in
 {
   accounts = o.opt { type = (t.listOf (t.attrsOf t.anything)); description = "Accounts the config declares (optional, locked in the app): `name`, `kind` (`imap`, `proton`),\n`address`, `imap`/`smtp` (host, port, security), `username`, `password_file`, `password_command`,\n`tls_cert`, `colour`, `aliases`, `signature`, `spellcheck`, `notify`. Never a password."; rust = [ ]; };
+  compose = o.opt { type = t.submodule { options = {
+    group_bcc = o.opt { type = t.bool; description = "A group of Contacts goes to Bcc wherever it is typed (its members\ndon't see each other); false: where it is typed. Each mail can\nchange it in the group's menu."; rust = true; };
+  }; }; description = "`[compose]`: writing mail."; rust = { group_bcc = true; }; };
   discover = o.opt { type = t.submodule { options = {
     ispdb = o.opt { type = t.bool; description = "Ask Thunderbird's database (autoconfig.thunderbird.net) about the address's domain (only the domain is sent)."; rust = true; };
   }; }; description = "`[discover]`: how Add account finds a provider's settings."; rust = { ispdb = true; }; };

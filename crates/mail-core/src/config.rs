@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 pub use account::{AccountConfig, Security, Server};
 pub use file::{Source, load, source};
 pub use parts::{
-    Bridge, Discover, Html, HtmlLook, Notifications, Proton, Sidebar, Sync, View, Window,
+    Bridge, Compose, Discover, Html, HtmlLook, Notifications, Proton, Sidebar, Sync, View, Window,
 };
 
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Default, schemars::JsonSchema)]
@@ -35,6 +35,7 @@ pub struct Config {
     pub html: Html,
     pub proton: Proton,
     pub discover: Discover,
+    pub compose: Compose,
     /// Your own smart views under the unified ones, each a search query
     /// (`from:`, `to:`, `is:unread`, `is:flagged`, `has:attachment`,
     /// `in:`, `account:`, words).

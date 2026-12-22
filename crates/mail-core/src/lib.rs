@@ -7,5 +7,6 @@ pub mod launch;
 pub mod model;
 pub mod paths;
 pub mod protocol;
+pub mod recipients;
 
 pub use config::Config;

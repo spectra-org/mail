@@ -2,6 +2,7 @@
 //! live checks and the budget probe (on 127.0.0.1 only).
 //!   spectra-mail-fake [--imap PORT] [--smtp PORT] [--security plain|tls|starttls]
 //!     [--user U] [--password P] [--seed N] [--bridge] [--cert-out FILE]
+//!     [--sent-log FILE] (what SMTP accepted: recipients and headers)
 //!     [--trickle SECS] [--demo NAME]
 //!     [--bridge-control DIR [--proton-password P] [--tfa CODE] [--mailbox-password P]]
 //! --bridge plays Proton Mail Bridge: its folder tree, STARTTLS, no
@@ -21,6 +22,7 @@ use spectra_mail_fake::{Fake, Security, seed};
 fn main() -> anyhow::Result<()> {
     let mut a = std::env::args().skip(1);
     let (mut imap, mut smtp, mut sec) = (0u16, 0u16, Security::Tls);
+    let mut sent_log: Option<String> = None;
     let mut trickle = 0u64;
     let mut demo: Option<String> = None;
     let (mut control, mut proton_pw, mut tfa, mut mailbox) =
@@ -56,10 +58,12 @@ fn main() -> anyhow::Result<()> {
             "--proton-password" => proton_pw = v()?,
             "--tfa" => tfa = Some(v()?),
             "--mailbox-password" => mailbox = Some(v()?),
+            "--sent-log" => sent_log = Some(v()?),
             _ => anyhow::bail!("unknown {k}"),
         }
     }
     let mut fake = Fake::new(&user, &password, sec);
+    fake.sent_log = sent_log.map(Into::into);
     let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs() as i64;
     {
         let mut st = fake.store.lock().unwrap();

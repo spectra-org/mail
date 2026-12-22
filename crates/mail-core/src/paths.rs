@@ -14,6 +14,16 @@ pub const APP: App = App {
     unit: "spectra-mail.service",
 };
 
+/// The Contacts app (C1): Mail asks it for completion and groups over its
+/// socket, and starts it when it is installed and not running.
+pub const CONTACTS: App = App {
+    name: "contacts",
+    bin: "spectra-contacts",
+    bin_env: "SPECTRA_CONTACTS",
+    config_env: "SPECTRA_CONTACTS_CONFIG",
+    unit: "spectra-contacts.service",
+};
+
 /// The service's socket; `None` without `XDG_RUNTIME_DIR` (and no `SPECTRA_SOCKET`).
 pub fn socket(env: Env) -> Option<PathBuf> {
     APP.socket(env)

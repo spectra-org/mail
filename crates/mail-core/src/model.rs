@@ -259,6 +259,9 @@ pub struct Draft {
     /// Files to attach (paths the service reads).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub attachments: Vec<String>,
+    /// Groups of Contacts (CG3), sent as their members.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<crate::recipients::GroupRecipient>,
 }
 
 /// What Add account found for an address.

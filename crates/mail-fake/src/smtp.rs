@@ -163,6 +163,22 @@ async fn session<S: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
 fn deliver(fake: &Fake, from: &str, rcpt: &[String], data: &[u8]) {
     let mut st = fake.store.lock().unwrap();
     st.sent.push((from.into(), rcpt.to_vec(), data.to_vec()));
+    if let Some(p) = &fake.sent_log {
+        let head = data
+            .windows(4)
+            .position(|w| w == b"\r\n\r\n")
+            .map_or(data, |i| &data[..i]);
+        let line = format!(
+            "rcpt={}\n{}\n\n",
+            rcpt.join(","),
+            String::from_utf8_lossy(head)
+        );
+        let _ = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(p)
+            .and_then(|mut f| std::io::Write::write_all(&mut f, line.as_bytes()));
+    }
     let to_self = rcpt.iter().any(|r| r.eq_ignore_ascii_case(&fake.user));
     if fake.saves_sent && st.boxes.contains_key("Sent") {
         st.append("Sent", data, &["\\Seen"]);

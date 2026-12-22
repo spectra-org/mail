@@ -9,11 +9,13 @@ use std::time::Duration;
 use spectra_mail_core::Config;
 use spectra_mail_core::config::{AccountConfig, Security, Server};
 use spectra_mail_core::protocol::{ClientMsg, Role, ServerMsg, State, VERSION};
+use spectra_mail_core::recipients::{Completion, Expanded};
 use spectra_mail_fake::{Fake, Security as FS, listen, seed};
 use spectra_rt::BoxFuture;
 use spectra_secret::FakeStore;
 use spectra_servicekit::link::Link;
 
+use crate::ports::directory::Directory;
 use crate::ports::discover::Lookup;
 use crate::ports::notify::{Action, NewMail, Notifier};
 use crate::service::{Opts, serve};
@@ -45,6 +47,53 @@ impl Notifier for Recorded {
         })
     }
 }
+
+/// The Contacts app with one group: Family, Ana and Maya with an
+/// address, Oma without.
+pub struct FakeContacts;
+
+impl Directory for FakeContacts {
+    fn complete<'a>(&'a self, q: &'a str, _: u32) -> BoxFuture<'a, Option<Vec<Completion>>> {
+        let fam = "family".starts_with(&q.to_lowercase());
+        Box::pin(async move {
+            Some(if fam {
+                vec![Completion {
+                    kind: "group".into(),
+                    id: "cat:me/contacts:Family".into(),
+                    name: "Family".into(),
+                    members: 3,
+                    with_email: 2,
+                    ..Default::default()
+                }]
+            } else {
+                Vec::new()
+            })
+        })
+    }
+    fn expand<'a>(&'a self, g: &'a str) -> BoxFuture<'a, Result<Expanded, String>> {
+        Box::pin(async move {
+            if g != "cat:me/contacts:Family" {
+                return Err("no such group".into());
+            }
+            Ok(Expanded {
+                group: g.into(),
+                name: "Family".into(),
+                addresses: vec![
+                    "Ana <ana@family.example>".into(),
+                    "Maya <maya@family.example>".into(),
+                ],
+                skipped: vec!["Oma".into()],
+            })
+        })
+    }
+    fn used(&self, a: Vec<String>) -> BoxFuture<'_, ()> {
+        USED.lock().unwrap().extend(a);
+        Box::pin(async {})
+    }
+}
+
+/// What `used` was told (all tests of this binary).
+pub static USED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 pub struct NoNet;
 
@@ -159,6 +208,7 @@ pub async fn start(dir: &Path, config: Config, secrets: Arc<FakeStore>) -> Runni
         config: Some(config),
         secrets: secrets.clone(),
         lookup: Arc::new(NoNet),
+        directory: Arc::new(FakeContacts),
         notifier: Some(notes.clone()),
         hold: Some(HOLD),
         opener: Some(Arc::new(move || {

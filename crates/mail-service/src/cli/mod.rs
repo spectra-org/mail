@@ -136,12 +136,15 @@ pub async fn run(cmd: &str, args: &[String]) -> anyhow::Result<()> {
             .await
         }
         "compose" => {
+            let (to, group) = compose_args(args)?;
             command(
                 &mut link,
                 ClientMsg::Show {
                     seq: 1,
                     view: String::new(),
                     compose: true,
+                    to,
+                    group,
                 },
             )
             .await?;
@@ -291,4 +294,40 @@ async fn sign_in(link: &mut Link, account: AccountConfig, password: String) -> a
     }
     println!("added");
     Ok(())
+}
+
+/// `compose [--to <address>]… [--group <id>]` (Contacts' Write).
+fn compose_args(args: &[String]) -> anyhow::Result<(Vec<String>, String)> {
+    let (mut to, mut group) = (Vec::new(), String::new());
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match (a.as_str(), it.next()) {
+            ("--to", Some(v)) => to.push(v.clone()),
+            ("--group", Some(v)) => group = v.clone(),
+            _ => bail!("compose [--to <address>]… [--group <id>]"),
+        }
+    }
+    Ok((to, group))
+}
+
+#[cfg(test)]
+mod compose_tests {
+    use super::compose_args;
+
+    #[test]
+    fn compose_takes_addresses_and_a_group() {
+        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let (to, g) = compose_args(&a(&[
+            "--to",
+            "Ana <a@x.example>",
+            "--to",
+            "b@x.example",
+            "--group",
+            "cat:me/c:Family",
+        ]))
+        .unwrap();
+        assert_eq!(to, vec!["Ana <a@x.example>", "b@x.example"]);
+        assert_eq!(g, "cat:me/c:Family");
+        assert!(compose_args(&a(&["--to"])).is_err());
+    }
 }

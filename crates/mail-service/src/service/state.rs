@@ -73,6 +73,7 @@ impl Hub {
             html: cfg.html.clone(),
             views: cfg.views.clone(),
             keys: cfg.keys.clone(),
+            compose: cfg.compose.clone(),
         };
         self.state.send_if_modified(|old| {
             let changed = *old != s;

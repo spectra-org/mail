@@ -234,3 +234,48 @@ const foundImap = {
     needs: ["password"],
     note: ""
 };
+
+// Groups of Contacts in a new mail (CG3): Family unfolded, Maya left out,
+// Oma without an address; Board games folded, to Bcc.
+var groups = [
+    {
+        id: "cat:me/contacts:Family",
+        name: "Family",
+        field: "to",
+        bcc: true,
+        members: ["Ana Weiss <ana.weiss@example.org>", "Clara Ortiz <clara.ortiz@example.net>", "Maya Lindqvist <maya.lindqvist@example.net>", "Tomás Rivera <tomas.rivera@example.com>"],
+        dropped: ["maya.lindqvist@example.net"],
+        skipped: ["Oma Lindqvist"],
+        open: true
+    },
+    {
+        id: "cat:me/contacts:Board games",
+        name: "Board games",
+        field: "to",
+        bcc: false,
+        members: ["Ben Okafor <ben@okafor.example>", "Maya Lindqvist <maya.lindqvist@example.net>"],
+        dropped: [],
+        skipped: [],
+        open: false
+    }
+];
+
+var completions = [
+    {
+        kind: "group",
+        id: "cat:me/contacts:Family",
+        name: "Family",
+        members: 5,
+        with_email: 4
+    },
+    {
+        kind: "contact",
+        name: "Farah Haddad",
+        address: "farah@haddad.example"
+    },
+    {
+        kind: "seen",
+        name: "",
+        address: "fanmail@radio.example"
+    }
+];

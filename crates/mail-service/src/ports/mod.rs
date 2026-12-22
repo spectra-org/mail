@@ -2,6 +2,7 @@
 //! `send` (registered in `adapters/mod.rs`); the store and its index,
 //! autodetect's lookups and notifications are adapters too.
 
+pub mod directory;
 pub mod discover;
 pub mod index;
 pub mod notify;

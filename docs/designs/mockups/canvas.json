@@ -121,6 +121,14 @@
             "h": 7300,
             "page": "mail",
             "title": "One account and the rail: SB1a plain list, SB1b account switcher, SB1c folded sections; RL1a icon rail with badges, RL1b labelled rail, RL1c edge bar"
+        },
+        "ContactsCompose.dc.html": {
+            "x": 12160,
+            "y": 7600,
+            "w": 1440,
+            "h": 3900,
+            "page": "mail",
+            "title": "A group of Contacts in compose (Contacts C1, mirrored): CG1 chips at once, CG2 one chip, CG3 a chip that unfolds (picked); Send as Bcc"
         }
     },
     "order": [
@@ -138,7 +146,8 @@
         "MailCards.dc.html",
         "MailBars.dc.html",
         "MailIcon.dc.html",
-        "MailOneAccount.dc.html"
+        "MailOneAccount.dc.html",
+        "ContactsCompose.dc.html"
     ],
     "pages": [
         {
