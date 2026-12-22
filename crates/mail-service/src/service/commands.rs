@@ -158,6 +158,22 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             password,
         } => done(seq, accounts::add(hub, account, password).await),
         ClientMsg::RemoveAccount { seq, name } => done(seq, accounts::remove(hub, &name).await),
+        ClientMsg::SignIn {
+            seq,
+            account,
+            name,
+            password,
+        } => super::steps::start(hub, seq, account, &name, password).await,
+        ClientMsg::SignInAnswer {
+            seq,
+            name,
+            code,
+            second_password,
+        } => super::steps::answer(hub, seq, &name, code, second_password).await,
+        ClientMsg::SignInAbort { seq, name } => {
+            super::steps::abort(hub, &name).await;
+            done(seq, Ok(()))
+        }
         ClientMsg::TestAccount {
             seq,
             account,

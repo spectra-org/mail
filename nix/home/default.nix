@@ -51,12 +51,13 @@ in {
                 PartOf = ["graphical-session.target"];
             };
             Service = {
-                ExecStart = "${cfg.proton.bridgePackage}/bin/protonmail-bridge --noninteractive";
+                # --grpc: Mail signs in through it (M12); no window.
+                ExecStart = "${cfg.proton.bridgePackage}/bin/protonmail-bridge --grpc --no-window";
                 Restart = "on-failure";
             };
             Install.WantedBy = ["graphical-session.target"];
         };
-        # The service finds the unit's Bridge (bridge = "find").
+        # The service starts and signs in through the unit's Bridge (M12).
         systemd.user.services.spectra-mail.Unit.After = lib.mkIf config.programs.spectra.advanced.services.manage ["spectra-mail-bridge.service"];
     };
 }

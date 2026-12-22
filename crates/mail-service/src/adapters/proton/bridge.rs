@@ -64,7 +64,7 @@ impl Runner {
                     .status();
             } else {
                 let child = Command::new(command)
-                    .arg("--noninteractive")
+                    .args(["--grpc", "--no-window"])
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())
                     .stderr(Stdio::null())
@@ -83,7 +83,7 @@ impl Runner {
                 return Ok(());
             }
         }
-        Err("Proton Mail Bridge didn't start (is it signed in? `protonmail-bridge --cli`, then `login`)".into())
+        Err("Proton Mail Bridge didn't start".into())
     }
 
     /// Stops the Bridge we started (not one we found, not the unit).

@@ -21,6 +21,14 @@ futures-rustls = { version = "0.26.0", default-features = false, features = [
   "tls12",
 ] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
+# Bridge's gRPC (M12): HTTP/2 and protobuf by hand, no tonic (smol, not tokio).
+bytes = "1"
+h2 = "0.4"
+http = "1"
+prost = "0.14"
+tokio-util = { version = "0.7", default-features = false, features = [
+  "compat",
+] }
 mail-builder = "0.4"
 mail-parser = "0.11"
 rusqlite = { version = "0.43.0", features = ["bundled"] }

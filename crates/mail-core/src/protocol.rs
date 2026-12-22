@@ -175,6 +175,36 @@ pub enum ClientMsg {
         seq: u64,
         name: String,
     },
+    /// A sign-in in steps (M12, a provider that offers one: Proton through
+    /// Bridge): `account` a new account's form, or `name` an account to sign
+    /// in again; `password` the account's own (passed on, never kept).
+    /// Answered `sign_in_step` (`code`, `second_password`, `captcha` with
+    /// `url`) or `done` (signed in and kept, or an error kind).
+    SignIn {
+        #[serde(default)]
+        seq: u64,
+        #[serde(default)]
+        account: Option<crate::config::AccountConfig>,
+        #[serde(default)]
+        name: String,
+        #[serde(default)]
+        password: String,
+    },
+    /// The answer to a `sign_in_step`: `code` or `second_password`.
+    SignInAnswer {
+        #[serde(default)]
+        seq: u64,
+        name: String,
+        #[serde(default)]
+        code: String,
+        #[serde(default)]
+        second_password: String,
+    },
+    SignInAbort {
+        #[serde(default)]
+        seq: u64,
+        name: String,
+    },
     /// Test connection: signs in once and out, keeps nothing. `account`: a
     /// form (with `password`), else the kept account `name`. Answers `checked`.
     TestAccount {
@@ -283,6 +313,15 @@ pub enum ServerMsg {
     Found {
         seq: u64,
         found: Found,
+    },
+    /// A sign-in in steps needs this next: `code`, `second_password`,
+    /// `captcha` (`url`: the page to solve it on).
+    SignInStep {
+        seq: u64,
+        name: String,
+        step: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        url: String,
     },
     DraftSaved {
         seq: u64,

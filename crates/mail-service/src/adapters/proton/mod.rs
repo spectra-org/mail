@@ -4,7 +4,10 @@
 //! domain's labels. Bridge is found, or run when `[proton] bridge = "run"`.
 
 pub mod bridge;
+mod control;
 pub mod labels;
+
+pub use control::CONFIG_FILE;
 
 use spectra_mail_core::Config;
 use spectra_mail_core::config::{AccountConfig, Bridge, Security, Server};
@@ -16,6 +19,11 @@ use crate::ports::provider::Provider;
 use crate::ports::push::Push;
 use crate::ports::remote::RemoteMail;
 use crate::ports::send::Sender;
+use crate::ports::signin::SignIn;
+
+/// Bridge's control, shared by every Proton account (one Bridge).
+static CONTROL: std::sync::LazyLock<control::BridgeControl> =
+    std::sync::LazyLock::new(control::BridgeControl::default);
 use crate::ports::{RemoteError, Result};
 
 /// Where Bridge (v3) keeps its certificate, under its config dir.
@@ -68,7 +76,7 @@ impl Provider for ProtonProvider {
             if cfg.proton.bridge == Bridge::Run {
                 bridge::RUNNER.ensure(&cfg.proton.command, port).await?;
             } else if !bridge::answers(port).await {
-                return Err("Proton Mail Bridge isn't running".into());
+                return Err("Proton Mail Bridge isn't running: let Mail start it ([proton] bridge = \"run\", the default; Nix: programs.spectra.mail.proton.runBridge = true)".into());
             }
             if a.tls_cert.is_none() {
                 return Err(
@@ -99,6 +107,10 @@ impl Provider for ProtonProvider {
         Box::pin(async move { Idle::open(a, secret).await })
     }
 
+    fn sign_in(&self) -> Option<&dyn SignIn> {
+        Some(&*CONTROL)
+    }
+
     fn sender(&self, a: &AccountConfig, secret: &str) -> Box<dyn Sender> {
         Box::new(crate::adapters::smtp::Smtp::new(a, secret))
     }
@@ -108,8 +120,7 @@ impl Provider for ProtonProvider {
 pub fn explain(e: &RemoteError) -> String {
     match e {
         RemoteError::Auth => {
-            "Bridge refused the password: use the Bridge password Bridge shows for this account"
-                .into()
+            "Bridge refused the password: sign in to Proton again (Accounts)".into()
         }
         e => e.to_string(),
     }

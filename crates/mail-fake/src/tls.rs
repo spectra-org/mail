@@ -22,7 +22,18 @@ impl Cert {
         }
     }
 
+    /// The same, offering HTTP/2 (ALPN h2), for the fake Bridge control.
+    pub fn acceptor_h2(&self) -> futures_rustls::TlsAcceptor {
+        let mut cfg = (*self.server_config()).clone();
+        cfg.alpn_protocols = vec![b"h2".to_vec()];
+        futures_rustls::TlsAcceptor::from(Arc::new(cfg))
+    }
+
     pub fn acceptor(&self) -> futures_rustls::TlsAcceptor {
+        futures_rustls::TlsAcceptor::from(self.server_config())
+    }
+
+    fn server_config(&self) -> Arc<ServerConfig> {
         // ring: no C toolchain beyond cc (aws-lc needs cmake); its post-quantum
         // gap does not matter for a fake on 127.0.0.1.
         #[allow(deprecated)]
@@ -36,6 +47,6 @@ impl Cert {
                 PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(self.key.clone())),
             )
             .expect("server config");
-        futures_rustls::TlsAcceptor::from(Arc::new(cfg))
+        Arc::new(cfg)
     }
 }

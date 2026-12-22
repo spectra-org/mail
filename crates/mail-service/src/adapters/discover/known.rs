@@ -67,7 +67,7 @@ pub fn find(domain: &str, address: &str) -> Option<Found> {
             provider: "Proton Mail".into(),
             username: address.into(),
             needs: vec!["bridge_password".into()],
-            note: "Through Proton Mail Bridge (a paid Proton plan): use the Bridge password Bridge shows for this address.".into(),
+            note: "Through Proton Mail Bridge on this computer (a paid Proton plan): sign in with your Proton address and password; Mail keeps only what Bridge gives it.".into(),
             ..Default::default()
         });
     }

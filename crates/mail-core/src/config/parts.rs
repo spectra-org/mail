@@ -113,8 +113,9 @@ impl Default for Html {
 pub enum Bridge {
     /// Use a Bridge that runs; never start one.
     Find,
-    /// Start `protonmail-bridge --noninteractive` when none runs, stop it on
-    /// quit (never a second one beside a running Bridge).
+    /// Start `protonmail-bridge --grpc --no-window` when none runs (Mail signs
+    /// in through it, M12), stop it on quit (never a second one beside a
+    /// running Bridge).
     Run,
 }
 
@@ -132,16 +133,20 @@ pub struct Proton {
     pub cert: String,
     /// The Bridge command for `bridge = "run"`.
     pub command: String,
+    /// Bridge's settings folder (its control file `grpcServerConfig.json`);
+    /// empty: `~/.config/protonmail/bridge-v3`.
+    pub settings: String,
 }
 
 impl Default for Proton {
     fn default() -> Self {
         Self {
-            bridge: Bridge::Find,
+            bridge: Bridge::Run,
             imap_port: 1143,
             smtp_port: 1025,
             cert: String::new(),
             command: "protonmail-bridge".into(),
+            settings: String::new(),
         }
     }
 }

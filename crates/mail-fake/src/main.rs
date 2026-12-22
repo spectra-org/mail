@@ -3,10 +3,16 @@
 //!   spectra-mail-fake [--imap PORT] [--smtp PORT] [--security plain|tls|starttls]
 //!     [--user U] [--password P] [--seed N] [--bridge] [--cert-out FILE]
 //!     [--trickle SECS] [--demo NAME]
+//!     [--bridge-control DIR [--proton-password P] [--tfa CODE] [--mailbox-password P]]
 //! --bridge plays Proton Mail Bridge: its folder tree, STARTTLS, no
 //! CONDSTORE, sent mail kept in Sent. --trickle delivers a new made-up mail
 //! every SECS seconds. --demo adds the demo's mail for NAME <user>:
-//! conversations over Inbox and Sent, drafts, HTML mail, files, folders. Prints `FAKE imap=<port> smtp=<port>`.
+//! conversations over Inbox and Sent, drafts, HTML mail, files, folders.
+//! --bridge-control serves a fake of Bridge's gRPC control in DIR (its
+//! `grpcServerConfig.json`, M12): USER signs in with the Proton password
+//! (default "proton-pass"), the code and mailbox password when given, and
+//! gets PASSWORD as the Bridge password.
+//! Prints `FAKE imap=<port> smtp=<port>`.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -17,6 +23,8 @@ fn main() -> anyhow::Result<()> {
     let (mut imap, mut smtp, mut sec) = (0u16, 0u16, Security::Tls);
     let mut trickle = 0u64;
     let mut demo: Option<String> = None;
+    let (mut control, mut proton_pw, mut tfa, mut mailbox) =
+        (None::<String>, "proton-pass".to_string(), None, None);
     let (mut user, mut password, mut n, mut bridge, mut cert_out) = (
         "me@fake.example".to_string(),
         "secret".to_string(),
@@ -44,6 +52,10 @@ fn main() -> anyhow::Result<()> {
             "--demo" => demo = Some(v()?),
             "--cert-out" => cert_out = Some(v()?),
             "--trickle" => trickle = v()?.parse()?,
+            "--bridge-control" => control = Some(v()?),
+            "--proton-password" => proton_pw = v()?,
+            "--tfa" => tfa = Some(v()?),
+            "--mailbox-password" => mailbox = Some(v()?),
             _ => anyhow::bail!("unknown {k}"),
         }
     }
@@ -86,6 +98,22 @@ fn main() -> anyhow::Result<()> {
             sl.local_addr()?.port()
         );
         let _i = fake.serve_imap(il);
+        let _c = match &control {
+            Some(d) => Some(
+                spectra_mail_fake::control::Control::new(vec![
+                    spectra_mail_fake::control::ProtonUser {
+                        address: user.clone(),
+                        password: proton_pw.clone(),
+                        code: tfa.clone(),
+                        mailbox_password: mailbox.clone(),
+                        bridge_password: password.clone(),
+                        addresses: vec![user.clone()],
+                    },
+                ])
+                .serve(std::path::Path::new(d))?,
+            ),
+            None => None,
+        };
         if trickle > 0 {
             let (f, to) = (fake.clone(), user.clone());
             drop(spectra_rt::spawn(async move {

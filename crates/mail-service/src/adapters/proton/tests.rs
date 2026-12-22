@@ -58,7 +58,7 @@ async fn a_fake_bridge_with_its_tree_and_its_certificate() {
             .err()
             .map(|e| explain(&e))
             .unwrap_or_default(),
-        "Bridge refused the password: use the Bridge password Bridge shows for this account"
+        "Bridge refused the password: sign in to Proton again (Accounts)"
     );
 }
 
@@ -67,6 +67,7 @@ async fn find_never_starts_bridge() {
     let (l, port) = listen().await;
     drop(l);
     let mut cfg = Config::default();
+    cfg.proton.bridge = spectra_mail_core::config::Bridge::Find;
     cfg.proton.imap_port = port;
     let a = ProtonProvider.settle(
         &AccountConfig {
@@ -77,6 +78,8 @@ async fn find_never_starts_bridge() {
     );
     assert_eq!(
         ProtonProvider.ready(&a, &cfg).await.err().as_deref(),
-        Some("Proton Mail Bridge isn't running")
+        Some(
+            "Proton Mail Bridge isn't running: let Mail start it ([proton] bridge = \"run\", the default; Nix: programs.spectra.mail.proton.runBridge = true)"
+        )
     );
 }

@@ -18,8 +18,8 @@ fn own_file_and_spectra_table() {
     assert_eq!(c.html.look, HtmlLook::Original);
     assert_eq!(
         c.proton.bridge,
-        Bridge::Find,
-        "Bridge is never run unless asked"
+        Bridge::Run,
+        "Mail starts Bridge for its Proton accounts unless told to find one (M12)"
     );
     assert_eq!(c.sync.bodies_days, 90);
     assert!(c.discover.ispdb);

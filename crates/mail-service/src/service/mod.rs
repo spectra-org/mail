@@ -15,6 +15,7 @@ mod outbox;
 pub mod prefs;
 mod signin;
 mod state;
+mod steps;
 mod worker;
 
 use std::path::PathBuf;
@@ -105,6 +106,8 @@ pub struct Hub {
     pub stop: spectra_rt::sync::Notify,
     /// What `show` asked last (the window reads it on `hello`).
     pub window: Mutex<Option<ServerMsg>>,
+    /// Sign-ins in steps waiting for an answer, by account name (M12).
+    pub signing: Mutex<std::collections::HashMap<String, steps::Pending>>,
     pub accounts_file: Option<PathBuf>,
     config: Option<Config>,
 }
@@ -183,6 +186,7 @@ pub async fn serve(o: Opts) -> anyhow::Result<()> {
             exe: me.exe,
         },
         stop: spectra_rt::sync::Notify::new(),
+        signing: Mutex::new(Default::default()),
         window: Mutex::new(None),
         accounts_file: o
             .state_dir

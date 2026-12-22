@@ -5,6 +5,7 @@
 //! or STARTTLS like Proton Mail Bridge, on a self-signed certificate.
 //! Made-up mail only (`seed`).
 
+pub mod control;
 pub mod demo;
 pub mod imap;
 pub mod seed;

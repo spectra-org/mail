@@ -9,6 +9,7 @@ use super::Result;
 use super::push::Push;
 use super::remote::RemoteMail;
 use super::send::Sender;
+use super::signin::SignIn;
 
 pub trait Provider: Send + Sync {
     fn kind(&self) -> &'static str;
@@ -41,4 +42,10 @@ pub trait Provider: Send + Sync {
     ) -> BoxFuture<'a, Result<Option<Box<dyn Push>>>>;
 
     fn sender(&self, account: &AccountConfig, secret: &str) -> Box<dyn Sender>;
+
+    /// An interactive sign-in (M12) that ends with the login the servers
+    /// take; None: the servers' own password is asked for.
+    fn sign_in(&self) -> Option<&dyn SignIn> {
+        None
+    }
 }

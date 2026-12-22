@@ -26,12 +26,13 @@ in
     mailboxes = o.opt { type = (t.listOf t.str); description = "Which mailboxes notify, by role (`inbox`) or name."; rust = [ "inbox" ]; };
   }; }; description = "`[notifications]`."; rust = { enable = true; mailboxes = [ "inbox" ]; }; };
   proton = o.opt { type = t.submodule { options = {
-    bridge = o.opt { type = t.enum [ "find" "run" ]; description = "`find`: use a Bridge that runs, never start one; `run`: start `protonmail-bridge --noninteractive` when none runs."; rust = "find"; };
+    bridge = o.opt { type = t.enum [ "find" "run" ]; description = "`find`: use a Bridge that runs, never start one; `run`: start `protonmail-bridge --grpc --no-window` when none runs (Mail signs in through it, M12)."; rust = "run"; };
     cert = o.opt { type = t.str; description = "Bridge's exported certificate (PEM), the only one trusted for it; empty: Bridge's own file."; rust = ""; };
     command = o.opt { type = t.str; description = "The Bridge command for `bridge = \"run\"`."; rust = "protonmail-bridge"; };
     imap_port = o.opt { type = t.port; description = "Bridge's IMAP port on 127.0.0.1."; rust = 1143; };
     smtp_port = o.opt { type = t.port; description = "Bridge's SMTP port on 127.0.0.1."; rust = 1025; };
-  }; }; description = "`[proton]`: Proton Mail through Proton Mail Bridge (M3)."; rust = { bridge = "find"; cert = ""; command = "protonmail-bridge"; imap_port = 1143; smtp_port = 1025; }; };
+    settings = o.opt { type = t.str; description = "Bridge's settings folder (its control file `grpcServerConfig.json`); empty: `~/.config/protonmail/bridge-v3`."; rust = ""; };
+  }; }; description = "`[proton]`: Proton Mail through Proton Mail Bridge (M3)."; rust = { bridge = "run"; cert = ""; command = "protonmail-bridge"; imap_port = 1143; settings = ""; smtp_port = 1025; }; };
   sync = o.opt { type = t.submodule { options = {
     bodies_days = o.opt { type = (t.ints.between 1 3650); description = "Bodies of mail from the last this many days are fetched and kept (search finds their text)."; rust = 90; };
     poll_minutes = o.opt { type = (t.ints.between 1 1440); description = "Mailboxes other than the inbox are looked at this often (minutes)."; rust = 5; };

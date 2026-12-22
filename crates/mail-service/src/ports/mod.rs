@@ -9,6 +9,7 @@ pub mod provider;
 pub mod push;
 pub mod remote;
 pub mod send;
+pub mod signin;
 pub mod store;
 
 use std::fmt;
