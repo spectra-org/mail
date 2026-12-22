@@ -4,6 +4,7 @@
 pub mod discover;
 pub mod imap;
 pub mod net;
+pub mod notify;
 pub mod proton;
 pub mod smtp;
 pub mod sqlite;

@@ -13,6 +13,7 @@ path = "src/main.rs"
 # Builds on spectra-mail-core and the kit only.
 [dependencies]
 anyhow = "1.0.104"
+ammonia = "4"
 async-imap = "0.12"
 base64 = "0.23.1"
 futures-rustls = { version = "0.26.0", default-features = false, features = [
@@ -31,6 +32,10 @@ ureq = { version = "3", default-features = false, features = [
   "rustls-webpki-roots",
 ] }
 webpki-roots = "1"
+zbus = { version = "6.1.0", default-features = false, features = [
+  "default-rt",
+  "proxy",
+] }
 spectra-accounts = { git = "https://github.com/spectra-org/kit", branch = "master" }
 spectra-mail-core = { path = "../mail-core" }
 spectra-qsapp = { git = "https://github.com/spectra-org/kit", branch = "master" }
