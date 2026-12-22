@@ -96,6 +96,31 @@ pub struct AccountInfo {
     pub spellcheck: String,
     #[serde(default)]
     pub signature: String,
+    /// How it signs in: `password` (the keyring) or `file` (a password file
+    /// or command, changed in the config).
+    #[serde(default)]
+    pub auth: String,
+    /// `needed`: no password, or the server refused it (sign in).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub login: String,
+    /// The IMAP server (the app only; empty for a host).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub host: String,
+}
+
+/// A connection test (the accounts kit's `check`): `problem` is a kit
+/// kind (`auth`, `tls`, `connection`, `timeout`, `server`, `no_bridge`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Check {
+    pub account: String,
+    pub ok: bool,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub problem: String,
+    /// What answered (`IMAP`, `Proton Mail Bridge`).
+    #[serde(default)]
+    pub server: String,
+    #[serde(default)]
+    pub latency_ms: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

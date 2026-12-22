@@ -11,8 +11,7 @@ use spectra_mail_core::config::AccountConfig;
 use spectra_mail_core::model::Status;
 use spectra_rt::sync::{Notify, mpsc, oneshot};
 
-use super::Hub;
-use crate::adapters;
+use super::{Hub, signin};
 use crate::domain::account::Account;
 use crate::ports::store::MailStore;
 
@@ -129,7 +128,8 @@ pub fn reload(hub: &Arc<Hub>) {
     hub.recount();
 }
 
-/// Add account's last step: signs in once to check, then keeps it.
+/// Add account's last step: signs in once to check, then keeps it. Errors
+/// are the kit's kinds (`bad_name`, `taken`, `auth` …; `signin::kind`).
 pub async fn add(hub: &Arc<Hub>, mut c: AccountConfig, password: String) -> Result<(), String> {
     c.name = c.name.trim().to_string();
     if c.name.is_empty() {
@@ -138,46 +138,21 @@ pub async fn add(hub: &Arc<Hub>, mut c: AccountConfig, password: String) -> Resu
     if c.kind.is_empty() {
         c.kind = "imap".into();
     }
+    if !store::valid_name(&c.name) {
+        return Err("bad_name".into());
+    }
     c.validate().map_err(|e| e.to_string())?;
     if merged(hub).iter().any(|(a, _)| a.name == c.name) {
-        return Err(format!("there is an account {:?} already", c.name));
+        return Err("taken".into());
     }
-    let Some(file) = hub.accounts_file.clone() else {
-        return Err("no state dir: accounts can't be kept".into());
-    };
-    let p = adapters::provider(&c.kind).ok_or_else(|| format!("no provider {:?}", c.kind))?;
-    let cfg = hub.config();
-    let settled = p.settle(&c, &cfg);
-    p.ready(&settled, &cfg).await?;
+    let file = hub.accounts_file.clone().ok_or("store")?;
     let external = c.password_file.is_some() || c.password_command.is_some();
     let secret = if external {
-        let kit = spectra_accounts::Account {
-            name: c.name.clone(),
-            kind: c.kind.clone(),
-            fields: fields(&c),
-            source: spectra_accounts::Source::App,
-            locked: Vec::new(),
-            adopted: false,
-            prefs: Default::default(),
-        };
-        SecretRef::of(APP, &kit, "password", None)
-            .resolve(&hub.secrets)
-            .await
-            .map_err(|e| e.to_string())?
+        signin::external(hub, &c).await
     } else {
         password
     };
-    if secret.is_empty() {
-        return Err("a password is needed".into());
-    }
-    let remote = p
-        .connect(&settled, &secret)
-        .await
-        .map_err(|e| match c.kind.as_str() {
-            "proton" => adapters::proton::explain(&e),
-            _ => e.to_string(),
-        })?;
-    remote.logout().await;
+    signin::try_sign_in(hub, &c, &secret).await?;
     if !external {
         spectra_secret::store_new(
             hub.secrets.as_ref(),
@@ -185,7 +160,7 @@ pub async fn add(hub: &Arc<Hub>, mut c: AccountConfig, password: String) -> Resu
             &secret,
         )
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|_| "keyring")?;
     }
     let stored = Stored {
         name: c.name.clone(),
@@ -193,13 +168,26 @@ pub async fn add(hub: &Arc<Hub>, mut c: AccountConfig, password: String) -> Resu
         adopted: false,
         fields: fields(&c),
     };
-    store::edit(&file, |s| s.add(stored)).map_err(|e| e.kind().to_string())??;
+    store::edit(&file, |s| s.add(stored)).map_err(|_| "store")??;
     eprintln!("mail: account added");
     reload(hub);
     Ok(())
 }
 
-fn fields(c: &AccountConfig) -> spectra_accounts::Fields {
+/// A fresh worker for `name` (a new password, or none).
+pub fn restart(hub: &Arc<Hub>, name: &str) {
+    let gone = {
+        let mut lives = hub.accounts.lock().unwrap();
+        let pos = lives.iter().position(|l| l.name == name);
+        pos.map(|p| lives.remove(p))
+    };
+    if let Some(l) = gone {
+        l.stop();
+    }
+    reload(hub);
+}
+
+pub fn fields(c: &AccountConfig) -> spectra_accounts::Fields {
     let mut v = match serde_json::to_value(c) {
         Ok(serde_json::Value::Object(m)) => m,
         _ => Default::default(),

@@ -10,6 +10,7 @@ mod mail;
 mod notify;
 mod outbox;
 pub mod prefs;
+mod signin;
 mod state;
 mod worker;
 

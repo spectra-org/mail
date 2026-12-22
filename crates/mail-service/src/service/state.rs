@@ -38,6 +38,29 @@ impl Hub {
                         .spellcheck(&a.name)
                         .unwrap_or_else(|| a.spellcheck.clone()),
                     signature: a.signature.clone(),
+                    auth: if l.secret.external() {
+                        "file"
+                    } else {
+                        "password"
+                    }
+                    .into(),
+                    login: if status == spectra_mail_core::model::Status::SignIn {
+                        "needed".into()
+                    } else {
+                        String::new()
+                    },
+                    host: a
+                        .config
+                        .imap
+                        .as_ref()
+                        .map(|s| s.host.clone())
+                        .unwrap_or_else(|| {
+                            if a.kind == "proton" {
+                                "127.0.0.1".into()
+                            } else {
+                                String::new()
+                            }
+                        }),
                 }
             })
             .collect();

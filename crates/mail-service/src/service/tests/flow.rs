@@ -248,7 +248,7 @@ async fn settings_outlive_a_restart_and_accounts_are_added() {
         password: "nope".into(),
     };
     let e = done(&mut app, wrong, 5).await;
-    assert!(e.contains("refused"), "{e}");
+    assert_eq!(e, "auth");
     let right = ClientMsg::AddAccount {
         seq: 6,
         account: add,

@@ -106,6 +106,23 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             password,
         } => done(seq, accounts::add(hub, account, password).await),
         ClientMsg::RemoveAccount { seq, name } => done(seq, accounts::remove(hub, &name).await),
+        ClientMsg::TestAccount {
+            seq,
+            account,
+            name,
+            password,
+        } => vec![ServerMsg::Checked {
+            seq,
+            check: super::signin::test(hub, account, &name, password).await,
+        }],
+        ClientMsg::LoginAccount {
+            seq,
+            name,
+            password,
+        } => done(seq, super::signin::login(hub, &name, password).await),
+        ClientMsg::LogoutAccount { seq, name } => {
+            done(seq, super::signin::logout(hub, &name).await)
+        }
         ClientMsg::AllowRemote { seq, sender, allow } => {
             let mut p = hub.prefs.lock().unwrap();
             Prefs::toggle(&mut p.remote, &sender, allow);

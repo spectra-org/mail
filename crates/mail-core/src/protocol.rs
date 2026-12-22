@@ -131,6 +131,31 @@ pub enum ClientMsg {
         seq: u64,
         name: String,
     },
+    /// Test connection: signs in once and out, keeps nothing. `account`: a
+    /// form (with `password`), else the kept account `name`. Answers `checked`.
+    TestAccount {
+        #[serde(default)]
+        seq: u64,
+        #[serde(default)]
+        account: Option<crate::config::AccountConfig>,
+        #[serde(default)]
+        name: String,
+        #[serde(default)]
+        password: String,
+    },
+    /// Sign in again: checks the password, then keeps it in the keyring.
+    LoginAccount {
+        #[serde(default)]
+        seq: u64,
+        name: String,
+        password: String,
+    },
+    /// Sign out: the keyring forgets its password (the account stays).
+    LogoutAccount {
+        #[serde(default)]
+        seq: u64,
+        name: String,
+    },
     /// Remote content for a sender: allowed always, or not.
     AllowRemote {
         #[serde(default)]
@@ -214,6 +239,11 @@ pub enum ServerMsg {
     Found {
         seq: u64,
         found: Found,
+    },
+    /// A test's result (`test_account`).
+    Checked {
+        seq: u64,
+        check: crate::model::Check,
     },
     /// The window is to show this.
     Show {
@@ -300,6 +330,7 @@ mod tests {
                 name: "work".into(),
                 address: "me@work.example".into(),
                 identities: vec!["me@work.example".into()],
+                host: "imap.work.example".into(),
                 unread: 3,
                 ..Default::default()
             }],
