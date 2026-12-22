@@ -15,6 +15,7 @@ The brief for this repo; the project-wide rules follow at the end. Tier: experim
 ## Gotchas
 - Proton Mail Bridge needs a paid Proton plan (Mail Plus or higher) and a keychain (secret-service or pass); it serves IMAP on 127.0.0.1:1143 and SMTP on 1025 with its own self-signed certificate and a Bridge password per account (not the Proton password). See `docs/research.md`.
 - `[mail.proton] bridge = "run"` (optional, off by default): Mail starts Bridge; never a second Bridge beside one that runs. Never start or sign in to the user's real Bridge from a check.
+- The editor's qmlls runs outside the dev shell and takes its import paths (Qt, Quickshell) from `.qmlls.ini` (git-ignored), which the dev shell writes on entry: enter it (or `direnv reload`) after a `flake.lock` change, then restart qmlls.
 
 ## Live test
 - `nix develop -c cargo test --workspace` (the adapters and the service against the in-process fake servers, FakeStore), `tools/gallery/render.sh` (LOOK at the PNGs, compare with the mockups), the budget probe (`docs/details.md`).

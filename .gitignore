@@ -16,3 +16,5 @@
 /shell/modules/windows
 /shell/designs/minimal/accounts
 /shell/modules/accounts
+# the editor's qmlls: written by the dev shell
+/.qmlls.ini
