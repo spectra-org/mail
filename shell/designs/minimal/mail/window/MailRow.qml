@@ -1,0 +1,130 @@
+import QtQuick
+import "../../../../core"
+import "../../../../modules/mail"
+import "../.."
+import "../../blocks"
+import ".."
+
+// A conversation in the list (MW1): the avatar, sender (bold while
+// unread, a dot), the count, the time; the subject with its marks and the
+// account chip; the snippet. While a screen is shared: no sender, subject
+// or snippet.
+//   row (a `list` row); selected; now; clicked()
+ListRow {
+    id: root
+
+    property var row: ({})
+    property var now: new Date()
+    readonly property bool hidden: Mail.sharing
+    readonly property string from: row.from_name || row.from_addr || ""
+
+    height: MailLook.row
+    radius: Look.radiusSmall
+    Accessible.name: hidden ? "A mail" : from + ", " + row.subject
+
+    Avatar {
+        id: av
+        x: Look.space.md
+        y: Look.space.md
+        name: root.hidden ? "?" : root.from
+    }
+    Column {
+        anchors.left: av.right
+        anchors.leftMargin: Look.space.md
+        anchors.right: parent.right
+        anchors.rightMargin: Look.space.md
+        y: Look.space.sm + 2
+        spacing: 2
+
+        Item {
+            width: parent.width
+            height: Look.type.body.size + Look.space.sm
+            Rectangle {
+                id: ud
+                visible: root.row.unread ?? false
+                anchors.verticalCenter: parent.verticalCenter
+                width: visible ? MailLook.dot : 0
+                height: MailLook.dot
+                radius: Look.radiusFull
+                color: Theme.primary
+            }
+            Label {
+                id: from
+                anchors.left: ud.right
+                anchors.leftMargin: ud.visible ? Look.space.sm : 0
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, parent.width - time.width - cnt.width - Look.space.xl)
+                role: root.row.unread ? "bodyStrong" : "body"
+                elide: Text.ElideRight
+                text: root.hidden ? "Hidden while sharing" : root.from
+            }
+            Label {
+                id: cnt
+                anchors.left: from.right
+                anchors.leftMargin: Look.space.sm
+                anchors.verticalCenter: parent.verticalCenter
+                role: "label"
+                color: Theme.outline
+                text: (root.row.count ?? 1) > 1 ? root.row.count : ""
+            }
+            Label {
+                id: time
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                role: "bodySmall"
+                tabular: true
+                color: root.row.unread ? Theme.primary : Theme.outline
+                text: MailLook.when(root.row.date ?? 0, root.now)
+            }
+        }
+        Item {
+            width: parent.width
+            height: MailLook.chip
+            Label {
+                anchors.left: parent.left
+                anchors.right: marks.left
+                anchors.rightMargin: Look.space.sm
+                anchors.verticalCenter: parent.verticalCenter
+                role: root.row.unread ? "bodyStrong" : "body"
+                color: root.row.unread ? Theme.onSurface : Theme.onSurfaceVariant
+                elide: Text.ElideRight
+                text: root.hidden ? "" : (root.row.subject || "(no subject)")
+            }
+            Row {
+                id: marks
+                anchors.right: chip.left
+                anchors.rightMargin: Look.space.sm
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Look.space.xs
+                Icon {
+                    visible: root.row.attachments ?? false
+                    name: "attach_file"
+                    size: Look.icon.sm
+                    color: Theme.outline
+                }
+                Icon {
+                    visible: root.row.flagged ?? false
+                    name: "star"
+                    filled: true
+                    size: Look.icon.sm
+                    color: Theme.yellow
+                }
+            }
+            AccountChip {
+                id: chip
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                visible: Mail.accounts.length > 1
+                account: Mail.account(root.row.account ?? "")
+            }
+        }
+        Label {
+            width: parent.width
+            role: "bodySmall"
+            color: Theme.outline
+            elide: Text.ElideRight
+            maximumLineCount: 1
+            text: root.hidden ? "" : (root.row.snippet ?? "")
+        }
+    }
+}

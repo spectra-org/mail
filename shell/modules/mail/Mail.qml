@@ -1,0 +1,274 @@
+pragma Singleton
+
+import Quickshell
+import QtQuick
+import "../../core"
+
+// What the Mail window shows and does, over MailLink: the sidebar's tree,
+// the list of a view (or a search), the open conversation, compose and
+// add account. Changes go to the service at once; it answers with
+// `changed`, which refreshes what is shown. Data only.
+Singleton {
+    id: root
+
+    readonly property var state: MailLink.state
+    readonly property var accounts: state.accounts ?? []
+    readonly property var prefs: state.prefs ?? ({})
+    // A screen is shared: senders and subjects are hidden.
+    readonly property bool sharing: state.sharing ?? false
+    property var views: []
+    property var mailboxes: []
+    property string view: "unified:inbox"
+    property string query: ""
+    property var rows: []
+    property int total: 0
+    property bool loading: false
+    // The open conversation: its row and messages.
+    property var current: null
+    property var messages: []
+    property string error: ""
+    // Accounts whose sidebar fold is closed.
+    property var folded: ({})
+    // The compose window (MC2): open, and what it starts with.
+    property bool composing: false
+    property var draft: null
+    // Add account / settings overlays.
+    property string page: ""
+    property bool fresh: false
+
+    function account(name: string): var {
+        return accounts.find(a => a.name === name) ?? null;
+    }
+
+    function identities(): var {
+        const out = [];
+        for (const a of accounts)
+            for (const i of a.identities ?? [])
+                out.push({
+                    account: a.name,
+                    address: i,
+                    colour: a.colour
+                });
+        return out;
+    }
+
+    function viewName(id: string): string {
+        const v = views.find(x => x.id === id);
+        if (v)
+            return v.name;
+        const m = mailboxes.find(x => x.id === id);
+        return m ? m.name : id;
+    }
+
+    function refreshTree(): void {
+        MailLink.request({
+            type: "tree"
+        }, m => {
+            if (m.type !== "tree")
+                return;
+            root.views = m.views;
+            root.mailboxes = m.mailboxes;
+        });
+    }
+
+    function refreshList(): void {
+        loading = true;
+        const asked = view + "\n" + query;
+        MailLink.request({
+            type: "list",
+            view: view,
+            query: query,
+            limit: 200
+        }, m => {
+            if (asked !== root.view + "\n" + root.query)
+                return;
+            root.loading = false;
+            if (m.type === "list") {
+                root.rows = m.rows;
+                root.total = m.total;
+                root.error = "";
+            } else {
+                root.error = m.error ?? "";
+            }
+        });
+    }
+
+    function show(id: string): void {
+        view = id;
+        query = "";
+        current = null;
+        messages = [];
+        refreshList();
+        setPref("view", id);
+    }
+
+    function search(q: string): void {
+        query = q;
+        refreshList();
+    }
+
+    function open(row: var): void {
+        current = row;
+        messages = [];
+        if (!row)
+            return;
+        reloadThread();
+        if (row.unread)
+            mark([row.id], true, undefined);
+    }
+
+    function reloadThread(): void {
+        const row = current;
+        if (!row)
+            return;
+        MailLink.request({
+            type: "thread",
+            account: row.account,
+            thread: row.thread
+        }, m => {
+            if (m.type === "thread" && root.current && root.current.thread === m.thread)
+                root.messages = m.messages;
+        });
+    }
+
+    function body(id: string, original: bool, done: var): void {
+        MailLink.request({
+            type: "body",
+            id: id,
+            original: original
+        }, m => {
+            if (m.type === "body") {
+                root.messages = root.messages.map(x => x.id === id ? Object.assign({}, x, {
+                        body: m.body
+                    }) : x);
+            }
+            done?.(m);
+        });
+    }
+
+    function threadIds(): var {
+        return messages.length > 0 ? messages.map(m => m.id) : current ? [current.id] : [];
+    }
+
+    function mark(ids: var, read: var, flagged: var): void {
+        const o = {
+            type: "mark",
+            ids: ids
+        };
+        if (read !== undefined)
+            o.read = read;
+        if (flagged !== undefined)
+            o.flagged = flagged;
+        MailLink.request(o, null);
+        rows = rows.map(r => ids.indexOf(r.id) < 0 ? r : Object.assign({}, r, read !== undefined ? {
+                unread: !read
+            } : {}, flagged !== undefined ? {
+                flagged: flagged
+            } : {}));
+    }
+
+    // Archive, trash, spam: the conversation leaves the list at once.
+    function moveTo(ids: var, to: string): void {
+        MailLink.request({
+            type: "move",
+            ids: ids,
+            to: to
+        }, m => {
+            if (m.error)
+                root.error = m.error;
+        });
+        const i = rows.findIndex(r => current && r.id === current.id);
+        rows = rows.filter(r => ids.indexOf(r.id) < 0 && !(current && r.thread === current.thread && r.account === current.account));
+        open(rows.length > 0 ? rows[Math.min(Math.max(i, 0), rows.length - 1)] : null);
+    }
+
+    function send(draft: var, done: var): void {
+        MailLink.request({
+            type: "send",
+            draft: draft
+        }, m => done?.(m.error ?? ""));
+    }
+
+    function compose(d: var): void {
+        draft = d ?? null;
+        composing = true;
+    }
+
+    function setPref(key: string, value: var): void {
+        MailLink.request({
+            type: "set_pref",
+            key: key,
+            value: value
+        }, null);
+    }
+
+    function allowRemote(sender: string, allow: bool): void {
+        MailLink.request({
+            type: "allow_remote",
+            sender: sender,
+            allow: allow
+        }, () => root.reloadThread());
+    }
+
+    function original(sender: string, on: bool): void {
+        MailLink.request({
+            type: "original",
+            sender: sender,
+            on: on
+        }, () => root.reloadThread());
+    }
+
+    function sync(): void {
+        MailLink.request({
+            type: "sync"
+        }, null);
+    }
+
+    function sendTheme(): void {
+        MailLink.send({
+            type: "theme",
+            surface: "" + Theme.surface,
+            text: "" + Theme.onSurface
+        });
+    }
+
+    Connections {
+        target: MailLink
+        function onReady() {
+            root.sendTheme();
+            root.fresh = true;
+        }
+        // The first state after hello: the view the window was left on.
+        function onStateChanged() {
+            if (!root.fresh)
+                return;
+            root.fresh = false;
+            const v = root.prefs.view;
+            if (v)
+                root.view = v;
+            root.refreshTree();
+            root.refreshList();
+        }
+        function onMessage(msg) {
+            if (msg.type === "changed") {
+                root.refreshTree();
+                root.refreshList();
+                if (root.current && msg.accounts.indexOf(root.current.account) >= 0)
+                    root.reloadThread();
+            } else if (msg.type === "show") {
+                if (msg.view)
+                    root.show(msg.view);
+                if (msg.compose)
+                    root.compose(null);
+            }
+        }
+    }
+
+    Connections {
+        target: Theme
+        function onSurfaceChanged() {
+            root.sendTheme();
+            root.reloadThread();
+        }
+    }
+}

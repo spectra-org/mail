@@ -22,7 +22,7 @@ pub enum View {
 pub const UNIFIED: [(&str, &str, &str); 5] = [
     ("unified:inbox", "Inbox", "inbox"),
     ("unread", "Unread", "mark_email_unread"),
-    ("flagged", "Flagged", "flag"),
+    ("flagged", "Starred", "star"),
     ("unified:drafts", "Drafts", "draft"),
     ("unified:sent", "Sent", "send"),
 ];

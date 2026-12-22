@@ -1,0 +1,149 @@
+import QtQuick
+import "../../../../core"
+import "../../../../modules/mail"
+import "../.."
+import "../../blocks"
+import ".."
+
+// One mail of a conversation (MR1): folded to a line (avatar, sender,
+// snippet, time) when read and not the newest; open: the header, the
+// attachments and the body. A click folds or opens it (and fetches its
+// body).
+//   message; expanded (the reader keeps it); toggled(); reply(all)
+Rectangle {
+    id: root
+
+    property var message: ({})
+    property bool expanded: false
+    readonly property bool hidden: Mail.sharing
+    readonly property string from: message.from_name || message.from_addr || ""
+    signal reply(bool all)
+    signal toggled
+
+    height: expanded ? full.height + 2 * Look.space.md : Look.control.lg
+    radius: Look.radiusNormal
+    color: Theme.surfaceContainer
+
+    MouseArea {
+        anchors.fill: parent
+        enabled: !root.expanded
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.toggled()
+    }
+
+    Row {
+        visible: !root.expanded
+        x: Look.space.md
+        anchors.verticalCenter: parent.verticalCenter
+        width: root.width - 2 * Look.space.md
+        spacing: Look.space.md
+        Avatar {
+            anchors.verticalCenter: parent.verticalCenter
+            size: MailLook.avatarSmall
+            name: root.hidden ? "?" : root.from
+        }
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 140
+            role: "bodyStrong"
+            elide: Text.ElideRight
+            text: root.hidden ? "Hidden" : root.from
+        }
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - 140 - MailLook.avatarSmall - t.width - 3 * Look.space.md
+            color: Theme.outline
+            elide: Text.ElideRight
+            text: root.hidden ? "" : root.message.snippet ?? ""
+        }
+        Label {
+            id: t
+            anchors.verticalCenter: parent.verticalCenter
+            role: "bodySmall"
+            color: Theme.outline
+            text: MailLook.when(root.message.date ?? 0)
+        }
+    }
+
+    Column {
+        id: full
+        visible: root.expanded
+        x: Look.space.lg
+        y: Look.space.md
+        width: root.width - 2 * Look.space.lg
+        spacing: Look.space.md
+
+        Item {
+            width: parent.width
+            height: Look.control.md
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.toggled()
+            }
+            Avatar {
+                id: av
+                anchors.verticalCenter: parent.verticalCenter
+                name: root.hidden ? "?" : root.from
+            }
+            Column {
+                anchors.left: av.right
+                anchors.leftMargin: Look.space.md
+                anchors.right: when.left
+                anchors.rightMargin: Look.space.md
+                anchors.verticalCenter: parent.verticalCenter
+                Label {
+                    width: parent.width
+                    role: "bodyStrong"
+                    elide: Text.ElideRight
+                    text: root.hidden ? "Hidden while sharing" : root.from + (root.message.from_name ? "  <" + root.message.from_addr + ">" : "")
+                }
+                Label {
+                    width: parent.width
+                    role: "bodySmall"
+                    color: Theme.outline
+                    elide: Text.ElideRight
+                    text: root.hidden ? "" : "to " + (root.message.to ?? []).concat(root.message.cc ?? []).join(", ")
+                }
+            }
+            Label {
+                id: when
+                anchors.right: rep.left
+                anchors.rightMargin: Look.space.sm
+                anchors.verticalCenter: parent.verticalCenter
+                role: "bodySmall"
+                color: Theme.outline
+                text: Qt.formatDateTime(new Date((root.message.date ?? 0) * 1000), "ddd d MMM, hh:mm")
+            }
+            IconButton {
+                id: rep
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                size: "sm"
+                kind: "plain"
+                icon: "reply"
+                accessibleName: "Reply"
+                onClicked: root.reply(false)
+            }
+        }
+        Flow {
+            visible: (root.message.attachments ?? []).length > 0
+            width: parent.width
+            spacing: Look.space.sm
+            Repeater {
+                model: root.message.attachments ?? []
+                Chip {
+                    required property var modelData
+                    kind: "surface"
+                    icon: "attach_file"
+                    text: modelData.name + " · " + Math.max(1, Math.round(modelData.size / 1024)) + " KB"
+                }
+            }
+        }
+        MessageBody {
+            visible: !root.hidden
+            width: parent.width
+            message: root.message
+        }
+    }
+}

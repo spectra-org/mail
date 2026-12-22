@@ -25,6 +25,7 @@ pub fn message(s: &Stored, parsed: Option<&Parsed>) -> Message {
         account: e.account.clone(),
         from_name: e.from.name.clone(),
         from_addr: e.from.addr.clone(),
+        snippet: e.snippet.clone(),
         to: addrs(&e.to),
         cc: addrs(&e.cc),
         subject: e.subject.clone(),

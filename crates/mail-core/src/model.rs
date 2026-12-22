@@ -184,6 +184,9 @@ pub struct Message {
     pub account: String,
     pub from_name: String,
     pub from_addr: String,
+    /// The start of its text (when the body was fetched once).
+    #[serde(default)]
+    pub snippet: String,
     pub to: Vec<String>,
     #[serde(default)]
     pub cc: Vec<String>,

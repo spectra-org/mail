@@ -1,0 +1,197 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import "../../../../core"
+import "../../../../modules/mail"
+import "../.."
+import "../../blocks"
+import ".."
+
+// The conversation pane (MR1): actions on top (back in a narrow window),
+// the subject with its account, the mails oldest first (read ones folded,
+// the newest and the unread open), Reply / Reply all / Forward, and the
+// inline reply (MC1).
+//   back (show the back arrow); backed()
+Item {
+    id: root
+
+    property bool back: false
+    property var opened: ({})
+    property string replying: ""
+    readonly property var last: Mail.messages.length > 0 ? Mail.messages[Mail.messages.length - 1] : null
+    signal backed
+
+    function isOpen(m: var): bool {
+        const o = opened[m.id];
+        return o !== undefined ? o : m.id === last?.id || m.unread;
+    }
+    function toggle(m: var): void {
+        const o = Object.assign({}, opened);
+        o[m.id] = !isOpen(m);
+        opened = o;
+        if (o[m.id] && !m.body)
+            Mail.body(m.id, undefined, null);
+    }
+    function reply(mode: string): void {
+        if (last)
+            replying = mode;
+    }
+
+    Connections {
+        target: Mail
+        function onCurrentChanged() {
+            root.opened = {};
+            root.replying = "";
+        }
+    }
+
+    Label {
+        visible: Mail.current === null
+        anchors.centerIn: parent
+        color: Theme.outline
+        text: Mail.rows.length > 0 ? "Pick a conversation (j k, Enter)" : ""
+    }
+
+    Item {
+        id: bar
+        visible: Mail.current !== null
+        x: MailLook.pad
+        y: Look.space.md
+        width: root.width - 2 * MailLook.pad
+        height: Look.control.md
+
+        IconButton {
+            visible: root.back
+            kind: "plain"
+            icon: "arrow_back"
+            accessibleName: "Back (Esc)"
+            onClicked: root.backed()
+        }
+        Row {
+            anchors.right: parent.right
+            spacing: Look.space.xs
+            Repeater {
+                model: [
+                    {
+                        icon: "archive",
+                        name: "Archive (e)",
+                        act: () => Mail.moveTo(Mail.threadIds(), "archive")
+                    },
+                    {
+                        icon: "delete",
+                        name: "Delete (#)",
+                        act: () => Mail.moveTo(Mail.threadIds(), "trash")
+                    },
+                    {
+                        icon: "report",
+                        name: "Spam (!)",
+                        act: () => Mail.moveTo(Mail.threadIds(), "spam")
+                    },
+                    {
+                        icon: "mark_email_unread",
+                        name: "Mark unread (u)",
+                        act: () => Mail.mark([Mail.current.id], false, undefined)
+                    },
+                    {
+                        icon: "star",
+                        name: "Star (s)",
+                        act: () => Mail.mark([Mail.current.id], undefined, !Mail.current.flagged)
+                    }
+                ]
+                IconButton {
+                    required property var modelData
+                    kind: "plain"
+                    icon: modelData.icon
+                    iconFilled: modelData.icon === "star" && (Mail.current?.flagged ?? false)
+                    accessibleName: modelData.name
+                    onClicked: modelData.act()
+                }
+            }
+        }
+    }
+
+    StyledFlickable {
+        id: flick
+        visible: Mail.current !== null
+        anchors.top: bar.bottom
+        anchors.topMargin: Look.space.sm
+        anchors.bottom: parent.bottom
+        width: root.width
+        contentHeight: col.height + MailLook.pad
+        clip: true
+
+        Column {
+            id: col
+            x: Math.max(MailLook.pad, (root.width - MailLook.readerMax) / 2)
+            width: Math.min(root.width - 2 * MailLook.pad, MailLook.readerMax)
+            spacing: Look.space.sm
+
+            Row {
+                width: parent.width
+                spacing: Look.space.sm
+                Label {
+                    width: Math.min(implicitWidth, parent.width - chip.width - Look.space.sm)
+                    role: "headline"
+                    wrapMode: Text.Wrap
+                    text: Mail.sharing ? "Hidden while sharing" : (Mail.current?.subject || "(no subject)")
+                }
+                AccountChip {
+                    id: chip
+                    anchors.verticalCenter: parent.children[0].verticalCenter
+                    account: Mail.account(Mail.current?.account ?? "")
+                }
+            }
+            Label {
+                role: "bodySmall"
+                color: Theme.outline
+                bottomPadding: Look.space.sm
+                text: Mail.messages.length + (Mail.messages.length === 1 ? " message" : " messages")
+            }
+            Repeater {
+                model: Mail.messages
+                MessageCard {
+                    required property var modelData
+                    width: col.width
+                    message: modelData
+                    expanded: root.isOpen(modelData)
+                    onToggled: root.toggle(modelData)
+                    onReply: all => root.reply(all ? "all" : "reply")
+                }
+            }
+            Row {
+                visible: root.replying === "" && root.last !== null
+                topPadding: Look.space.sm
+                spacing: Look.space.sm
+                Button {
+                    kind: "tonal"
+                    icon: "reply"
+                    text: "Reply  r"
+                    onClicked: root.reply("reply")
+                }
+                Button {
+                    kind: "tonal"
+                    icon: "reply_all"
+                    text: "Reply all  a"
+                    onClicked: root.reply("all")
+                }
+                Button {
+                    kind: "tonal"
+                    icon: "forward"
+                    text: "Forward  f"
+                    onClicked: root.reply("forward")
+                }
+            }
+            Loader {
+                active: root.replying !== ""
+                width: col.width
+                sourceComponent: ReplyBox {
+                    width: col.width
+                    mode: root.replying
+                    message: root.last ?? ({})
+                    onClosed: root.replying = ""
+                }
+                onLoaded: flick.contentY = Math.max(0, flick.contentHeight - flick.height)
+            }
+        }
+    }
+}

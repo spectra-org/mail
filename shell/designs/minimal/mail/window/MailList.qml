@@ -1,0 +1,119 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import "../../../../core"
+import "../../../../modules/mail"
+import "../.."
+import "../../blocks"
+import ".."
+
+// The list pane (MW1): the view's name and counts, the search field
+// (every account, `/`), the conversations grouped by day.
+//   now; searchField (for `/`); current index follows Mail.current
+Item {
+    id: root
+
+    property var now: new Date()
+    property alias searchField: search
+    readonly property int index: Mail.rows.findIndex(r => Mail.current && r.id === Mail.current.id)
+
+    function step(d: int): void {
+        if (Mail.rows.length === 0)
+            return;
+        const i = Math.max(0, Math.min(Mail.rows.length - 1, (index < 0 ? -1 : index) + d));
+        Mail.open(Mail.rows[i]);
+        list.positionViewAtIndex(i, ListView.Contain);
+    }
+
+    Column {
+        id: head
+        x: MailLook.pad
+        y: MailLook.pad
+        width: root.width - 2 * MailLook.pad
+        spacing: Look.space.md
+
+        Row {
+            spacing: Look.space.md
+            Label {
+                role: "headline"
+                text: Mail.query !== "" ? "Search" : Mail.viewName(Mail.view)
+            }
+            Label {
+                anchors.baseline: parent.children[0].baseline
+                role: "bodySmall"
+                color: Theme.outline
+                text: Mail.query !== "" ? Mail.total + " found" : (Mail.state.unread ?? 0) + " unread · " + Mail.accounts.length + (Mail.accounts.length === 1 ? " account" : " accounts")
+            }
+        }
+        Field {
+            id: search
+            width: parent.width
+            icon: "search"
+            placeholder: "Search all accounts"
+            hint: search.focused ? "" : "/"
+            onAccepted: Mail.search(text)
+            onTextChanged: if (text === "" && Mail.query !== "")
+                Mail.search("")
+            onKeyPressed: event => {
+                if (event.key === Qt.Key_Escape) {
+                    search.text = "";
+                    list.forceActiveFocus();
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Down) {
+                    list.forceActiveFocus();
+                    root.step(1);
+                    event.accepted = true;
+                }
+            }
+        }
+    }
+
+    StyledListView {
+        id: list
+        anchors.top: head.bottom
+        anchors.topMargin: Look.space.sm
+        anchors.bottom: parent.bottom
+        x: Look.space.sm
+        width: root.width - 2 * Look.space.sm
+        clip: true
+        model: Mail.rows
+        spacing: 2
+        delegate: Column {
+            id: d
+            required property var modelData
+            required property int index
+            readonly property string day: MailLook.day(modelData.date, root.now)
+            readonly property bool first: index === 0 || MailLook.day(Mail.rows[index - 1]?.date ?? 0, root.now) !== day
+            width: list.width
+
+            // The day's heading over its first conversation.
+            Label {
+                visible: d.first
+                leftPadding: Look.space.md
+                topPadding: d.index === 0 ? Look.space.xs : Look.space.md
+                bottomPadding: Look.space.xs
+                role: "caption"
+                font.weight: Look.type.label.weight
+                color: Theme.outline
+                text: d.day
+            }
+            MailRow {
+                width: list.width
+                row: d.modelData
+                now: root.now
+                selected: Mail.current !== null && Mail.current.id === d.modelData.id
+                onClicked: Mail.open(d.modelData)
+            }
+        }
+    }
+
+    Label {
+        visible: Mail.rows.length === 0 && !Mail.loading
+        anchors.centerIn: list
+        width: list.width - 2 * MailLook.pad
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
+        color: Theme.outline
+        text: Mail.error !== "" ? Mail.error : Mail.accounts.length === 0 ? "No accounts yet: Add account in the sidebar." : Mail.query !== "" ? "Nothing found." : "Nothing here."
+    }
+}
