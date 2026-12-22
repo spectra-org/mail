@@ -2,7 +2,7 @@
 
 use crate::store::Store;
 
-const PEOPLE: [(&str, &str); 10] = [
+pub const PEOPLE: [(&str, &str); 10] = [
     ("Maya Lindqvist", "maya@lindqvist.example"),
     ("Jonas Becker", "jonas@northwind.example"),
     ("Tomás Rivera", "tomas@rivera.example"),
@@ -15,7 +15,7 @@ const PEOPLE: [(&str, &str); 10] = [
     ("Harbour Cinema", "news@harbourcinema.example"),
 ];
 
-const SUBJECTS: [&str; 12] = [
+pub const SUBJECTS: [&str; 12] = [
     "Train tickets for Saturday",
     "Q1 roadmap review",
     "Dinner on Friday?",
@@ -30,7 +30,7 @@ const SUBJECTS: [&str; 12] = [
     "Quick question about the sync work",
 ];
 
-const LINES: [&str; 8] = [
+pub const LINES: [&str; 8] = [
     "I booked the 9:12 one, seats 41 and 42. Can you bring the snacks?",
     "Agreed on the first two points. For the sync work I'd rather wait a week.",
     "We could try the new place by the river, they open at 7.",

@@ -2,8 +2,10 @@
 //! live checks and the budget probe (on 127.0.0.1 only).
 //!   spectra-mail-fake [--imap PORT] [--smtp PORT] [--security plain|tls|starttls]
 //!     [--user U] [--password P] [--seed N] [--bridge] [--cert-out FILE]
+//!     [--trickle SECS]
 //! --bridge plays Proton Mail Bridge: its folder tree, STARTTLS, no
-//! CONDSTORE, sent mail kept in Sent. Prints `FAKE imap=<port> smtp=<port>`.
+//! CONDSTORE, sent mail kept in Sent. --trickle delivers a new made-up mail
+//! every SECS seconds. Prints `FAKE imap=<port> smtp=<port>`.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -12,6 +14,7 @@ use spectra_mail_fake::{Fake, Security, seed};
 fn main() -> anyhow::Result<()> {
     let mut a = std::env::args().skip(1);
     let (mut imap, mut smtp, mut sec) = (0u16, 0u16, Security::Tls);
+    let mut trickle = 0u64;
     let (mut user, mut password, mut n, mut bridge, mut cert_out) = (
         "me@fake.example".to_string(),
         "secret".to_string(),
@@ -37,6 +40,7 @@ fn main() -> anyhow::Result<()> {
             "--seed" => n = v()?.parse()?,
             "--bridge" => bridge = true,
             "--cert-out" => cert_out = Some(v()?),
+            "--trickle" => trickle = v()?.parse()?,
             _ => anyhow::bail!("unknown {k}"),
         }
     }
@@ -65,6 +69,29 @@ fn main() -> anyhow::Result<()> {
             sl.local_addr()?.port()
         );
         let _i = fake.serve_imap(il);
+        if trickle > 0 {
+            let (f, to) = (fake.clone(), user.clone());
+            drop(spectra_rt::spawn(async move {
+                for i in 0..usize::MAX {
+                    spectra_rt::time::sleep(std::time::Duration::from_secs(trickle)).await;
+                    let p = seed::PEOPLE[i % seed::PEOPLE.len()];
+                    let date = SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .map(|d| d.as_secs() as i64)
+                        .unwrap_or(0);
+                    let raw = seed::plain(
+                        p,
+                        &to,
+                        seed::SUBJECTS[(i + 3) % seed::SUBJECTS.len()],
+                        seed::LINES[i % seed::LINES.len()],
+                        date,
+                        &format!("trickle.{i}@fake.example"),
+                        &[],
+                    );
+                    f.deliver("INBOX", &raw, &[]);
+                }
+            }));
+        }
         let s = fake.serve_smtp(sl);
         let _ = s.await;
         Ok(())

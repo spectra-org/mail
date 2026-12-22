@@ -35,6 +35,9 @@ Singleton {
     // Add account / settings overlays.
     property string page: ""
     property bool fresh: false
+    // tools/budget-probe: says when the first list came (a count, nothing of a mail).
+    readonly property bool probe: Quickshell.env("SPECTRA_MAIL_PROBE") === "1"
+    property bool probed: false
 
     function account(name: string): var {
         return accounts.find(a => a.name === name) ?? null;
@@ -85,6 +88,10 @@ Singleton {
             root.loading = false;
             if (m.type === "list") {
                 root.rows = m.rows;
+                if (root.probe && !root.probed && m.rows.length > 0) {
+                    root.probed = true;
+                    Qt.callLater(() => console.log("MAIL PROBE listed " + m.rows.length));
+                }
                 root.total = m.total;
                 root.error = "";
             } else {
