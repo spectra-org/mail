@@ -14,7 +14,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -76,6 +76,21 @@ ShellRoot {
                     sidebar: "rail"
                 }
             });
+            return big;
+        // One account only (the user's case): its mailboxes and mail.
+        case "MailOne":
+        case "MailOneRail":
+            MailLink.state = state({
+                accounts: Fake.accounts.filter(a => a.name === "Personal"),
+                unread: 2,
+                prefs: {
+                    sidebar: name === "MailOneRail" ? "rail" : "open"
+                }
+            });
+            Mail.mailboxes = Fake.mailboxes.filter(b => b.account === "Personal");
+            Mail.rows = Fake.rows.filter(r => r.account === "Personal");
+            Mail.total = Mail.rows.length;
+            Mail.current = Mail.rows[0] ?? null;
             return big;
         case "MailNarrow":
             view.item.reading = true;

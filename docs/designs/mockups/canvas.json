@@ -113,6 +113,14 @@
             "h": 1700,
             "page": "mail",
             "title": "The Mail app icon: MI1 an envelope, MI2 two envelopes, MI3 an inbox tray, MI4 an envelope with an unread dot"
+        },
+        "MailOneAccount.dc.html": {
+            "x": 10720,
+            "y": 7600,
+            "w": 1360,
+            "h": 7300,
+            "page": "mail",
+            "title": "One account and the rail: SB1a plain list, SB1b account switcher, SB1c folded sections; RL1a icon rail with badges, RL1b labelled rail, RL1c edge bar"
         }
     },
     "order": [
@@ -129,7 +137,8 @@
         "MailFoldersFM1.dc.html",
         "MailCards.dc.html",
         "MailBars.dc.html",
-        "MailIcon.dc.html"
+        "MailIcon.dc.html",
+        "MailOneAccount.dc.html"
     ],
     "pages": [
         {

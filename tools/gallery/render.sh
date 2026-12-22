@@ -4,7 +4,7 @@
 # mockups (docs/designs/mockups: MailWindow, MailReading, MailCompose,
 # MailAccounts with the accounts kit, MailHtml).
 #   tools/gallery/render.sh <outdir> [filled|outlined|flat|all] [Page,Page]
-# Pages: Mail{Window,Rail,Narrow,Reply,Sharing,Empty,Add,Settings,From},
+# Pages: Mail{Window,Rail,One,OneRail,Narrow,Reply,Sharing,Empty,Add,Settings,From},
 # Html{Adapted,Original}.
 # Isolated as the shell's gallery: a private
 # Xvfb (-nolisten unix, tools/lib/xvfb.sh), temporary XDG dirs, no D-Bus, no
