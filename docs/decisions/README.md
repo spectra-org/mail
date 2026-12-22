@@ -12,23 +12,23 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 | M6 | [The mailbox model: labels in the core, unified and per-account views](M6-mailbox-model.md) | proposed |
 | M7 | ["Not Thunderbird": the principles](M7-not-thunderbird.md) | proposed |
 | M8 | [The looks: MW1 with a collapsible sidebar, MA1, MR1, MC1 for replies, MS2](M8-looks.md) | proposed (picked, you) |
-| M9 | [HTML mail: as close to the original as possible, themed dark/light](M9-html-mail.md) | proposed; renderer researching |
+| M9 | [HTML mail: as close to the original as possible, themed dark/light](M9-html-mail.md) | proposed (litehtml for v1, you) |
 
 ## Picked so far (you, 2026-12-22)
 - Looks (M8): MW1 with the sidebar collapsible to MW2's rail, MA1, MR1, MC1 for replies (new mail in MC2's window), MS2 (no bar badge).
 - Proton (M3): PA1 with Bridge; Mail can run Bridge, optional. Needs a paid Proton plan.
 - Providers (M2): v1 IMAP/SMTP + Proton via Bridge; Gmail and Outlook next; JMAP later.
-- HTML mail (M9): as close to the original as possible, themed dark/light like the shell.
+- HTML mail (M9): as close to the original as possible, themed dark/light like the shell (original/adapted: good); litehtml renders it in v1, no Quickshell fork.
+- Proton plan: paid; Bridge's first sign-in via its CLI in a terminal now, PA1b later (M3).
+- Notifications: sender and subject (M1).
 - What to avoid (M7): huge, not configurable, settings that don't stick (spellcheck resetting).
 
 ## Later (parked)
 - PGP for non-Proton accounts (you, 2026-12-22: "a nice idea maybe, but not right now").
 - JMAP (Fastmail, Stalwart) adapter (M2).
 - Proton's API directly, no Bridge (M3 PA2, researching).
+- A web engine for HTML mail only through an upstream Quickshell contribution (a startup pragma that calls `QtWebEngineQuick::initialize()`), never a fork (you: "I don't want to fork Quickshell!") (M9 R1).
 
 ## Questions for you
-1. Bridge run by Mail: the first Proton sign-in through a terminal now and PA1b (on Mail's page) after a spike (proposed), or wait for PA1b (M3)?
-2. Your Proton plan is paid? (Bridge needs Mail Plus or higher.)
-3. HTML renderer after the spike: R2 litehtml (small, recommended to try first) or R1 a web engine (exact, big) (M9)? Dim images in dark mode?
-4. A memory/start-time budget to hold Mail to (M7)?
-5. Notifications: subject in them (and so in the shell's history), or sender only (M1)?
+1. A memory/start-time budget to hold Mail to (M7)?
+2. Dim images in the adapted dark look (M9)?
