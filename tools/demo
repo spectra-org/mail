@@ -4,11 +4,19 @@
 # in every 30 s. Its state, config, socket and password files live in a temp
 # dir; no real server, no keyring. Ctrl-C ends it and removes the temp dir.
 # Don't add real accounts here: use the installed Mail for that.
-#   tools/demo [--mails N]   (N more generated mails per account besides the demo set)
+#   tools/demo [--mails N] [--one]   (N more generated mails per account besides
+#   the demo set; --one: only the Proton account, the one-account look)
 set -euo pipefail
 repo=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 mails=0
-[ "${1:-}" = --mails ] && mails=${2:?--mails N}
+one=
+while [ $# -gt 0 ]; do
+    case $1 in
+    --mails) mails=${2:?--mails N} && shift 2 ;;
+    --one) one=1 && shift ;;
+    *) echo "demo: unknown argument $1" >&2 && exit 2 ;;
+    esac
+done
 
 echo "demo: building" >&2
 ws=$(nix build --no-link --print-out-paths "$repo#spectra-workspace")
@@ -55,7 +63,7 @@ fake_up() { # name args... → its FAKE line
         exit 1
     }
 }
-w=$(fake_up work --security tls --user me@work.example --password work-pass --seed "$mails" --demo "Sam Carter" --trickle 30 --cert-out "$dir/work.pem")
+[ -n "$one" ] || w=$(fake_up work --security tls --user me@work.example --password work-pass --seed "$mails" --demo "Sam Carter" --trickle 30 --cert-out "$dir/work.pem")
 p=$(fake_up bridge --security starttls --bridge --user me@proton.example --password bridge-pass --seed "$mails" --demo "Sam Carter" --trickle 45 --cert-out "$dir/bridge.pem")
 port() { sed -E "s/.*$1=([0-9]+).*/\1/" <<<"$2"; }
 printf work-pass >"$dir/work.pw"
@@ -71,18 +79,20 @@ smtp_port = $(port smtp "$p")
 cert = "$dir/bridge.pem"
 
 [[accounts]]
+name = "proton"
+kind = "proton"
+address = "me@proton.example"
+password_file = "$dir/bridge.pw"
+TOML
+[ -n "$one" ] || cat >>"$dir/mail.toml" <<TOML
+
+[[accounts]]
 name = "work"
 address = "me@work.example"
 password_file = "$dir/work.pw"
 tls_cert = "$dir/work.pem"
 imap = { host = "127.0.0.1", port = $(port imap "$w"), security = "tls" }
 smtp = { host = "127.0.0.1", port = $(port smtp "$w"), security = "tls" }
-
-[[accounts]]
-name = "proton"
-kind = "proton"
-address = "me@proton.example"
-password_file = "$dir/bridge.pw"
 TOML
 
 "$mail" serve >"$dir/service.log" 2>&1 &
@@ -98,7 +108,7 @@ for i in $(seq 300); do
 done
 "$mail" app open
 cat >&2 <<EOF
-demo: Mail is open with two made-up accounts (work, proton via a fake Bridge).
+demo: Mail is open with made-up accounts (proton via a fake Bridge$([ -n "$one" ] && echo " only" || echo ", and work")).
       New mail arrives every 30–45 s (with a notification). Try j/k, Enter, r (reply),
       c (new mail), / (search), b (fold the sidebar), O (show original).
       Service log: $dir/service.log
