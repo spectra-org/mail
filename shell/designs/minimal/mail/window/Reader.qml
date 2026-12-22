@@ -188,7 +188,10 @@ Item {
                     width: col.width
                     mode: root.replying
                     message: root.last ?? ({})
-                    onClosed: root.replying = ""
+                    onClosed: {
+                        root.replying = "";
+                        root.forceActiveFocus();
+                    }
                 }
                 onLoaded: flick.contentY = Math.max(0, flick.contentHeight - flick.height)
             }

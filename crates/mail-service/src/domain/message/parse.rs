@@ -63,7 +63,12 @@ pub fn parse(raw: &[u8]) -> Option<Parsed> {
         subject: m.subject().unwrap_or_default().to_string(),
         date: m.date().map(|d| d.to_timestamp()).unwrap_or(0),
         text: m.body_text(0).map(|t| t.into_owned()).unwrap_or_default(),
-        html: m.body_html(0).map(|t| t.into_owned()),
+        // Only a real HTML part: mail-parser makes one up from plain text.
+        html: m
+            .html_part(0)
+            .filter(|p| matches!(p.body, mail_parser::PartType::Html(_)))
+            .and(m.body_html(0))
+            .map(|t| t.into_owned()),
         ..Default::default()
     };
     // A mail with only HTML: its text from the HTML (snippets, search).
@@ -141,6 +146,14 @@ Subject: Re: Tickets\r\nDate: Tue, 22 Dec 2026 09:42:00 +0000\r\n\r\nHello\r\n> 
         let raw = b"Subject: x\r\nContent-Type: text/html\r\n\r\n<p>Hi <b>you</b></p>";
         let p = parse(raw).unwrap();
         assert!(p.html.is_some());
+        assert_eq!(p.text.trim(), "Hi you");
+    }
+
+    #[test]
+    fn plain_text_has_no_html() {
+        let raw = b"Subject: x\r\nContent-Type: text/plain\r\n\r\nHi you";
+        let p = parse(raw).unwrap();
+        assert_eq!(p.html, None);
         assert_eq!(p.text.trim(), "Hi you");
     }
 }

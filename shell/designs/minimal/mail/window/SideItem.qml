@@ -81,7 +81,7 @@ ListRow {
         anchors.right: parent.right
         anchors.rightMargin: Look.space.sm
         anchors.verticalCenter: parent.verticalCenter
-        width: visible ? implicitWidth : 0
+        width: visible ? Look.icon.md : 0
         name: root.trailing
         size: Look.icon.md
         color: Theme.outline
