@@ -271,7 +271,7 @@ impl Provider for ImapProvider {
     }
 
     fn settle(&self, account: &AccountConfig, _cfg: &Config) -> AccountConfig {
-        account.clone()
+        crate::adapters::net::resolved(account)
     }
 
     fn connect<'a>(

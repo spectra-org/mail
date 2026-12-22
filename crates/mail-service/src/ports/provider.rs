@@ -21,8 +21,9 @@ pub trait Provider: Send + Sync {
     fn ready<'a>(
         &'a self,
         account: &'a AccountConfig,
+        cfg: &'a Config,
     ) -> BoxFuture<'a, std::result::Result<(), String>> {
-        let _ = account;
+        let _ = (account, cfg);
         Box::pin(async { Ok(()) })
     }
 

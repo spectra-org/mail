@@ -2,6 +2,7 @@
 //! after STARTTLS; the system's roots, or one pinned certificate (Bridge's,
 //! a self-signed server's), never "accept any".
 
+mod pem;
 mod pin;
 mod stream;
 
@@ -12,6 +13,7 @@ use futures_rustls::rustls::pki_types::ServerName;
 use futures_rustls::rustls::{ClientConfig, RootCertStore};
 use spectra_rt::tcp::TcpStream;
 
+pub use pem::{pem, resolved};
 pub use stream::Stream;
 
 use crate::ports::RemoteError;
