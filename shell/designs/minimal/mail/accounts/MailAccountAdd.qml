@@ -13,9 +13,11 @@ import ".."
 // steps, M4 PA1): 1 the address (autodetect looks it up while you type:
 // known providers, Thunderbird's ISPDB when on, the domain's autoconfig
 // and SRV records), 2 the servers it found (to check or fill in) and the
-// password, with Test connection. Proton goes through Proton Mail Bridge:
-// its Bridge password, never the Proton one. The service signs in once
-// before it keeps anything (the password to the keyring).
+// password, with Test connection. Proton (M12): 2 the Proton address and
+// password, then what Bridge asks for (3 the two-factor code, 4 the
+// mailbox password); Mail signs in through Bridge and keeps only the
+// Bridge password Bridge gives it. The service signs in once before it
+// keeps anything (the password to the keyring).
 //   again:  an account to sign in again (null: a new one)
 //   finished(name), cancelled()
 AccountServiceAdd {
@@ -32,6 +34,36 @@ AccountServiceAdd {
     readonly property string kind: again?.kind ?? found?.kind ?? "imap"
     readonly property bool proton: kind === "proton"
     readonly property var taken: MailAccounts.list.map(a => a.name)
+    // The step Bridge asked for: "code" | "second_password" | "".
+    property string protonStage: ""
+    readonly property string protonUser: login.user.trim() || (again?.address ?? address)
+    readonly property var signinNow: MailAccounts.signin?.account === name ? MailAccounts.signin : null
+    onSigninNowChanged: {
+        const s = signinNow?.step ?? "";
+        if (!proton || !busy || (s !== "code" && s !== "second_password" && s !== "captcha"))
+            return;
+        busy = false;
+        if (s === "captcha") {
+            fail("captcha");
+            return;
+        }
+        protonStage = s;
+        protonSteps.clear();
+        step = s === "code" ? 3 : 4;
+        Qt.callLater(protonSteps.focusField);
+    }
+    // Back to the password, or away: Bridge drops the sign-in.
+    onStepChanged: if (protonStage !== "" && step <= 2) {
+        MailAccounts.abort(name);
+        protonStage = "";
+    }
+    onCancelled: if (protonStage !== "")
+        MailAccounts.abort(name)
+    readonly property MailLoginNames names: MailLoginNames {
+        login: login
+        user: root.proton ? "Proton address" : "User name"
+        password: root.proton ? "Proton password" : "Password"
+    }
 
     function lookUp(): void {
         if (!addressOk || looking === address || (known && foundFor === address))
@@ -68,15 +100,19 @@ AccountServiceAdd {
 
     service: MailAccounts
     step: again ? 2 : 1
-    testStep: 2
-    lastStep: 2
+    testStep: proton ? 0 : 2
+    errorExtra: proton ? "proton" : ""
+    lastStep: proton ? Math.max(step, 2) : 2
     name: again ? again.name : (nameField.text.trim() || address.split("@")[0].replace(/[^A-Za-z0-9._-]/g, ""))
     stepReady: step !== 1 || known
     formValues: proton ? ({
             kind: "proton",
             name: name,
-            address: address,
-            password: login.password
+            address: protonUser,
+            password: login.password,
+            stage: step >= 3 ? protonStage : "",
+            code: protonSteps.code,
+            second: protonSteps.second
         }) : ({
             kind: "imap",
             name: name,
@@ -94,9 +130,10 @@ AccountServiceAdd {
             username: (login.user.trim() || found?.username || "") !== address ? (login.user.trim() || found?.username || "") : "",
             password: login.password
         })
-    formKey: JSON.stringify([address, imapHost.text, imapPort.text, smtpHost.text, smtpPort.text, login.user, login.password])
+    formKey: JSON.stringify([address, imapHost.text, imapPort.text, smtpHost.text, smtpPort.text, login.user, login.password, protonSteps.code, protonSteps.second])
     testable: proton || (imapHost.text.trim() !== "" && smtpHost.text.trim() !== "")
-    fillPage: proton ? "" : imapHost.text.trim()
+    // Proton's sign-in page: the vault offers the proton.me logins.
+    fillPage: proton ? "https://account.proton.me" : imapHost.text.trim()
     fieldProblems: step === 1 ? {
         address: addressOk ? "" : "Give your mail address (you@example.org)",
         name: nameField.text.trim() === "" ? "" : Accounts.nameProblem(nameField.text, taken)
@@ -104,10 +141,11 @@ AccountServiceAdd {
         imap: imapHost.text.trim() === "" ? "Give the IMAP server" : "",
         smtp: smtpHost.text.trim() === "" ? "Give the SMTP server" : ""
     } : ({})
-    labels: again ? ["Password"] : ["Address", "Servers and sign-in"]
+    labels: again ? [proton ? "Proton sign-in" : "Password"] : proton ? ["Address", "Proton sign-in", step === 4 ? "Mailbox password" : "Code"] : ["Address", "Servers and sign-in"]
+    shownStep: Math.min(step, labels.length)
     title: again ? "Sign in to " + again.name + (again.login === "needed" ? "" : " again") : "Add a mail account"
-    primaryText: step === 1 ? "Next" : again ? "Sign in" : "Add"
-    busyText: "Signing in to check…"
+    primaryText: step === 1 ? "Next" : again || proton ? "Sign in" : "Add"
+    busyText: proton ? "Signing in to Proton through Bridge…" : "Signing in to check…"
 
     // 1 · The address.
     Column {
@@ -232,21 +270,32 @@ AccountServiceAdd {
         AccountUserPass {
             id: login
             width: parent.width
-            userShown: !root.again && !root.proton
-            userLabel: "User"
+            // Proton's shows when signing in again too: the vault types the
+            // user, Tab, the password.
+            userShown: root.proton || !root.again
+            userLabel: root.proton ? "Proton address" : "User"
             // The kit's field can't be filled in from outside: what autodetect
             // found is the placeholder, and an empty field means it.
-            userPlaceholder: root.found?.username || root.address
-            passLabel: root.proton ? "Bridge password" : "Password"
-            passHint: root.proton ? "The one Bridge shows for this account (not your Proton password). Goes to the keyring." : "Goes to the keyring, never to a file."
+            userPlaceholder: root.proton ? (root.again?.address ?? root.address) : root.found?.username || root.address
+            passLabel: root.proton ? "Proton password" : "Password"
+            passHint: root.proton ? "Goes to Proton through Bridge; Mail never keeps it." : "Goes to the keyring, never to a file."
             fillUrl: root.fillPage
             fillApp: "Mail"
         }
         AccountTestRow {
             add: root
             width: parent.width
-            rowShown: !root.again && root.step === 2
+            rowShown: !root.again && root.step === 2 && !root.proton
             line: MailAccounts.checkLine(root.check, root.kind)
         }
+    }
+
+    // 3, 4 · What Bridge asks for (Proton).
+    MailProtonSteps {
+        id: protonSteps
+        visible: root.step >= 3
+        width: parent.width
+        stage: root.protonStage
+        onAccepted: root.next()
     }
 }

@@ -38,7 +38,7 @@ Item {
 
         problem: root.e.enabled !== false && (root.signIn || root.e.status === "sign_in" || root.e.status === "offline")
         offline: root.e.status === "offline"
-        problemText: root.signIn ? (root.e.kind === "proton" ? "Bridge refused the stored password, or there is none. Sign in with the Bridge password Bridge shows for this account." : "The server refused the stored password, or there is none. Sign in again.") : frame.offline ? "Offline: " + MailAccounts.errorText(root.e.error ?? "") + ". The cached mail is shown; it is tried again by itself." : root.line.text
+        problemText: root.signIn ? (root.e.kind === "proton" ? "Bridge refused the stored password, or there is none (Bridge lost its sign-in). Sign in to Proton again." : "The server refused the stored password, or there is none. Sign in again.") : frame.offline ? "Offline: " + MailAccounts.errorText(root.e.error ?? "") + ". The cached mail is shown; it is tried again by itself." : root.line.text
         fixIcon: root.signIn ? "login" : "refresh"
         fixText: root.signIn ? (root.e.login === "needed" ? "Sign in" : "Sign in again") : "Try again"
         onFix: root.signIn ? root.signInAgain() : Mail.sync(root.e.name)

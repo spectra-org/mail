@@ -20,7 +20,9 @@ Singleton {
                 status: a.status === "connecting" ? "syncing" : ""
             }
         }))
-    // The add / sign-in form's progress: {account, step: "checking" | "done" | "error", error}.
+    // The add / sign-in form's progress: {account, step: "checking" | "done" |
+    // "error", error}; Proton's sign-in (M12) also "code", "second_password"
+    // or "captcha" (url) while it waits for the form.
     property var signin: null
     property var check: null
     readonly property var problems: list.filter(a => a.enabled && (a.status === "sign_in" || a.status === "offline"))
@@ -53,6 +55,18 @@ Singleton {
             step: "checking"
         };
         MailLink.request(msg, m => {
+            if (m.type === "sign_in_step") {
+                root.signin = {
+                    account: name,
+                    step: m.step,
+                    url: m.url ?? ""
+                };
+                cb?.({
+                    ok: true,
+                    step: m.step
+                });
+                return;
+            }
             const error = m.error ?? "";
             root.signin = {
                 account: name,
@@ -66,7 +80,11 @@ Singleton {
         });
     }
     // form: {name, kind, address, imap, smtp, username, password}; cb(reply).
+    // Proton signs in through Bridge in steps (M12): the Proton password,
+    // then the form's `code` or `second` when Bridge asks (`stage`).
     function add(form: var, cb: var): void {
+        if (form.kind === "proton")
+            return proton(form.name, form, cb, split(form));
         run(form.name, {
             type: "add_account",
             account: split(form),
@@ -74,11 +92,40 @@ Singleton {
         }, cb);
     }
     function login(name: string, form: var, cb: var): void {
+        if (form.kind === "proton")
+            return proton(name, form, cb, null);
         run(name, {
             type: "login_account",
             name: name,
             password: form.password ?? ""
         }, cb);
+    }
+    function proton(name: string, form: var, cb: var, account: var): void {
+        if (form.stage === "code" || form.stage === "second_password")
+            return run(name, {
+                type: "sign_in_answer",
+                name: name,
+                code: form.stage === "code" ? (form.code ?? "") : "",
+                second_password: form.stage === "second_password" ? (form.second ?? "") : ""
+            }, cb);
+        if (account) {
+            delete account.stage;
+            delete account.code;
+            delete account.second;
+        }
+        run(name, {
+            type: "sign_in",
+            account: account,
+            name: account ? "" : name,
+            password: form.password ?? ""
+        }, cb);
+    }
+    // Leaves a Proton sign-in that waits for a code or a password.
+    function abort(name: string): void {
+        MailLink.request({
+            type: "sign_in_abort",
+            name: name
+        }, null);
     }
     function logout(name: string): void {
         MailLink.request({
@@ -136,8 +183,8 @@ Singleton {
         return Accounts.checkLine(c, {
             server: kindName(kind),
             problems: {
-                auth: kind === "proton" ? ["Bridge refused the password", "Use the Bridge password Proton Mail Bridge shows for this account, not your Proton password."] : ["Wrong user or password", "The server answered, but did not take them."],
-                no_bridge: ["Proton Mail Bridge isn't running", "Start Bridge (or set [proton] bridge = \"run\") and sign in to it once."],
+                auth: kind === "proton" ? ["Wrong Proton address or password", ""] : ["Wrong user or password", "The server answered, but did not take them."],
+                no_bridge: ["Proton Mail Bridge isn't running", "Mail starts it with [proton] bridge = \"run\" (the default; Nix: programs.spectra.mail.proton.runBridge = true)."],
                 no_password: ["No password given", ""],
                 no_service: ["The mail service is not running", "It starts on use; try again in a moment."]
             }
@@ -155,10 +202,19 @@ Singleton {
     function kindTertiary(kind: string): bool {
         return kind === "proton";
     }
-    function errorText(kind: string): string {
+    // provider: "proton" for its words (the add form's errorExtra).
+    function errorText(kind: string, provider: var): string {
         return Accounts.errorText(kind, {
-            auth: "The server refused the password",
-            no_bridge: "Proton Mail Bridge isn't running",
+            auth: provider === "proton" ? "Wrong Proton address or password" : "The server refused the password",
+            no_bridge: "Proton Mail Bridge isn't there: Mail starts it with [proton] bridge = \"run\" (Nix: programs.spectra.mail.proton.runBridge = true)",
+            code: "That code didn't work: try the current one",
+            second_password: "Wrong mailbox password",
+            free_plan: "Bridge needs a paid Proton plan",
+            security_key: "This account signs in with a security key only: Mail can't use one yet",
+            no_keychain: "Bridge found no keyring to keep its keys in (a Secret Service, e.g. GNOME Keyring or KeePassXC)",
+            busy: "Bridge's own window is open: close it, then try again",
+            captcha: "Proton wants a human check first: sign in once at account.proton.me in a browser, then try again here",
+            not_started: "That sign-in ran out: start again",
             not_keyring: "Signed in by a password file or command: change it in the config",
             connection: "Nothing answered at that address",
             not_found: "That account is gone",
@@ -168,7 +224,7 @@ Singleton {
     function authText(a: var): string {
         if (a?.auth === "file")
             return "Password file or command";
-        return a?.kind === "proton" ? "Bridge password · keyring" : "User and password · keyring";
+        return a?.kind === "proton" ? "Proton through Bridge · keyring" : "User and password · keyring";
     }
     function needsSignIn(a: var): bool {
         return !!a && a.enabled !== false && a.auth !== "file" && a.login === "needed";

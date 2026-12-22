@@ -1,3 +1,5 @@
 MailAccountsPage MailAccountsPage.qml
 MailAccountDetail MailAccountDetail.qml
 MailAccountAdd MailAccountAdd.qml
+MailProtonSteps MailProtonSteps.qml
+MailLoginNames MailLoginNames.qml
