@@ -6,25 +6,33 @@ import "../../blocks"
 import ".."
 
 // The inline reply (MC1): under the conversation, for replies and
-// forwards only (a new mail gets the compose window). From the identity
-// the mail came to; Ctrl+Enter sends, Esc closes it (asks nothing: the
-// text stays until the conversation changes).
+// forwards (a new mail gets the compose window). From the identity the
+// mail came to; saved as a draft while you type, so it shows in the
+// conversation and in Drafts and comes back here. Ctrl+Enter sends; Esc
+// closes it and keeps the draft; Discard drops it (Undo, z).
 //   mode: "reply" | "all" | "forward"; message (the one answered);
-//   closed()
+//   saved (a draft to continue, or null); closed()
 Rectangle {
     id: root
 
     property string mode: "reply"
     property var message: ({})
+    property var saved: null
+    property string draftId: saved?.draft_id ?? ""
     property string error: ""
     property bool sending: false
+    property bool dirty: false
     readonly property var account: Mail.account(message.account ?? "")
     readonly property var mine: account?.identities ?? []
     readonly property string from: {
+        if (saved?.from)
+            return saved.from;
         const to = (message.to ?? []).concat(message.cc ?? []).join(" ").toLowerCase();
         return mine.find(i => to.indexOf(i.toLowerCase()) >= 0) ?? account?.address ?? "";
     }
     readonly property var recipients: {
+        if (saved)
+            return saved.to ?? [];
         if (mode === "forward")
             return [];
         const out = [message.from_addr];
@@ -38,25 +46,70 @@ Rectangle {
     }
     signal closed
 
-    function send(): void {
-        sending = true;
-        error = "";
-        Mail.send({
+    function draft(): var {
+        return {
             account: message.account,
             from: from,
-            to: to.text.split(/[,;\s]+/).filter(s => s !== ""),
-            subject: "",
+            to: to.addresses,
+            subject: saved?.subject ?? "",
             text: editor.text,
             reply_to: mode === "forward" ? "" : message.id,
-            forward_of: mode === "forward" ? message.id : ""
-        }, e => {
+            forward_of: mode === "forward" ? message.id : "",
+            draft_id: draftId,
+            attachments: files.files
+        };
+    }
+
+    function touched(): void {
+        dirty = true;
+        error = "";
+        autosave.restart();
+    }
+
+    function saveNow(done: var): void {
+        autosave.stop();
+        if (!dirty || (editor.text.trim() === "" && files.files.length === 0)) {
+            done?.();
+            return;
+        }
+        dirty = false;
+        MailDrafts.save(draft(), (id, e) => {
+            if (id !== "")
+                root.draftId = id;
+            if (e !== "")
+                root.error = e;
+            done?.();
+        });
+    }
+
+    function leave(): void {
+        saveNow(() => {
+            Mail.reloadThread();
+            Mail.refreshList();
+            root.closed();
+        });
+    }
+
+    function send(): void {
+        autosave.stop();
+        sending = true;
+        error = "";
+        Mail.send(draft(), e => {
             root.sending = false;
             root.error = e;
             if (e === "") {
+                MailMove.say("Sent");
                 editor.text = "";
+                root.dirty = false;
                 root.closed();
             }
         });
+    }
+
+    Timer {
+        id: autosave
+        interval: MailDrafts.quiet
+        onTriggered: root.saveNow(() => Mail.reloadThread())
     }
 
     height: col.height + 2 * Look.space.md
@@ -90,43 +143,70 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 account: root.account
             }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                role: "bodySmall"
+                color: Theme.outline
+                text: root.draftId !== "" && !root.dirty ? "· saved in Drafts" : ""
+            }
         }
-        Field {
+        AddressField {
             id: to
             // Addresses are hidden while a screen is shared.
             visible: !Mail.sharing
             width: parent.width
-            icon: "person"
             placeholder: "To"
             text: root.recipients.join(", ")
+            onEdited: root.touched()
         }
         Rectangle {
             width: parent.width
             height: Math.max(120, editor.implicitHeight + 2 * Look.space.md)
             radius: Look.radiusSmall
             color: Theme.surfaceContainerHigh
+            // The whole box is the text: a click anywhere in it types there.
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.IBeamCursor
+                onClicked: {
+                    editor.forceActiveFocus();
+                    editor.cursorPosition = editor.length;
+                }
+            }
             TextEdit {
                 id: editor
                 x: Look.space.md
                 y: Look.space.md
                 width: parent.width - 2 * Look.space.md
+                height: Math.max(implicitHeight, parent.height - 2 * Look.space.md)
                 wrapMode: TextEdit.Wrap
                 font.family: Look.fontFamily
                 font.pixelSize: Look.type.body.size
                 color: Theme.onSurface
                 selectionColor: Theme.primaryContainer
+                text: root.saved?.text ?? ""
                 focus: true
-                Component.onCompleted: forceActiveFocus()
+                onTextChanged: root.touched()
+                Component.onCompleted: {
+                    forceActiveFocus();
+                    cursorPosition = length;
+                }
                 Keys.onPressed: event => {
                     if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && (event.modifiers & Qt.ControlModifier)) {
                         root.send();
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Escape) {
-                        root.closed();
+                        root.leave();
                         event.accepted = true;
                     }
                 }
             }
+        }
+        AttachList {
+            id: files
+            width: parent.width
+            files: root.saved?.attachments ?? []
+            onChanged: root.touched()
         }
         Row {
             spacing: Look.space.sm
@@ -139,7 +219,11 @@ Rectangle {
                 kind: "tonal"
                 text: "Discard"
                 onClicked: {
+                    autosave.stop();
+                    if (root.draftId !== "")
+                        MailDrafts.discard(root.draft());
                     editor.text = "";
+                    root.dirty = false;
                     root.closed();
                 }
             }
@@ -147,8 +231,10 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 role: "bodySmall"
                 color: root.error !== "" ? Theme.error : Theme.outline
-                text: root.error !== "" ? root.error : "Ctrl+Enter sends"
+                text: root.error !== "" ? root.error : "Ctrl+Enter sends · Esc keeps it as a draft"
             }
         }
     }
+
+    Component.onCompleted: dirty = false
 }

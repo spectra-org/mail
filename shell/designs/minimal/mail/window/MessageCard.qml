@@ -59,7 +59,7 @@ Rectangle {
             width: parent.width - 140 - MailLook.avatarSmall - t.width - 3 * Look.space.md
             color: Theme.outline
             elide: Text.ElideRight
-            text: root.hidden ? "" : root.message.snippet ?? ""
+            text: root.hidden ? "" : (root.message.draft ? "Draft · " : "") + (root.message.snippet ?? "")
         }
         Label {
             id: t
@@ -129,6 +129,32 @@ Rectangle {
                 icon: "reply"
                 accessibleName: "Reply"
                 onClicked: root.reply(false)
+            }
+        }
+        // A draft (ours or another client's): continue it where it was written.
+        Row {
+            visible: root.message.draft === true
+            spacing: Look.space.sm
+            Chip {
+                anchors.verticalCenter: parent.verticalCenter
+                kind: "tonal"
+                icon: "edit_note"
+                text: "Draft"
+            }
+            Button {
+                kind: "tonal"
+                icon: "edit"
+                text: "Continue"
+                onClicked: MailDrafts.resume(root.message)
+            }
+            Button {
+                kind: "plain"
+                text: "Discard"
+                onClicked: MailDrafts.open(root.message.id, d => {
+                    if (d)
+                        MailDrafts.discard(d);
+                    Mail.reloadThread();
+                })
             }
         }
         Flow {

@@ -66,6 +66,11 @@ Singleton {
     // The compose window (MC2): open, and what it starts with.
     property bool composing: false
     property var draft: null
+    property bool resumeOnLoad: false
+    // The view lists mail going out (Sent, Drafts).
+    readonly property bool outgoingView: ["unified:sent", "unified:drafts"].indexOf(view) >= 0 || mailboxes.some(b => b.id === view && (b.role === "sent" || b.role === "drafts"))
+    // A saved reply draft to continue inline under its conversation.
+    property var replyDraft: null
     // Add account / settings overlays.
     property string page: ""
     // {account, thread, id} to open when the next list comes (a notification).
@@ -183,6 +188,7 @@ Singleton {
         if (!row)
             return;
         page = "";
+        resumeOnLoad = true;
         reloadThread();
         if (row.unread)
             mark([row.id], true, undefined);
@@ -197,8 +203,15 @@ Singleton {
             account: row.account,
             thread: row.thread
         }, m => {
-            if (m.type === "thread" && root.current && root.current.thread === m.thread)
-                root.messages = m.messages;
+            if (m.type !== "thread" || !root.current || root.current.thread !== m.thread)
+                return;
+            root.messages = m.messages;
+            // Opened in Drafts: its draft is continued where it was written.
+            const drafts = root.view === "unified:drafts" || root.mailboxes.some(b => b.id === root.view && b.role === "drafts");
+            const d = m.messages.filter(x => x.draft);
+            if (root.resumeOnLoad && drafts && d.length > 0)
+                MailDrafts.resume(d[d.length - 1]);
+            root.resumeOnLoad = false;
         });
     }
 

@@ -169,6 +169,10 @@ pub struct Row {
     pub attachments: bool,
     /// Messages in the conversation.
     pub count: u32,
+    /// Whom it went to (the first recipient, "+N" for more): the Sent and
+    /// Drafts lists show it instead of the sender.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub to: String,
     /// Has a draft (a reply being written).
     #[serde(default)]
     pub draft: bool,

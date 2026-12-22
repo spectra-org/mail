@@ -83,6 +83,19 @@ impl Seeder<'_> {
         self.refs.clear();
     }
 
+    /// A reply to the conversation left unsent in Drafts (another client's).
+    fn draft(&mut self, to: Who, ago: i64, body: Body) {
+        let subject = format!("Re: {}", self.subject);
+        self.put(
+            "Drafts",
+            (self.me, to),
+            &subject,
+            ago,
+            body,
+            &["\\Seen", "\\Draft"],
+        );
+    }
+
     /// The next mail of the conversation: from me into Sent, else Inbox.
     fn say(&mut self, from: Who, to: Who, ago: i64, body: Body, flags: &[&str]) {
         let b = if from == self.me { "Sent" } else { "INBOX" };
@@ -119,8 +132,9 @@ pub fn fill(store: &mut Store, me: Who, now: i64, bridge: bool, tag: &str) {
         let photo = Body::File("Found the photo from last time, thought you'd like it.".into(), "river.png", "image/png", mime::png());
         s.say(TOMAS, me, 5 * H, photo, NEW);
         s.one("INBOX", NIGHT, "Tonight: the long night mix", 8 * H, Body::Html(html::DARK_TEXT.into(), html::dark()), NEW);
-        s.one("INBOX", LENA, "Notes from the reading group", 70 * H, text("We stopped at chapter 9. Next time at mine, bring tea.\n\nLena"), READ);
-        s.one("Drafts", me, "Re: Notes from the reading group", 60 * H, text("Chapter 9 was the best so far. About next time:"), &["\\Seen", "\\Draft"]);
+        s.thread("Notes from the reading group");
+        s.say(LENA, me, 70 * H, text("We stopped at chapter 9. Next time at mine, bring tea.\n\nLena"), READ);
+        s.draft(LENA, 60 * H, text("Chapter 9 was the best so far. About next time:"));
         s.one("Archive", MAYA, "Train tickets for Saturday", 300 * H, text("Seats 41 and 42 on the 9:12."), READ);
         s.one("Folders/Receipts", SHOP, "Your order 19980 has shipped", 500 * H, Body::Html(html::RECEIPT_TEXT.into(), html::receipt()), READ);
         s.one("Folders/Trips/2027", MAYA, "Ferry times", 120 * H, text("The 8:40 ferry is the only one with bikes."), READ);

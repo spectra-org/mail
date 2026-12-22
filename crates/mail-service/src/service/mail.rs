@@ -135,7 +135,8 @@ async fn body_of(hub: &Hub, s: &Stored, original: Option<bool>) -> Body {
     content::body(&p, remote, original, theme)
 }
 
-/// A conversation, oldest first; bodies of the newest and the unread.
+/// A conversation, oldest first; bodies of the newest (drafts aside) and
+/// the unread.
 pub async fn thread(hub: &Hub, account: &str, thread: &str) -> Vec<Message> {
     let msgs = hub.store.lock().unwrap().thread(account, thread);
     // Drafts by their folder too: not every client sets `\Draft`.
@@ -148,14 +149,19 @@ pub async fn thread(hub: &Hub, account: &str, thread: &str) -> Vec<Message> {
         .filter(|b| b.role == crate::domain::mailbox::Role::Drafts)
         .map(|b| b.path)
         .collect();
+    let draft = |s: &Stored| s.envelope.flags.draft || drafts.contains(&s.envelope.mailbox);
+    // The newest mail that is not a draft: the one a reply answers.
+    let last = msgs
+        .iter()
+        .rposition(|s| !draft(s))
+        .unwrap_or(msgs.len().saturating_sub(1));
     let mut out = Vec::new();
-    let last = msgs.len().saturating_sub(1);
     for (i, s) in msgs.iter().enumerate() {
         let want = i == last || !s.envelope.flags.seen;
         let cached = hub.store.lock().unwrap().raw(s.id);
         let parsed = cached.as_deref().and_then(parse);
         let mut m = convert::message(s, parsed.as_ref());
-        m.draft |= drafts.contains(&s.envelope.mailbox);
+        m.draft = draft(s);
         if want {
             m.body = Some(body_of(hub, s, None).await);
         }

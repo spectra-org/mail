@@ -19,3 +19,5 @@ DragGhost DragGhost.qml
 MoveToast MoveToast.qml
 AttachmentChip AttachmentChip.qml
 ImagePreview ImagePreview.qml
+AddressField AddressField.qml
+AttachList AttachList.qml

@@ -18,7 +18,14 @@ Item {
     property bool back: false
     property var opened: ({})
     property string replying: ""
-    readonly property var last: Mail.messages.length > 0 ? Mail.messages[Mail.messages.length - 1] : null
+    // The newest mail that is not a draft: what Reply answers.
+    readonly property var last: {
+        const real = Mail.messages.filter(m => !m.draft);
+        return real.length > 0 ? real[real.length - 1] : null;
+    }
+    // A saved reply draft continued here, and the mail it answers.
+    property var resumed: null
+    property var answered: null
     signal backed
 
     function isOpen(m: var): bool {
@@ -33,8 +40,11 @@ Item {
             Mail.body(m.id, undefined, null);
     }
     function reply(mode: string): void {
-        if (last)
-            replying = mode;
+        if (!last)
+            return;
+        resumed = null;
+        answered = last;
+        replying = mode;
     }
 
     Connections {
@@ -42,6 +52,18 @@ Item {
         function onCurrentChanged() {
             root.opened = {};
             root.replying = "";
+            root.resumed = null;
+        }
+        function onReplyDraftChanged() {
+            const d = Mail.replyDraft;
+            const m = d ? Mail.messages.find(x => x.id === d.reply_to) : null;
+            if (!m)
+                return;
+            Mail.replyDraft = null;
+            root.replying = "";
+            root.answered = m;
+            root.resumed = d;
+            root.replying = "reply";
         }
     }
 
@@ -155,6 +177,8 @@ Item {
                 model: Mail.messages
                 MessageCard {
                     required property var modelData
+                    // The draft being edited below is not shown twice.
+                    visible: !(modelData.draft && root.replying !== "" && root.resumed?.draft_id === modelData.message_id)
                     width: col.width
                     message: modelData
                     expanded: root.isOpen(modelData)
@@ -191,9 +215,11 @@ Item {
                 sourceComponent: ReplyBox {
                     width: col.width
                     mode: root.replying
-                    message: root.last ?? ({})
+                    message: root.answered ?? root.last ?? ({})
+                    saved: root.resumed
                     onClosed: {
                         root.replying = "";
+                        root.resumed = null;
                         root.forceActiveFocus();
                     }
                 }

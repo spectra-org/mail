@@ -14,8 +14,15 @@ pub fn store_id(wire: &str) -> Option<i64> {
     wire.rsplit_once(':').and_then(|(_, n)| n.parse().ok())
 }
 
+/// "Name <addr>" (or the bare address): the window shows the name and
+/// replies to the address.
 fn addrs(v: &[Address]) -> Vec<String> {
-    v.iter().map(Address::shown).collect()
+    v.iter()
+        .map(|a| match a.name.is_empty() {
+            true => a.addr.clone(),
+            false => format!("{} <{}>", a.name, a.addr),
+        })
+        .collect()
 }
 
 pub fn message(s: &Stored, parsed: Option<&Parsed>) -> Message {

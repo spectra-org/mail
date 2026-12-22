@@ -16,7 +16,9 @@ ListRow {
     property var row: ({})
     property var now: new Date()
     readonly property bool hidden: Mail.sharing
-    readonly property string from: row.from_name || row.from_addr || ""
+    // Sent and Drafts show whom it goes to.
+    readonly property bool outgoing: !!row.to && Mail.outgoingView
+    readonly property string from: outgoing ? row.to : (row.from_name || row.from_addr || "")
 
     height: MailLook.row
     radius: Look.radiusSmall
@@ -56,7 +58,7 @@ ListRow {
                 width: Math.min(implicitWidth, parent.width - time.width - cnt.width - Look.space.xl)
                 role: root.row.unread ? "bodyStrong" : "body"
                 elide: Text.ElideRight
-                text: root.hidden ? "Hidden while sharing" : root.from
+                text: root.hidden ? "Hidden while sharing" : (root.outgoing ? "To " : "") + root.from
             }
             Label {
                 id: cnt

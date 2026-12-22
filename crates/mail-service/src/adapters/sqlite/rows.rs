@@ -182,6 +182,11 @@ impl SqliteStore {
                     unread: r.get::<_, bool>("anyunread")?,
                     flagged: r.get::<_, bool>("anyflag")?,
                     attachments: e.attachments,
+                    to: match e.to.split_first() {
+                        None => String::new(),
+                        Some((a, [])) => a.shown(),
+                        Some((a, more)) => format!("{} +{}", a.shown(), more.len()),
+                    },
                     count: r.get("cnt")?,
                     draft: r.get::<_, bool>("anydraft")?,
                 })

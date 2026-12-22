@@ -118,7 +118,17 @@ Singleton {
     }
 
     function moved(n: int, name: string): void {
+        back = null;
         toast = "Moved " + (n === 1 ? "1 conversation" : n + " conversations") + " to " + name;
+        undoable = true;
+        timer.restart();
+    }
+
+    // A word with its own undo (a discarded draft): `back` runs on z.
+    property var back: null
+    function offer(text: string, fn: var): void {
+        toast = text;
+        back = fn;
         undoable = true;
         timer.restart();
     }
@@ -127,6 +137,13 @@ Singleton {
         if (!undoable)
             return;
         undoable = false;
+        if (back) {
+            const fn = back;
+            back = null;
+            fn();
+            toast = "";
+            return;
+        }
         MailLink.request({
             type: "undo"
         }, m => {
@@ -141,6 +158,7 @@ Singleton {
         interval: root.hold
         onTriggered: {
             root.undoable = false;
+            root.back = null;
             root.toast = "";
         }
     }

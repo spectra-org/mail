@@ -4,3 +4,4 @@ singleton MailApp MailApp.qml
 singleton MailAccounts MailAccounts.qml
 singleton MailMove MailMove.qml
 singleton MailFiles MailFiles.qml
+singleton MailDrafts MailDrafts.qml

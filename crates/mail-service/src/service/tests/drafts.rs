@@ -171,9 +171,31 @@ async fn a_draft_saved_reopened_sent_and_discarded() {
     })
     .await;
     assert!(rows(&mut app, 7, "work/Drafts").await.is_empty());
+    // Sent lists show whom it went to.
+    let mut to = Vec::new();
+    for seq in 70..110 {
+        let sent = rows(&mut app, seq, "work/Sent").await;
+        to = sent
+            .iter()
+            .filter(|r| r.subject == "Plan")
+            .map(|r| r.to.clone())
+            .collect();
+        if !to.is_empty() {
+            break;
+        }
+        spectra_rt::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    assert_eq!(to, ["Ana Lima"]);
 
     // A reply draft shows in its conversation and reopens as a reply.
     let conv = rows(&mut app, 8, "work/INBOX").await.remove(0);
+    let read = ClientMsg::Mark {
+        seq: 80,
+        ids: vec![conv.id.clone()],
+        read: Some(true),
+        flagged: None,
+    };
+    assert_eq!(done(&mut app, read, 80).await, "");
     let reply = Draft {
         account: "work".into(),
         to: vec![conv.from_addr.clone()],
@@ -187,6 +209,11 @@ async fn a_draft_saved_reopened_sent_and_discarded() {
         msgs.iter().any(|m| m.draft && m.id == rid),
         "in its conversation"
     );
+    // The newest mail that is not a draft still comes with its body.
+    let real = msgs.iter().rev().find(|m| !m.draft).unwrap();
+    assert!(real.body.is_some(), "the answered mail has its body");
+    // Addresses come whole ("Name <addr>"): Reply all needs them.
+    assert!(real.to.iter().all(|a| a.contains('@')), "{:?}", real.to);
     let rb = open(&mut app, 11, &rid).await;
     assert_eq!(rb.reply_to, conv.id);
     assert!(rb.subject.starts_with("Re: "));
