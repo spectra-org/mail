@@ -16,6 +16,14 @@ pkg=$(nix build --no-link --print-out-paths "$repo#spectra-mail")
 mail=$pkg/bin/spectra-mail
 fake=$ws/bin/spectra-mail-fake
 
+# One Mail window per build: `app open` would only raise a running one, which
+# talks to its own service (your real state, no demo accounts). So none may run.
+qs=$(sed -n "s/^export SPECTRA_QS=\${SPECTRA_QS-'\(.*\)'}$/\1/p" "$mail")
+if "${qs:-qs}" list -a -j 2>/dev/null | grep -Eq '"shell_id" *: *"spectra-mail"'; then
+    echo "demo: a Mail window is open already; the demo can't use it (it talks to another service). Close it first: $mail app quit" >&2
+    exit 1
+fi
+
 dir=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/mail-demo.XXXXXX")
 pids=()
 cleanup() {
