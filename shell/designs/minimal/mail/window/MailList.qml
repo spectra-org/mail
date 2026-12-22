@@ -74,6 +74,7 @@ Item {
                 }
             }
         }
+        QuickFilters {}
     }
 
     StyledListView {
@@ -85,6 +86,9 @@ Item {
         width: root.width - 2 * Look.space.sm
         clip: true
         model: Mail.rows
+        // A mouse drag moves mail (M10 DD2), it doesn't flick the list; the
+        // wheel and the touchpad still scroll it (WheelScroll).
+        interactive: false
         spacing: 2
         delegate: Column {
             id: d
@@ -106,11 +110,41 @@ Item {
                 text: d.day
             }
             MailRow {
+                id: mr
                 width: list.width
                 row: d.modelData
                 now: root.now
-                selected: Mail.current !== null && Mail.current.id === d.modelData.id
-                onClicked: Mail.open(d.modelData)
+                selected: Mail.current !== null && Mail.current.id === d.modelData.id || MailMove.isSelected(d.modelData.id)
+                opacity: MailMove.dragging && MailMove.dragIds.indexOf(d.modelData.id) >= 0 ? 0.4 : 1
+                onClicked: {
+                    MailMove.clear();
+                    Mail.open(d.modelData);
+                }
+
+                // Over the row's own click: Ctrl or Shift selects, a press-drag
+                // carries the row (or the selection) to a folder.
+                Item {
+                    anchors.fill: parent
+                    TapHandler {
+                        acceptedModifiers: Qt.ControlModifier
+                        onTapped: MailMove.click(d.modelData, false)
+                    }
+                    TapHandler {
+                        acceptedModifiers: Qt.ShiftModifier
+                        onTapped: MailMove.click(d.modelData, true)
+                    }
+                    DragHandler {
+                        id: drag
+                        target: null
+                        acceptedButtons: Qt.LeftButton
+                        onActiveChanged: active ? MailMove.start(d.modelData) : MailMove.end()
+                        onCentroidChanged: if (active)
+                            MailMove.pos = centroid.scenePosition
+                    }
+                    // Gone mid-drag (the list changed under it): the drag ends.
+                    Component.onDestruction: if (drag.active)
+                        MailMove.end()
+                }
             }
         }
     }

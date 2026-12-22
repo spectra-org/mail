@@ -38,7 +38,11 @@ FocusScope {
                 Mail.page = "";
             return;
         }
-        if (e.key === Qt.Key_Escape && root.narrow && root.reading) {
+        if (e.key === Qt.Key_Escape && MailMove.selected.length > 0) {
+            MailMove.clear();
+        } else if (t === "z" && MailMove.undoable) {
+            MailMove.undo();
+        } else if (e.key === Qt.Key_Escape && root.narrow && root.reading) {
             root.reading = false;
         } else if (t === "j" || e.key === Qt.Key_Down) {
             list.step(1);
@@ -138,4 +142,12 @@ FocusScope {
         anchors.bottom: parent.bottom
         width: root.width
     }
+
+    MoveToast {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: foot.top
+        anchors.bottomMargin: Look.space.md
+    }
+
+    DragGhost {}
 }

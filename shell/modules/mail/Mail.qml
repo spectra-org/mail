@@ -20,6 +20,40 @@ Singleton {
     property var mailboxes: []
     property string view: "unified:inbox"
     property string query: ""
+    // A quick filter (QF1) over the view or the search: one of `filters`.
+    property string filter: ""
+    readonly property var filters: [
+        {
+            id: "",
+            name: "All",
+            icon: "",
+            query: ""
+        },
+        {
+            id: "unread",
+            name: "Unread",
+            icon: "mark_email_unread",
+            query: "is:unread"
+        },
+        {
+            id: "starred",
+            name: "Starred",
+            icon: "star",
+            query: "is:starred"
+        },
+        {
+            id: "files",
+            name: "Files",
+            icon: "attach_file",
+            query: "has:file"
+        },
+        {
+            id: "people",
+            name: "People",
+            icon: "person",
+            query: "is:person"
+        }
+    ]
     property var rows: []
     property int total: 0
     property bool loading: false
@@ -76,16 +110,28 @@ Singleton {
         });
     }
 
+    function setFilter(id: string): void {
+        filter = id;
+        refreshList();
+    }
+
     function refreshList(): void {
+        // Not under a drag: a new list would drop the dragged row's handler.
+        if (MailMove.dragging) {
+            MailMove.stale = true;
+            return;
+        }
         loading = true;
-        const asked = view + "\n" + query;
+        const f = filters.find(x => x.id === filter)?.query ?? "";
+        const q = [query, f].filter(s => s !== "").join(" ");
+        const asked = view + "\n" + q;
         MailLink.request({
             type: "list",
             view: view,
-            query: query,
+            query: q,
             limit: 200
         }, m => {
-            if (asked !== root.view + "\n" + root.query)
+            if (asked !== root.view + "\n" + [root.query, root.filters.find(x => x.id === root.filter)?.query ?? ""].filter(s => s !== "").join(" "))
                 return;
             root.loading = false;
             if (m.type === "list") {
@@ -116,6 +162,7 @@ Singleton {
     // the accounts page, as in the other apps.
     function show(id: string): void {
         page = "";
+        filter = "";
         view = id;
         query = "";
         current = null;
@@ -200,6 +247,8 @@ Singleton {
         }, m => {
             if (m.error)
                 root.error = m.error;
+            else
+                MailMove.moved(1, to.charAt(0).toUpperCase() + to.slice(1));
         });
         const i = rows.findIndex(r => current && r.id === current.id);
         rows = rows.filter(r => ids.indexOf(r.id) < 0 && !(current && r.thread === current.thread && r.account === current.account));

@@ -13,7 +13,7 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 | M7 | ["Not Thunderbird": the principles](M7-not-thunderbird.md) | accepted |
 | M8 | [The looks: MW1 with a collapsible sidebar, MA1, MR1, MC1 for replies, MS2](M8-looks.md) | accepted |
 | M9 | [HTML mail: as close to the original as possible, themed dark/light](M9-html-mail.md) | accepted |
-| M10 | [Organising mail: drag and drop, folders, inbox filters](M10-organising-mail.md) | proposed |
+| M10 | [Organising mail: drag and drop, folders, inbox filters](M10-organising-mail.md) | accepted (DD2, QF1); folders proposed |
 
 Accepted (you, 2026-12-22: "build it. as a separate repo ofc"): the picked variants only; what is parked stays parked, PA2 stays `researching`.
 

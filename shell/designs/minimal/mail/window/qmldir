@@ -14,3 +14,6 @@ StatusLine StatusLine.qml
 AccountChip AccountChip.qml
 Avatar Avatar.qml
 KeyCap KeyCap.qml
+QuickFilters QuickFilters.qml
+DragGhost DragGhost.qml
+MoveToast MoveToast.qml

@@ -130,6 +130,13 @@ Rectangle {
                         accent: root.slim
                         height: root.slim ? Look.control.md : Look.control.sm
                         trailing: acc.modelData.status === "sign_in" ? "key" : acc.modelData.status === "offline" ? "cloud_off" : acc.open ? "expand_less" : "expand_more"
+                        // A drag resting on a folded account unfolds it (DD2).
+                        spring: !acc.open && !root.slim
+                        onSprung: {
+                            const f = Object.assign({}, Mail.folded);
+                            f[acc.modelData.name] = false;
+                            Mail.folded = f;
+                        }
                         onClicked: {
                             if (root.slim) {
                                 Mail.show(acc.modelData.name + "/INBOX");
@@ -151,6 +158,8 @@ Rectangle {
                             count: modelData.role === "inbox" || modelData.role === "custom" ? modelData.unread : 0
                             accent: modelData.role === "inbox"
                             selected: Mail.view === modelData.id
+                            dropTo: modelData.id
+                            dropAccount: modelData.account
                             onClicked: Mail.show(modelData.id)
                         }
                     }
