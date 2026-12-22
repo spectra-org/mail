@@ -1,5 +1,5 @@
 # M8 The looks: MW1 with a collapsible sidebar, MA1, MR1, MC1 for replies, MS2
-Status: proposed (picks made, not built) · Source: you (2026-12-22: "MW1 and if its too wasteful maybe have left one collapsible to MW2 kinda thing?, MA1 MR1, MC1 but only like that when doing reply and not when writing new mail. Shell no bar badge! MS2, PA1 with bridge") + inferred (the details marked). Boards: `../designs/mockups/Mail*.dc.html`.
+Status: accepted · Source: you (2026-12-22: "MW1 and if its too wasteful maybe have left one collapsible to MW2 kinda thing?, MA1 MR1, MC1 but only like that when doing reply and not when writing new mail. Shell no bar badge! MS2, PA1 with bridge") + inferred (the details marked). Boards: `../designs/mockups/Mail*.dc.html`.
 
 **Picked (the defaults):**
 - **MW1** three panes: sidebar, list, conversation; the account as a named chip in unified lists.

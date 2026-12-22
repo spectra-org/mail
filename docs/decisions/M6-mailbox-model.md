@@ -1,5 +1,5 @@
 # M6 The mailbox model: labels in the core, unified and per-account views
-Status: proposed · Source: you (2026-12-22: "unified and separated inboxes") + inferred (the model).
+Status: accepted · Source: you (2026-12-22: "unified and separated inboxes") + inferred (the model).
 
 **Decision:**
 - **One model for all providers:** a message (per account) carries a set of **labels**; a label has a kind (`folder`: a message is in exactly one of them; `tag`: any number) and an optional **role** (inbox, sent, drafts, trash, spam, archive, all, starred). IMAP folders map to folder labels (roles from SPECIAL-USE or names), Gmail labels and Proton labels to tags (Proton's `Folders/` to folders, `Labels/` to tags, Starred to the flagged flag), JMAP mailboxes by their role. Moving = changing the folder label; labelling = adding a tag. The adapter maps; the domain never asks which provider.

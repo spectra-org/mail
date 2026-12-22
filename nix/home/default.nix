@@ -1,0 +1,62 @@
+# programs.spectra.mail: the mail app, with or without the shell. Proton
+# through Proton Mail Bridge: proton.runBridge adds Bridge and its user unit.
+{
+    config,
+    lib,
+    pkgs,
+    ...
+}: let
+    app = import ((import ../sources.nix).kit + "/nix/modules/lib/app.nix") {
+        name = "mail";
+        file = "mail.toml";
+        package = ../package.nix;
+        options = ../options/generated/mail.nix;
+        example = ''{ html.look = "adapted"; proton.bridge = "find"; }'';
+        what = ''
+            the mail app: spectra-mail, many accounts at once (IMAP/SMTP, Proton
+            through Bridge) with its window (with or without the shell)'';
+        unit = cfg: {
+            description = "Spectra mail service";
+            exec = "${cfg.package}/bin/spectra-mail serve";
+        };
+    };
+    cfg = config.programs.spectra.mail;
+in {
+    imports = [app];
+
+    options.programs.spectra.mail.proton = {
+        runBridge = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = ''
+                Run Proton Mail Bridge (needs a paid Proton plan and a keyring) as the
+                user unit `spectra-mail-bridge`. Its first sign-in: `protonmail-bridge --cli`
+                in a terminal while the unit is stopped. Off: Mail uses a Bridge you run yourself
+                (`services.protonmail-bridge`, Bridge's own app).'';
+        };
+        bridgePackage = lib.mkOption {
+            type = lib.types.package;
+            default = pkgs.protonmail-bridge;
+            defaultText = lib.literalExpression "pkgs.protonmail-bridge";
+            description = "The Proton Mail Bridge package runBridge uses.";
+        };
+    };
+
+    config = lib.mkIf (cfg.enable && cfg.proton.runBridge) {
+        home.packages = [cfg.proton.bridgePackage];
+        systemd.user.services.spectra-mail-bridge = {
+            Unit = {
+                Description = "Proton Mail Bridge for Spectra Mail";
+                After = ["graphical-session.target"];
+                PartOf = ["graphical-session.target"];
+            };
+            Service = {
+                ExecStart = "${cfg.proton.bridgePackage}/bin/protonmail-bridge --noninteractive";
+                Restart = "on-failure";
+            };
+            Install.WantedBy = ["graphical-session.target"];
+        };
+        # The service finds the unit's Bridge (bridge = "find").
+        systemd.user.services.spectra-mail.Unit.After = lib.mkIf config.programs.spectra.advanced.services.manage ["spectra-mail-bridge.service"];
+    };
+}

@@ -1,5 +1,5 @@
 # M3 Proton: through Bridge (PA1), Mail can run Bridge (optional)
-Status: proposed (PA1 picked); PA2 `researching` · Source: you (2026-12-22: "it must also directly support ProtonMail (that's the one I'm using)"; "PA1 with bridge, i want this to run the bridge though too but only optional ofc as not everyone uses that") + inferred (how, from `../research.md`).
+Status: accepted; PA2 `researching` · Source: you (2026-12-22: "it must also directly support ProtonMail (that's the one I'm using)"; "PA1 with bridge, i want this to run the bridge though too but only optional ofc as not everyone uses that") + inferred (how, from `../research.md`).
 
 **Needs a paid Proton plan:** Proton offers Bridge (IMAP/SMTP access) on Mail Plus and up, not on Free. Bridge also needs a keychain (secret-service, e.g. GNOME Keyring or KeePassXC, or `pass`).
 

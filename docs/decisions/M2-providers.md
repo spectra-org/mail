@@ -1,5 +1,5 @@
 # M2 Providers: a mail domain with ports, one adapter per provider
-Status: proposed (v1 adapters picked, you) · Source: you (2026-12-22: "Proton isn't the only thing it should be able to do; just like Outlook or Thunderbird it must be able to use SMTP, IMAP, etc. And as always we do this all with domain-driven design, so supporting one and adding support for others is easy") + inferred (the ports, the layout, the order).
+Status: accepted · Source: you (2026-12-22: "Proton isn't the only thing it should be able to do; just like Outlook or Thunderbird it must be able to use SMTP, IMAP, etc. And as always we do this all with domain-driven design, so supporting one and adding support for others is easy") + inferred (the ports, the layout, the order).
 
 **Decision:** the service is a provider-neutral **mail domain** with **ports** (traits); every provider is an **adapter** behind them. The domain never names a provider.
 

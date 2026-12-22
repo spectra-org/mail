@@ -1,0 +1,242 @@
+//! What the service sends its clients: accounts, the sidebar's views and
+//! mailboxes, list rows, conversations and bodies. Plain data; the domain
+//! behind it is the service's.
+
+use serde::{Deserialize, Serialize};
+
+/// A mailbox's (or folder label's) meaning across providers (M6).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    Inbox,
+    Sent,
+    Drafts,
+    Trash,
+    Spam,
+    Archive,
+    All,
+    Starred,
+    /// A folder or label of your own.
+    Custom,
+}
+
+impl Role {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Role::Inbox => "inbox",
+            Role::Sent => "sent",
+            Role::Drafts => "drafts",
+            Role::Trash => "trash",
+            Role::Spam => "spam",
+            Role::Archive => "archive",
+            Role::All => "all",
+            Role::Starred => "starred",
+            Role::Custom => "custom",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Role> {
+        [
+            Role::Inbox,
+            Role::Sent,
+            Role::Drafts,
+            Role::Trash,
+            Role::Spam,
+            Role::Archive,
+            Role::All,
+            Role::Starred,
+            Role::Custom,
+        ]
+        .into_iter()
+        .find(|r| r.as_str() == s)
+    }
+}
+
+/// How the service reaches an account now.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Status {
+    #[default]
+    Connecting,
+    Online,
+    /// Not reachable; the cache still reads (the error says why).
+    Offline,
+    /// The password was refused or is missing: sign in again.
+    SignIn,
+    /// Sync is off for it.
+    Off,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct AccountInfo {
+    pub name: String,
+    /// `imap` or `proton`.
+    pub kind: String,
+    pub address: String,
+    /// Every address it sends from (the address first, then the aliases).
+    pub identities: Vec<String>,
+    #[serde(default)]
+    pub display_name: String,
+    /// A theme role name (`mauve`): the chip in unified lists.
+    pub colour: String,
+    pub status: Status,
+    /// Why it is offline (no message text, no addresses).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub error: String,
+    /// Managed by the config (shown locked).
+    #[serde(default)]
+    pub managed: bool,
+    /// Unread in its inbox.
+    pub unread: u32,
+    /// Messages waiting in the outbox (changes and sends not yet done).
+    #[serde(default)]
+    pub pending: u32,
+    /// The spellcheck language its drafts use (remembered).
+    #[serde(default)]
+    pub spellcheck: String,
+    #[serde(default)]
+    pub signature: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MailboxInfo {
+    /// `<account>/<path>`.
+    pub id: String,
+    pub account: String,
+    /// The provider's path (`INBOX`, `Folders/Trips`).
+    pub path: String,
+    /// The name shown (the path's last part).
+    pub name: String,
+    pub role: Role,
+    /// `folder` (a mail is in one) or `tag` (any number, Proton's labels).
+    pub kind: String,
+    pub unread: u32,
+    pub total: u32,
+}
+
+/// A sidebar entry over every account: the unified views and your own.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ViewInfo {
+    /// `unified:inbox`, `unread`, `flagged`, `unified:drafts`,
+    /// `unified:sent`, `view:<n>`; a mailbox's view is its id.
+    pub id: String,
+    pub name: String,
+    /// A Material Symbols name.
+    pub icon: String,
+    pub unread: u32,
+}
+
+/// One list row: a conversation's newest mail in the view.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Row {
+    /// The newest message's id (`<account>:<n>`).
+    pub id: String,
+    pub account: String,
+    pub thread: String,
+    pub from_name: String,
+    pub from_addr: String,
+    pub subject: String,
+    pub snippet: String,
+    /// Seconds since the epoch.
+    pub date: i64,
+    pub unread: bool,
+    pub flagged: bool,
+    pub attachments: bool,
+    /// Messages in the conversation.
+    pub count: u32,
+    /// Has a draft (a reply being written).
+    #[serde(default)]
+    pub draft: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Attachment {
+    pub name: String,
+    pub mime: String,
+    pub size: u64,
+}
+
+/// A mail's body as the window draws it (M9): the text, and the
+/// sanitised, themed HTML when it has one.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Body {
+    pub text: String,
+    /// Sanitised: no scripts, no remote URL unless allowed.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub html: String,
+    /// Remote images and styles held back.
+    #[serde(default)]
+    pub blocked: u32,
+    /// This sender's remote content is allowed.
+    #[serde(default)]
+    pub allowed: bool,
+    /// `adapted` or `original`: the look the HTML is in.
+    #[serde(default)]
+    pub look: String,
+    /// Not fetched yet (offline and not in the cache).
+    #[serde(default)]
+    pub missing: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Message {
+    pub id: String,
+    pub account: String,
+    pub from_name: String,
+    pub from_addr: String,
+    pub to: Vec<String>,
+    #[serde(default)]
+    pub cc: Vec<String>,
+    pub subject: String,
+    pub date: i64,
+    pub unread: bool,
+    pub flagged: bool,
+    pub message_id: String,
+    #[serde(default)]
+    pub references: Vec<String>,
+    #[serde(default)]
+    pub attachments: Vec<Attachment>,
+    /// The body when asked (the newest and unread ones of a thread).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<Body>,
+}
+
+/// What a new mail or a reply carries to `send`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Draft {
+    pub account: String,
+    /// The from-address (one of the account's identities).
+    pub from: String,
+    pub to: Vec<String>,
+    pub cc: Vec<String>,
+    pub bcc: Vec<String>,
+    pub subject: String,
+    pub text: String,
+    /// The message replied to or forwarded (its id), for the headers.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub reply_to: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub forward_of: String,
+}
+
+/// What Add account found for an address.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Found {
+    /// `imap` or `proton`.
+    pub kind: String,
+    /// Where it came from: `known`, `ispdb`, `autoconfig`, `srv`, `guess`.
+    pub source: String,
+    /// The provider's name when known (`Fastmail`).
+    #[serde(default)]
+    pub provider: String,
+    pub imap: Option<crate::config::Server>,
+    pub smtp: Option<crate::config::Server>,
+    /// The sign-in name pattern's result (the address, or its local part).
+    pub username: String,
+    /// What is still needed: `password`, `bridge_password`, `servers`.
+    pub needs: Vec<String>,
+    /// A note for the page (an app password is needed, Bridge must run…).
+    #[serde(default)]
+    pub note: String,
+}

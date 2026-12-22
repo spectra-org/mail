@@ -1,5 +1,5 @@
 # M9 HTML mail: as close to the original as possible, themed dark/light like the shell
-Status: proposed (original/adapted and litehtml picked, you) · Source: you (2026-12-22: "should look as close to original intended as possible but if possible I'd like it to be themed dark/light like the shell"; the original/adapted idea: good; "I don't want to fork Quickshell!") + inferred (how; `../research.md`, "HTML mail"). Board: `../designs/mockups/MailHtml.dc.html`.
+Status: accepted · Source: you (2026-12-22: "should look as close to original intended as possible but if possible I'd like it to be themed dark/light like the shell"; the original/adapted idea: good; "I don't want to fork Quickshell!") + inferred (how; `../research.md`, "HTML mail"). Board: `../designs/mockups/MailHtml.dc.html`.
 
 **Decision (inferred):** one pipeline in the service, then a renderer in the window.
 1. **Make it safe (service, Rust):** sanitise (`ammonia`: no scripts, forms, iframes, event handlers, `<meta refresh>`), inline `cid:` parts as `data:` URLs, and **rewrite every remote URL** (images, CSS, fonts) to a blocked placeholder unless you allowed that sender (once, or always: state). So the renderer never sees a remote URL it may fetch, whichever renderer it is; links open only on your click, in your browser, with their domain shown.

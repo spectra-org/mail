@@ -1,5 +1,5 @@
 # M4 Accounts: many at once, kit accounts, keyring, OAuth2, autodetect
-Status: proposed · Source: you (2026-12-22: "multiple accounts supported at the same time") + the project rule "config files are for looks and behaviour, not logins" (you, 2026-11-23) + inferred (the rest).
+Status: accepted · Source: you (2026-12-22: "multiple accounts supported at the same time") + the project rule "config files are for looks and behaviour, not logins" (you, 2026-11-23) + inferred (the rest).
 
 **Decision:**
 - Accounts live in `<state>/mail/accounts.json` via `spectra-accounts` (store, watch, refs to secrets); config may declare accounts (merged, shown "managed by config"); `spectra-mail login <address>` and the window's Add account write the store and the keyring, never the config.

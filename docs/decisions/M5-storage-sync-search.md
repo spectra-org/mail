@@ -1,5 +1,5 @@
 # M5 Storage, sync and search
-Status: proposed · Source: inferred (all; nothing said yet).
+Status: accepted · Source: inferred (all; nothing said yet).
 
 **Decision:**
 - **Local cache in SQLite** (`<state>/mail/<account>.db` or one db; WAL): envelopes, flags, labels, threads, sync state; bodies as raw RFC 5322 blobs fetched on open and kept (a size cap, older bodies dropped and fetched again). Offline reading and a fast unified view without the network. Maildir/notmuch: not needed (no other tool reads our cache).

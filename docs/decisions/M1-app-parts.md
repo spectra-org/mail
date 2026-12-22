@@ -1,5 +1,5 @@
 # M1 The app and its parts
-Status: proposed · Source: you (2026-12-22: "an email client … multiple accounts supported at the same time with unified and separated inboxes, etc., a little like Thunderbird but I really hate Thunderbird"; "Shell no bar badge! MS2") + inferred (the parts, following the apps' pattern).
+Status: accepted · Source: you (2026-12-22: "an email client … multiple accounts supported at the same time with unified and separated inboxes, etc., a little like Thunderbird but I really hate Thunderbird"; "Shell no bar badge! MS2") + inferred (the parts, following the apps' pattern).
 
 **Decision (inferred, except the shell's part):** a Spectra app like music and calendar, its own repo `spectra-org/mail`:
 - `crates/mail-core` (`spectra-mail-core`): config types, wire types, the socket protocol (v1, `hello` with a `version`), paths and launch via `spectra-servicekit`. The window and the CLI use it.

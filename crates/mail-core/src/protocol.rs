@@ -1,0 +1,308 @@
+//! The service protocol: line JSON over the service's Unix socket
+//! (`paths::socket`), every message an object with a `type`. See
+//! docs/protocol.md.
+//!
+//! A client says `hello` with its role: the `app` (the Mail window) and the
+//! `cli` get everything; a `host` (a shell piece, none yet: M1) gets the
+//! accounts and counts only, never a sender, subject, address or body.
+
+use serde::{Deserialize, Serialize};
+
+use crate::model::{AccountInfo, Draft, Found, MailboxInfo, Message, Row, ViewInfo};
+
+/// Bumped on any change a peer of another version could misread.
+pub const VERSION: u32 = 1;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    App,
+    #[default]
+    Cli,
+    Host,
+}
+
+impl Role {
+    pub fn sees_mail(self) -> bool {
+        self != Role::Host
+    }
+}
+
+/// Client → service. A request carries a `seq` its answer brings back.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ClientMsg {
+    Hello {
+        #[serde(default)]
+        client: String,
+        #[serde(default)]
+        role: Role,
+    },
+    /// A host says a screen is shared: the window hides senders and subjects.
+    Host {
+        sharing: bool,
+    },
+    /// The sidebar: unified views, your views, each account's mailboxes.
+    Tree {
+        #[serde(default)]
+        seq: u64,
+    },
+    /// A view's rows (newest first), or a search over every account when
+    /// `query` is set (within the view).
+    List {
+        #[serde(default)]
+        seq: u64,
+        view: String,
+        #[serde(default)]
+        query: String,
+        #[serde(default)]
+        offset: u32,
+        #[serde(default)]
+        limit: u32,
+    },
+    /// A conversation: every message, bodies of the newest and the unread.
+    Thread {
+        #[serde(default)]
+        seq: u64,
+        account: String,
+        thread: String,
+    },
+    /// One message's body (`original`: the HTML as sent).
+    Body {
+        #[serde(default)]
+        seq: u64,
+        id: String,
+        #[serde(default)]
+        original: Option<bool>,
+    },
+    /// Read/unread and flagged, set at once and sent to the server after.
+    Mark {
+        #[serde(default)]
+        seq: u64,
+        ids: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        read: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        flagged: Option<bool>,
+    },
+    /// Moves to a role's mailbox (`archive`, `trash`, `spam`, `inbox`) or a
+    /// mailbox id.
+    Move {
+        #[serde(default)]
+        seq: u64,
+        ids: Vec<String>,
+        to: String,
+    },
+    /// Sends (through the outbox: retried while offline).
+    Send {
+        #[serde(default)]
+        seq: u64,
+        draft: Draft,
+    },
+    /// Fetches now (one account, or all).
+    Sync {
+        #[serde(default)]
+        seq: u64,
+        #[serde(default)]
+        account: String,
+    },
+    /// Add account, step one: what an address needs.
+    Discover {
+        #[serde(default)]
+        seq: u64,
+        address: String,
+    },
+    /// Add account, last step: checks the sign-in, then keeps the account
+    /// (accounts.json) and its password (the keyring, `mail/<name>`).
+    AddAccount {
+        #[serde(default)]
+        seq: u64,
+        account: crate::config::AccountConfig,
+        #[serde(default)]
+        password: String,
+    },
+    RemoveAccount {
+        #[serde(default)]
+        seq: u64,
+        name: String,
+    },
+    /// Remote content for a sender: allowed always, or not.
+    AllowRemote {
+        #[serde(default)]
+        seq: u64,
+        sender: String,
+        allow: bool,
+    },
+    /// "Show original" (`O`) for a sender, remembered.
+    Original {
+        #[serde(default)]
+        seq: u64,
+        sender: String,
+        on: bool,
+    },
+    /// A remembered setting (`sidebar`, `spellcheck:<account>`, …).
+    SetPref {
+        #[serde(default)]
+        seq: u64,
+        key: String,
+        value: serde_json::Value,
+    },
+    /// The window is to show this (`compose` opens a new mail).
+    Show {
+        #[serde(default)]
+        seq: u64,
+        #[serde(default)]
+        view: String,
+        #[serde(default)]
+        compose: bool,
+    },
+    Status {
+        #[serde(default)]
+        seq: u64,
+    },
+    Quit,
+}
+
+/// Service → client.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ServerMsg {
+    Hello {
+        version: u32,
+        pid: u32,
+        #[serde(default)]
+        build: String,
+        #[serde(default)]
+        exe: String,
+    },
+    /// On connect and on every change: accounts, counts, remembered settings.
+    State {
+        state: State,
+    },
+    /// Mail changed (`accounts`: which): lists and threads are stale.
+    Changed {
+        accounts: Vec<String>,
+    },
+    Tree {
+        seq: u64,
+        views: Vec<ViewInfo>,
+        mailboxes: Vec<MailboxInfo>,
+    },
+    List {
+        seq: u64,
+        view: String,
+        query: String,
+        rows: Vec<Row>,
+        total: u32,
+    },
+    Thread {
+        seq: u64,
+        account: String,
+        thread: String,
+        messages: Vec<Message>,
+    },
+    Body {
+        seq: u64,
+        id: String,
+        body: crate::model::Body,
+    },
+    Found {
+        seq: u64,
+        found: Found,
+    },
+    /// The window is to show this.
+    Show {
+        view: String,
+        compose: bool,
+    },
+    Done {
+        seq: u64,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        error: String,
+    },
+    Bye,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct State {
+    pub accounts: Vec<AccountInfo>,
+    /// Unread in every inbox.
+    pub unread: u32,
+    /// A screen is shared: hide senders and subjects.
+    pub sharing: bool,
+    /// Remembered settings (`sidebar`, `spellcheck:<account>`, …).
+    pub prefs: serde_json::Map<String, serde_json::Value>,
+    /// The config's window and HTML settings the window needs.
+    pub window: crate::config::Window,
+    pub html: crate::config::Html,
+    pub views: Vec<crate::config::View>,
+    pub keys: std::collections::BTreeMap<String, String>,
+}
+
+impl State {
+    /// The host's copy: counts only.
+    pub fn for_host(&self) -> State {
+        State {
+            accounts: self
+                .accounts
+                .iter()
+                .map(|a| AccountInfo {
+                    name: a.name.clone(),
+                    kind: a.kind.clone(),
+                    colour: a.colour.clone(),
+                    status: a.status,
+                    unread: a.unread,
+                    ..Default::default()
+                })
+                .collect(),
+            unread: self.unread,
+            sharing: self.sharing,
+            ..Default::default()
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wire_shapes() {
+        let m: ClientMsg =
+            serde_json::from_str(r#"{"type":"list","view":"unified:inbox"}"#).unwrap();
+        assert_eq!(
+            m,
+            ClientMsg::List {
+                seq: 0,
+                view: "unified:inbox".into(),
+                query: String::new(),
+                offset: 0,
+                limit: 0
+            }
+        );
+        let s = serde_json::to_string(&ServerMsg::Done {
+            seq: 3,
+            error: String::new(),
+        })
+        .unwrap();
+        assert_eq!(s, r#"{"type":"done","seq":3}"#);
+    }
+
+    #[test]
+    fn a_host_sees_no_address() {
+        let s = State {
+            accounts: vec![AccountInfo {
+                name: "work".into(),
+                address: "me@work.example".into(),
+                identities: vec!["me@work.example".into()],
+                unread: 3,
+                ..Default::default()
+            }],
+            unread: 3,
+            ..Default::default()
+        };
+        let t = serde_json::to_string(&s.for_host()).unwrap();
+        assert!(!t.contains("work.example"), "{t}");
+        assert!(t.contains("\"unread\":3"));
+    }
+}

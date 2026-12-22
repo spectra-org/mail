@@ -1,0 +1,165 @@
+//! The config's smaller tables.
+
+use serde::{Deserialize, Serialize};
+
+/// `[sync]`: how the service keeps the local cache.
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, schemars::JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Sync {
+    /// Bodies of mail from the last this many days are fetched and kept
+    /// (search finds their text); older ones are fetched when opened.
+    #[schemars(range(min = 1, max = 3650))]
+    pub bodies_days: u32,
+    /// Mailboxes other than the inbox are looked at this often (minutes);
+    /// the inbox is pushed (IMAP IDLE) where the server offers it.
+    #[schemars(range(min = 1, max = 1440))]
+    pub poll_minutes: u32,
+}
+
+impl Default for Sync {
+    fn default() -> Self {
+        Self {
+            bodies_days: 90,
+            poll_minutes: 5,
+        }
+    }
+}
+
+/// `[notifications]`: a notification per new mail, with its sender and
+/// subject, through the desktop's notification server (Spectra's daemon
+/// holds them while a screen is shared).
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, schemars::JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Notifications {
+    pub enable: bool,
+    /// Which mailboxes notify, by role (`inbox`) or name.
+    pub mailboxes: Vec<String>,
+}
+
+impl Default for Notifications {
+    fn default() -> Self {
+        Self {
+            enable: true,
+            mailboxes: vec!["inbox".into()],
+        }
+    }
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone, Copy, PartialEq, Eq, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Sidebar {
+    /// The tree (MA1).
+    Open,
+    /// The icon rail (MW2's).
+    Rail,
+}
+
+/// `[window]`: the Mail window.
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, schemars::JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Window {
+    /// How the sidebar starts the first time; after that the window keeps
+    /// what you left it at (`b`).
+    pub sidebar: Sidebar,
+    /// Below this window width (px) the sidebar starts as the rail.
+    #[schemars(range(min = 400, max = 4000))]
+    pub rail_below: u32,
+}
+
+impl Default for Window {
+    fn default() -> Self {
+        Self {
+            sidebar: Sidebar::Open,
+            rail_below: 1100,
+        }
+    }
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone, Copy, PartialEq, Eq, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum HtmlLook {
+    /// Themed like the shell: light mail darkened in a dark theme, hues kept.
+    Adapted,
+    /// As sent (a white page in a dark window).
+    Original,
+}
+
+/// `[html]`: HTML mail (M9).
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, schemars::JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Html {
+    /// `O` on a mail shows the other look, remembered per sender.
+    pub look: HtmlLook,
+    /// In a dark theme, dim images a little.
+    pub dim_images: bool,
+}
+
+impl Default for Html {
+    fn default() -> Self {
+        Self {
+            look: HtmlLook::Adapted,
+            dim_images: false,
+        }
+    }
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone, Copy, PartialEq, Eq, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Bridge {
+    /// Use a Bridge that runs; never start one.
+    Find,
+    /// Start `protonmail-bridge --noninteractive` when none runs, stop it on
+    /// quit (never a second one beside a running Bridge).
+    Run,
+}
+
+/// `[proton]`: Proton Mail through Proton Mail Bridge (M3).
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, schemars::JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Proton {
+    pub bridge: Bridge,
+    /// Bridge's IMAP port on 127.0.0.1.
+    pub imap_port: u16,
+    /// Bridge's SMTP port on 127.0.0.1.
+    pub smtp_port: u16,
+    /// Bridge's exported certificate (PEM), the only one trusted for it;
+    /// empty: Bridge's own file in its config dir.
+    pub cert: String,
+    /// The Bridge command for `bridge = "run"`.
+    pub command: String,
+}
+
+impl Default for Proton {
+    fn default() -> Self {
+        Self {
+            bridge: Bridge::Find,
+            imap_port: 1143,
+            smtp_port: 1025,
+            cert: String::new(),
+            command: "protonmail-bridge".into(),
+        }
+    }
+}
+
+/// `[discover]`: how Add account finds a provider's settings.
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, schemars::JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Discover {
+    /// Ask Thunderbird's database (autoconfig.thunderbird.net) about the
+    /// address's domain (only the domain is sent).
+    pub ispdb: bool,
+}
+
+impl Default for Discover {
+    fn default() -> Self {
+        Self { ispdb: true }
+    }
+}
+
+/// `[[views]]`: a smart view.
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Default, schemars::JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct View {
+    pub name: String,
+    pub query: String,
+}

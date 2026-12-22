@@ -4,15 +4,17 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 
 | # | Decision | Status |
 | --- | --- | --- |
-| M1 | [The app and its parts: service, window, notifications only in the shell](M1-app-parts.md) | proposed |
-| M2 | [Providers: a mail domain with ports, one adapter per provider; v1 IMAP/SMTP + Proton](M2-providers.md) | proposed (v1 picked, you) |
-| M3 | [Proton: through Bridge (PA1), Mail can run Bridge (optional)](M3-proton.md) | proposed (PA1 picked, you) |
-| M4 | [Accounts: many at once, kit accounts, keyring, OAuth2, autodetect](M4-accounts.md) | proposed |
-| M5 | [Storage, sync and search: SQLite cache + FTS5, IDLE/CONDSTORE](M5-storage-sync-search.md) | proposed |
-| M6 | [The mailbox model: labels in the core, unified and per-account views](M6-mailbox-model.md) | proposed |
-| M7 | ["Not Thunderbird": the principles](M7-not-thunderbird.md) | proposed |
-| M8 | [The looks: MW1 with a collapsible sidebar, MA1, MR1, MC1 for replies, MS2](M8-looks.md) | proposed (picked, you) |
-| M9 | [HTML mail: as close to the original as possible, themed dark/light](M9-html-mail.md) | proposed (litehtml for v1, you) |
+| M1 | [The app and its parts: service, window, notifications only in the shell](M1-app-parts.md) | accepted |
+| M2 | [Providers: a mail domain with ports, one adapter per provider; v1 IMAP/SMTP + Proton](M2-providers.md) | accepted |
+| M3 | [Proton: through Bridge (PA1), Mail can run Bridge (optional)](M3-proton.md) | accepted |
+| M4 | [Accounts: many at once, kit accounts, keyring, OAuth2, autodetect](M4-accounts.md) | accepted |
+| M5 | [Storage, sync and search: SQLite cache + FTS5, IDLE/CONDSTORE](M5-storage-sync-search.md) | accepted |
+| M6 | [The mailbox model: labels in the core, unified and per-account views](M6-mailbox-model.md) | accepted |
+| M7 | ["Not Thunderbird": the principles](M7-not-thunderbird.md) | accepted |
+| M8 | [The looks: MW1 with a collapsible sidebar, MA1, MR1, MC1 for replies, MS2](M8-looks.md) | accepted |
+| M9 | [HTML mail: as close to the original as possible, themed dark/light](M9-html-mail.md) | accepted |
+
+Accepted (you, 2026-12-22: "build it. as a separate repo ofc"): the picked variants only; what is parked stays parked, PA2 stays `researching`.
 
 ## Picked so far (you, 2026-12-22)
 - Looks (M8): MW1 with the sidebar collapsible to MW2's rail, MA1, MR1, MC1 for replies (new mail in MC2's window), MS2 (no bar badge).

@@ -1,5 +1,5 @@
 # M7 "Not Thunderbird": the principles
-Status: proposed · Source: you (2026-12-22: "a little like Thunderbird but I really hate Thunderbird"; asked what: "everything: that it's huge, not configurable, spellcheck resets every day, ...") + inferred (marked).
+Status: accepted · Source: you (2026-12-22: "a little like Thunderbird but I really hate Thunderbird"; asked what: "everything: that it's huge, not configurable, spellcheck resets every day, ...") + inferred (marked).
 
 **What you hate (you):** it is **huge**; it is **not configurable**; **settings don't stick** (spellcheck resets every day); "everything".
 **Likely too (inferred):** a cluttered window (toolbars, tabs, menus, spaces bar), a dated look that ignores the desktop's theme, slow start and indexing, popups and modal dialogs (account wizard, "are you sure", update nags), profiles and prefs.js, settings spread over many dialogs.
