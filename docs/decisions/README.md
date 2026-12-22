@@ -21,6 +21,8 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 - HTML mail (M9): as close to the original as possible, themed dark/light like the shell (original/adapted: good); litehtml renders it in v1, no Quickshell fork.
 - Proton plan: paid; Bridge's first sign-in via its CLI in a terminal now, PA1b later (M3).
 - Notifications: sender and subject (M1).
+- A checked budget (M7): window open under 1 s, under 150 MB with two accounts (numbers inferred), a probe in CI.
+- Dimming images in dark mode: a setting, off by default (M9).
 - What to avoid (M7): huge, not configurable, settings that don't stick (spellcheck resetting).
 
 ## Later (parked)
@@ -30,5 +32,4 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 - A web engine for HTML mail only through an upstream Quickshell contribution (a startup pragma that calls `QtWebEngineQuick::initialize()`), never a fork (you: "I don't want to fork Quickshell!") (M9 R1).
 
 ## Questions for you
-1. A memory/start-time budget to hold Mail to (M7)?
-2. Dim images in the adapted dark look (M9)?
+None open right now; each decision's **Open** line lists the smaller ones.
