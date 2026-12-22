@@ -67,7 +67,10 @@ Rectangle {
                 kind: "tonal"
                 icon: "open_in_new"
                 text: "Open"
-                onClicked: AppScope.openUrl("file://" + encodeURI(root.p.path))
+                onClicked: {
+                    AppScope.openUrl("file://" + encodeURI(root.p.path));
+                    MailFiles.preview = null;
+                }
             }
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
@@ -81,9 +84,12 @@ Rectangle {
 
     FileDialog {
         id: dialog
+        // Qt's own: the native GTK one aborts without GSettings schemas.
+        options: FileDialog.DontUseNativeDialog
         title: "Save picture"
         fileMode: FileDialog.SaveFile
-        selectedFile: "file://" + encodeURI((StandardPaths.writableLocation(StandardPaths.DownloadLocation) + "").replace("file://", "") + "/" + (root.p?.name ?? "picture"))
+        currentFolder: StandardPaths.writableLocation(StandardPaths.DownloadLocation)
+        selectedFile: currentFolder + "/" + encodeURIComponent(root.p?.name ?? "picture")
         onAccepted: MailFiles.save(root.p.id, root.p.index, selectedFile)
     }
 }

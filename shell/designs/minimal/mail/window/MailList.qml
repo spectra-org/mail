@@ -121,28 +121,47 @@ Item {
                     Mail.open(d.modelData);
                 }
 
-                // Over the row's own click: Ctrl or Shift selects, a press-drag
-                // carries the row (or the selection) to a folder.
-                Item {
+                // Over the row's own click: a click opens, Ctrl or Shift selects,
+                // a press-drag carries the row (or the selection) to a folder.
+                MouseArea {
+                    id: drag
+                    property point from
+                    property bool active: false
+                    property bool dragged: false
                     anchors.fill: parent
-                    TapHandler {
-                        acceptedModifiers: Qt.ControlModifier
-                        onTapped: MailMove.click(d.modelData, false)
+                    cursorShape: Qt.PointingHandCursor
+                    preventStealing: true
+                    onPressed: m => {
+                        from = Qt.point(m.x, m.y);
+                        dragged = false;
                     }
-                    TapHandler {
-                        acceptedModifiers: Qt.ShiftModifier
-                        onTapped: MailMove.click(d.modelData, true)
+                    onPositionChanged: m => {
+                        if (!active && Math.hypot(m.x - from.x, m.y - from.y) > Qt.styleHints.startDragDistance) {
+                            active = true;
+                            dragged = true;
+                            MailMove.start(d.modelData);
+                        }
+                        if (active)
+                            MailMove.pos = mapToItem(null, m.x, m.y);
                     }
-                    DragHandler {
-                        id: drag
-                        target: null
-                        acceptedButtons: Qt.LeftButton
-                        onActiveChanged: active ? MailMove.start(d.modelData) : MailMove.end()
-                        onCentroidChanged: if (active)
-                            MailMove.pos = centroid.scenePosition
+                    onReleased: if (active) {
+                        active = false;
+                        MailMove.end();
+                    }
+                    onCanceled: if (active) {
+                        active = false;
+                        MailMove.end();
+                    }
+                    onClicked: m => {
+                        if (dragged)
+                            return;
+                        if (m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))
+                            MailMove.click(d.modelData, (m.modifiers & Qt.ShiftModifier) !== 0);
+                        else
+                            mr.clicked();
                     }
                     // Gone mid-drag (the list changed under it): the drag ends.
-                    Component.onDestruction: if (drag.active)
+                    Component.onDestruction: if (active)
                         MailMove.end()
                 }
             }

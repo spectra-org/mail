@@ -93,9 +93,12 @@ Rectangle {
 
     FileDialog {
         id: dialog
+        // Qt's own: the native GTK one aborts without GSettings schemas.
+        options: FileDialog.DontUseNativeDialog
         title: "Save attachment"
         fileMode: FileDialog.SaveFile
-        selectedFile: "file://" + encodeURI((StandardPaths.writableLocation(StandardPaths.DownloadLocation) + "").replace("file://", "") + "/" + (root.attachment.name ?? "attachment"))
+        currentFolder: StandardPaths.writableLocation(StandardPaths.DownloadLocation)
+        selectedFile: currentFolder + "/" + encodeURIComponent(root.attachment.name ?? "attachment")
         onAccepted: MailFiles.save(root.messageId, root.part, selectedFile)
     }
 }
