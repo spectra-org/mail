@@ -25,7 +25,8 @@
     # The configured spellcheck languages, else the session's (home.language.base).
     langs = let
         set = cfg.settings.compose.spellcheck or null;
-        base = lib.head (lib.splitString "." (config.home.language.base or ""));
+        b = config.home.language.base or null;
+        base = if b == null then "" else lib.head (lib.splitString "." b);
     in
         if set != null && set != []
         then lib.toList set
