@@ -1,5 +1,5 @@
 # M17 A refused Bridge login is tried again before the sign-in banner
-Status: accepted · Source: you (2026-12-23: the proton account asked to sign in again after a reboot; "an auth failure on a Bridge account … is treated as transient: retry with backoff for a bounded time before showing the sign-in banner … a real wrong password must still end in the banner") + inferred (the cause, the numbers).
+Status: done · Source: you (2026-12-23: the proton account asked to sign in again after a reboot; "an auth failure on a Bridge account … is treated as transient: retry with backoff for a bounded time before showing the sign-in banner … a real wrong password must still end in the banner") + inferred (the cause, the numbers).
 
 **Cause (inferred, from Bridge's log of 2026-12-23):** Bridge opens its IMAP port before it has loaded its users (port 11:54:21.900, the user's IMAP side 11:54:23.050). Mail, started in the same second, logged in at 22.285 and got `NO no such user`, which IMAP can't tell from a wrong password; the worker showed the sign-in banner and tried again only after 300 s (it then worked). systemd's `After=` can't help: Bridge's unit is `Type=simple` and says nothing when its users are loaded.
 

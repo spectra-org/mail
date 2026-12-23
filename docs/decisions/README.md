@@ -20,7 +20,7 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 | M14 | [HTML colours and boxes: designed mail on its paper (HR1a) or adapted on demand (HR1c), plain mail themed, never unreadable; Load this time (RC1a); centred fixed columns](M14-html-colours.md) | accepted |
 | M15 | [An engine for HTML mail: litehtml in a QML plugin of our own (a spike)](M15-html-engine.md) | proposed |
 | M16 | [Inbox categories (ours, from headers: Bridge has none) and labels (Bridge's `Labels/` folders): CT1a tabs, LB1a chips and a picker](M16-categories-labels.md) | proposed (CT1a, LB1a built) |
-| M17 | [A refused Bridge login is tried again for 2 min before the sign-in banner (Bridge loads its users after its port opens)](M17-bridge-start.md) | accepted (built) |
+| M17 | [A refused Bridge login is tried again for 2 min before the sign-in banner (Bridge loads its users after its port opens)](M17-bridge-start.md) | done |
 
 Accepted (you, 2026-12-22: "build it. as a separate repo ofc"): the picked variants only; what is parked stays parked, PA2 stays `researching`.
 
