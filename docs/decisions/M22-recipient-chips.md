@@ -21,5 +21,6 @@ Status: accepted (RC1) · Source: you (2026-12-23: recipients in To/Cc/Bcc shoul
 - A group stays the GroupChip above the field (as before, not inline as drawn): it unfolds to its members, which an inline chip could not. Its members are drawn as small chips with initials (the filled `person` glyph rendered garbled).
 - Paste (an Open): a pasted text with a separator, or several bare addresses separated by spaces, becomes one chip each (split on commas, semicolons and new lines outside quotes and angle brackets, so `"Lindqvist, Maya" <m@x>` stays one); one address alone is pasted as text to edit. A name with a comma is stored quoted.
 - An invalid address: anything without one @ followed by a dotted domain; it blocks Send (also Ctrl+Enter) with "Fix or remove: …"; a draft still saves it as text (M18: Bridge gets only valid ones in To/Cc/Bcc).
+- Text still being typed (no chip yet) never counts as invalid, so Send does not grey while typing; Send or Ctrl+Enter first turns it into a chip and refuses with "Not an address: …" if that chip is invalid.
 - While sharing the compose window now shows To/Cc/Bcc (hidden before) as grey chips with a "sharing" mark and no typed text; the inline reply's To stays hidden as before.
 - The stranger's Add to contacts runs M19's add; its Undo toast shows in the window it came from.

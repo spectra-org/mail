@@ -30,7 +30,7 @@ AppWindow {
     readonly property alias to: recips.to
     readonly property alias cc: recips.cc
     readonly property alias bcc: recips.bcc
-    // Recipients that are no address: Send waits until they are fixed (M22).
+    // Chips that are no address (not the text being typed): Send waits until they are fixed (M22).
     readonly property var invalid: recips.invalid
 
     title: "New mail"
@@ -99,6 +99,7 @@ AppWindow {
     function send(): void {
         if (!identity)
             return;
+        recips.commit();
         if (invalid.length > 0) {
             error = "Not an address: " + invalid.join(", ");
             return;

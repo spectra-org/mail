@@ -22,6 +22,13 @@ Column {
     readonly property var invalid: to.invalid.concat(cc.invalid, bcc.invalid)
     signal touched
 
+    // Typed text becomes chips (Send does this before it checks them).
+    function commit(): void {
+        to.commit();
+        cc.commit();
+        bcc.commit();
+    }
+
     spacing: Look.space.sm
 
     Row {

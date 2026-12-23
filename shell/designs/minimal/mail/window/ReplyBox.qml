@@ -96,6 +96,7 @@ Rectangle {
     }
 
     function send(): void {
+        to.commit();
         if (to.invalid.length > 0) {
             error = "Not an address: " + to.invalid.join(", ");
             return;

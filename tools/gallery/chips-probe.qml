@@ -131,13 +131,28 @@ ShellRoot {
             key(Qt.Key_Backspace, 2);
             root.check(root.compose.invalid.length === 0 && send.enabled, "Send stayed blocked after removing it");
 
+            for (const c of "ana@exa")
+                type(c);
+            root.check(root.compose.invalid.length === 0 && send.enabled, "typing a half address greyed Send: " + JSON.stringify(root.compose.invalid));
+            root.compose.send();
+            root.check(!root.compose.sending && root.compose.error === "Not an address: ana@exa" && to.typing === "", "Send did not refuse the pending half address: '" + root.compose.error + "' typing '" + to.typing + "'");
+            key(Qt.Key_Backspace, 2);
+            root.check(root.compose.invalid.length === 0 && send.enabled, "Send stayed blocked after removing the pending chip");
+            for (const c of "ana@example.org")
+                type(c);
+            root.check(send.enabled, "typing a valid address greyed Send");
+            root.compose.send();
+            root.check(to.chips.indexOf("ana@example.org") >= 0 && root.compose.error.indexOf("Not an address") !== 0, "a valid pending address was not committed and sent: '" + root.compose.error + "'");
+            root.compose.sending = false;
+            root.compose.error = "";
+
             const d = root.compose.draft();
-            root.check(root.same(d.to, ["M. Lindqvist <maya@example.org>", "Ana <ana@x.org>", '"Lindqvist, Maya" <m@x.org>', "b@y.org", "c@z.org", "x@y.org"]), "the draft's To is not the plain list: " + JSON.stringify(d.to));
+            root.check(root.same(d.to, ["M. Lindqvist <maya@example.org>", "Ana <ana@x.org>", '"Lindqvist, Maya" <m@x.org>', "b@y.org", "c@z.org", "x@y.org", "ana@example.org"]), "the draft's To is not the plain list: " + JSON.stringify(d.to));
 
             for (const c of "t@u.org")
                 type(c);
             key(Qt.Key_Tab);
-            root.check(to.chips.length === 7, "Tab did not make a chip");
+            root.check(to.chips.length === 8, "Tab did not make a chip");
             root.check(!to.focused, "Tab stayed in the field");
 
             console.log(root.fails.length === 0 ? "GALLERY OK chips" : "GALLERY FAIL chips: " + root.fails.join("; "));

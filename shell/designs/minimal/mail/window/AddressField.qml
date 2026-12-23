@@ -38,7 +38,8 @@ Column {
     property bool _own: false
     property bool _setting: false
     readonly property var addresses: Addr.all(text)
-    readonly property var invalid: addresses.filter(a => !Addr.parse(a).valid)
+    // Chips only: the text being typed never counts (Send must not flicker).
+    readonly property var invalid: chips.filter(a => !Addr.parse(a).valid)
     readonly property string typing: box.input.text.trim()
     readonly property bool focused: box.focused
     signal edited
