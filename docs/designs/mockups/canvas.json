@@ -145,6 +145,14 @@
             "h": 2450,
             "page": "mail",
             "title": "Inbox categories (CT1a tabs, recommended and built; CT1b chips in the quick-filter row; CT1c in the sidebar) and labels (LB1a chips on rows and in the conversation with a picker, recommended and built; LB1b dots; LB1c a drop on a label)"
+        },
+        "MailSpell.dc.html": {
+            "x": 15640,
+            "y": 7600,
+            "w": 1440,
+            "h": 2200,
+            "page": "mail",
+            "title": "Spellcheck in compose: SP1a wavy underline + menu (recommended, built), SP1b dotted + a strip, SP1c checked at Send; the language chip"
         }
     },
     "order": [
@@ -165,7 +173,8 @@
         "MailOneAccount.dc.html",
         "ContactsCompose.dc.html",
         "MailHtmlColours.dc.html",
-        "MailCategories.dc.html"
+        "MailCategories.dc.html",
+        "MailSpell.dc.html"
     ],
     "pages": [
         {

@@ -1,0 +1,13 @@
+[package]
+name = "spectra-spell"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+# Spellchecking for a text editor: no Mail type in it (it can move to the kit
+# as it is once a second app needs it).
+[dependencies]
+spellbook = "0.4.2"
+
+[dev-dependencies]
+tempfile = "3.27.0"

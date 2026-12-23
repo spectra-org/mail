@@ -317,6 +317,26 @@ pub enum ClientMsg {
         key: String,
         value: serde_json::Value,
     },
+    /// The misspelled words of a draft's text in `lang` (`spelled`).
+    Spell {
+        #[serde(default)]
+        seq: u64,
+        lang: String,
+        text: String,
+    },
+    /// Suggestions for one word in `lang` (`suggestions`).
+    Suggest {
+        #[serde(default)]
+        seq: u64,
+        lang: String,
+        word: String,
+    },
+    /// Adds a word to the personal dictionary (kept, every language).
+    LearnWord {
+        #[serde(default)]
+        seq: u64,
+        word: String,
+    },
     /// The window is to show this (`compose` opens a new mail).
     Show {
         #[serde(default)]
@@ -412,6 +432,15 @@ pub enum ServerMsg {
         seq: u64,
         contacts: Vec<String>,
     },
+    /// The misspelled words: `[start, end)` in UTF-16 units of the text.
+    Spelled {
+        seq: u64,
+        bad: Vec<[u32; 2]>,
+    },
+    Suggestions {
+        seq: u64,
+        words: Vec<String>,
+    },
     Completions {
         seq: u64,
         items: Vec<crate::recipients::Completion>,
@@ -474,6 +503,19 @@ pub struct State {
     pub views: Vec<crate::config::View>,
     pub keys: std::collections::BTreeMap<String, String>,
     pub compose: crate::config::Compose,
+    pub spell: Spelling,
+}
+
+/// The compose window's spellcheck languages.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Spelling {
+    /// The one drafts use: the one picked last, else the config's first.
+    pub language: String,
+    /// What the switch offers: the config's, then every installed one.
+    pub languages: Vec<String>,
+    /// The ones with a dictionary installed.
+    pub installed: Vec<String>,
 }
 
 impl State {

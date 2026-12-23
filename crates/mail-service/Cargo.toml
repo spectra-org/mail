@@ -46,6 +46,7 @@ zbus = { version = "6.1.0", default-features = false, features = [
 ] }
 spectra-accounts = { git = "https://github.com/spectra-org/kit", branch = "master" }
 spectra-mail-core = { path = "../mail-core" }
+spectra-spell = { path = "../spell" }
 spectra-portal = { git = "https://github.com/spectra-org/kit", branch = "master" }
 spectra-qsapp = { git = "https://github.com/spectra-org/kit", branch = "master" }
 spectra-rt = { git = "https://github.com/spectra-org/kit", branch = "master" }

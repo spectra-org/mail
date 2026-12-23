@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mail spellcheck in compose: SP1a wavy underline + menu (recommended), SP1b dotted underline + a suggestion strip, SP1c checked at Send</title>
+<!-- Static HTML: open it in any browser. Decision M7 (spellcheck). Real scale; sizes from the kit's Look.qml only. Catppuccin Macchiato. Every name and address is made up. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;family=Rubik:wght@300;400;500&amp;display=block">
+<style>
+:root{--crust:#181926;--mantle:#1e2030;--cont:#1e2030;--surf:#24273a;--hi:#363a4f;--hi2:#494d64;--tx:#cad3f5;--tx2:#a5adcb;--tx3:#6e738d;
+  --pri:#8aadf4;--pric:#363f5c;--yel:#eed49f;--red:#ed8796;--grn:#a6da95}
+*{box-sizing:border-box}
+body{margin:0;background:var(--crust);font-family:Rubik,sans-serif;color:var(--tx);font-size:13px}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;line-height:1;font-feature-settings:'liga';display:inline-block;vertical-align:middle}
+code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);border-radius:6px;padding:1px 6px}
+.board{padding:48px 60px 72px;display:flex;flex-direction:column;gap:40px}
+.intro h1{margin:0 0 8px;font-size:28px;font-weight:500}
+.intro p{margin:0 0 6px;font-size:15px;line-height:1.55;color:var(--tx2);max-width:1300px}
+.intro b{font-weight:500;color:var(--tx)}
+.decide{border:2px solid var(--yel);border-radius:17px;padding:16px 22px;background:var(--cont);display:flex;flex-direction:column;gap:6px;max-width:1300px}
+.decide>b{font:500 17px Rubik;color:var(--yel)}
+.decide>span{font:400 15px/1.55 Rubik;color:var(--tx)}
+.var{display:flex;flex-direction:column;gap:12px}
+.vt{display:flex;align-items:baseline;gap:12px}
+.vt .tag{font:500 15px Rubik;color:var(--crust);background:var(--pri);border-radius:8px;padding:3px 10px}
+.vt .tag.rec{background:var(--grn)}
+.vt h2{margin:0;font:500 20px Rubik}
+.vt .recl{font:500 13px Rubik;color:var(--grn)}
+.note{font:400 14px/1.55 Rubik;color:var(--tx2);max-width:1300px}
+.note b{color:var(--tx);font-weight:500}
+.win{width:720px;background:var(--surf);border-radius:17px;outline:1px solid var(--hi);padding:20px;display:flex;flex-direction:column;gap:8px;position:relative}
+.h{font:400 24px Rubik;padding-bottom:8px}
+.f{display:flex;align-items:center;gap:10px;height:40px;border-radius:12px;background:var(--hi);padding:0 12px;color:var(--tx2)}
+.box{background:var(--hi);border-radius:8px;padding:12px;height:220px;font:400 14px/1.6 Rubik;color:var(--tx);position:relative}
+.q{color:var(--tx3)}
+.wavy{text-decoration:underline wavy var(--red);text-decoration-thickness:1.5px;text-underline-offset:3px}
+.dotted{text-decoration:underline dotted var(--tx3);text-decoration-thickness:2px;text-underline-offset:3px}
+.cur{background:var(--pric);border-radius:3px}
+.foot{display:flex;align-items:center;gap:8px}
+.btn{height:40px;border-radius:20px;padding:0 18px;display:flex;align-items:center;gap:8px;font:500 13px Rubik;background:var(--pri);color:var(--crust)}
+.btn.t{background:var(--pric);color:var(--pri)}
+.chip{height:32px;border-radius:16px;padding:0 12px;display:flex;align-items:center;gap:6px;font:500 12px Rubik;background:var(--hi);color:var(--tx2)}
+.hint{font:400 12px Rubik;color:var(--tx3)}
+.menu{position:absolute;background:var(--mantle);border-radius:12px;outline:1px solid var(--hi2);padding:6px;width:220px;box-shadow:0 8px 24px rgba(0,0,0,.4);font:400 13px Rubik}
+.menu div{height:32px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:8px}
+.menu .on{background:var(--pric)}
+.menu .sep{height:1px;background:var(--hi2);margin:4px 6px;padding:0}
+.menu .s{font-weight:500}
+.strip{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:var(--mantle)}
+.strip .w{font:500 12px Rubik;color:var(--red);padding-right:4px}
+.sum{border-radius:12px;background:var(--mantle);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+</style>
+</head>
+<body>
+<div class="board">
+<div class="intro">
+<h1>Spellcheck in the compose window</h1>
+<p>One language for Mail, not per account (you, 2026-12-23). <code>[compose] spellcheck = "de_DE"</code> or a list; default the system locale. The language you switch to sticks for every later draft (never resets, M7). Words in quoted lines (<code>&gt;</code>), links, addresses and words with digits are never marked. <b>Add to dictionary</b> keeps a personal word list in Mail's state; <b>Ignore</b> lasts for this draft. The same in the inline reply.</p>
+</div>
+<div class="decide"><b>To decide</b><span>How a misspelling shows and how you fix it: SP1a, SP1b or SP1c. Where the language switch sits: the chip in the foot (all three).</span></div>
+
+<div class="var">
+<div class="vt"><span class="tag rec">SP1a</span><h2>Wavy underline, a menu on right-click or Ctrl+.</h2><span class="recl">recommended</span></div>
+<div class="win">
+<div class="h">New mail</div>
+<div class="f"><span class="ms">person</span>Mira Okafor</div>
+<div class="f"><span class="ms">subject</span>Friday</div>
+<div class="box">Hi Mira,<br><br>thanks for the <span class="wavy cur">recomendation</span>, I'll bring the <span class="wavy">documnets</span> on Friday.<br>The slides are at https://example.org/q4-draft.<br><br><span class="q">&gt; Could you send me the docuemnts before?</span>
+<div class="menu" style="left:150px;top:62px"><div class="s on">recommendation</div><div class="s">commendation</div><div class="sep"></div><div><span class="ms" style="font-size:18px">library_add</span>Add to dictionary</div><div><span class="ms" style="font-size:18px">visibility_off</span>Ignore</div></div>
+</div>
+<div class="foot"><div class="btn"><span class="ms">send</span>Send</div><div class="btn t">Discard</div><div class="chip"><span class="ms" style="font-size:16px">spellcheck</span>en_US</div><span class="hint">Ctrl+Enter sends · Esc keeps it as a draft</span></div>
+</div>
+<div class="note"><b>Like every editor you know:</b> the error colour, a wavy line under the word; right-click (or Ctrl+. at the cursor) opens up to five suggestions, Add to dictionary, Ignore. A press on the chip takes the next language (the configured list, then the dictionaries installed); the pick is remembered. The quoted line and the link stay unmarked.</div>
+</div>
+
+<div class="var">
+<div class="vt"><span class="tag">SP1b</span><h2>Quiet dotted underline, a strip when the cursor is in the word</h2></div>
+<div class="win">
+<div class="h">New mail</div>
+<div class="f"><span class="ms">person</span>Mira Okafor</div>
+<div class="f"><span class="ms">subject</span>Friday</div>
+<div class="box">Hi Mira,<br><br>thanks for the <span class="dotted cur">recomendation</span>, I'll bring the <span class="dotted">documnets</span> on Friday.<br>The slides are at https://example.org/q4-draft.<br><br><span class="q">&gt; Could you send me the docuemnts before?</span></div>
+<div class="strip"><span class="w">recomendation</span><div class="chip">recommendation</div><div class="chip">commendation</div><div class="chip"><span class="ms" style="font-size:16px">library_add</span>Add</div><div class="chip"><span class="ms" style="font-size:16px">visibility_off</span>Ignore</div></div>
+<div class="foot"><div class="btn"><span class="ms">send</span>Send</div><div class="btn t">Discard</div><div class="chip"><span class="ms" style="font-size:16px">spellcheck</span>en_US</div></div>
+</div>
+<div class="note">Calmer (outline colour, dotted); no right-click needed: with the cursor in a marked word a strip above the foot offers the fixes (Alt+1…5 picks). Costs a row of height while it shows and moves the layout.</div>
+</div>
+
+<div class="var">
+<div class="vt"><span class="tag">SP1c</span><h2>Nothing while you type; checked at Send</h2></div>
+<div class="win">
+<div class="h">New mail</div>
+<div class="f"><span class="ms">person</span>Mira Okafor</div>
+<div class="f"><span class="ms">subject</span>Friday</div>
+<div class="box">Hi Mira,<br><br>thanks for the <span class="wavy">recomendation</span>, I'll bring the <span class="wavy">documnets</span> on Friday.<br>The slides are at https://example.org/q4-draft.</div>
+<div class="sum"><span>2 words may be misspelled: <b>recomendation</b>, <b>documnets</b></span><div class="foot"><div class="btn">Send anyway</div><div class="btn t">Fix them</div></div></div>
+</div>
+<div class="note">Thunderbird's "check before sending": no marks while writing, one stop at Send. An extra step on every mail with a name in it; not recommended.</div>
+</div>
+</div>
+</body>
+</html>

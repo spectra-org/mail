@@ -8,6 +8,9 @@
     copyDesktopItems,
     quickshell,
     xdg-utils,
+    hunspellDicts,
+    # Spellcheck dictionaries always there (the home module adds the configured ones).
+    dictionaries ? [hunspellDicts.en_US],
     callPackage,
     spectra-workspace ? callPackage ./workspace.nix {},
     spectra-qml-kit ? callPackage ((import ./sources.nix).kit + "/qml/nix/package.nix") {},
@@ -53,7 +56,8 @@ stdenvNoCC.mkDerivation {
           --set-default SPECTRA_QS ${quickshell}/bin/qs \
           --set-default SPECTRA_MAIL $out/bin/spectra-mail \
           --set-default SPECTRA_MAIL_SHELL_DIR $out/share/spectra-mail/shell \
-          --suffix PATH : ${lib.makeBinPath [xdg-utils]}
+          --suffix PATH : ${lib.makeBinPath [xdg-utils]} \
+          --suffix SPECTRA_MAIL_DICTS : ${lib.concatMapStringsSep ":" (d: "${d}/share/hunspell") dictionaries}
         runHook postInstall
     '';
 

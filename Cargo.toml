@@ -1,6 +1,11 @@
 [workspace]
 resolver = "3"
-members = ["crates/mail-core", "crates/mail-service", "crates/mail-fake"]
+members = [
+  "crates/mail-core",
+  "crates/mail-service",
+  "crates/mail-fake",
+  "crates/spell",
+]
 
 [workspace.package]
 edition = "2024"

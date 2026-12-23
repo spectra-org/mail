@@ -239,6 +239,7 @@ pub async fn start(dir: &Path, config: Config, secrets: Arc<FakeStore>) -> Runni
         notifier: Some(notes.clone()),
         chooser: Some(chooser.clone()),
         hold: Some(HOLD),
+        dicts: vec![spell_dir(dir)],
         opener: Some(Arc::new(move || {
             count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         })),
@@ -345,4 +346,17 @@ pub async fn stop(mut l: Link, r: Running) {
         spectra_rt::time::sleep(Duration::from_millis(50)).await;
     }
     panic!("the service did not stop");
+}
+
+/// A tiny Hunspell dictionary `xx_XX` for the spellcheck tests.
+fn spell_dir(dir: &Path) -> std::path::PathBuf {
+    let d = dir.join("dicts");
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(
+        d.join("xx_XX.aff"),
+        "SET UTF-8\nTRY esianrtolcdugmphbyfvkwz\n",
+    )
+    .unwrap();
+    std::fs::write(d.join("xx_XX.dic"), "3\nhello\nworld\ndocuments\n").unwrap();
+    d
 }

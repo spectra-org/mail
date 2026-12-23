@@ -5,6 +5,8 @@ import "shell/core"
 import "shell/modules/mail"
 import "shell/designs/minimal"
 import "shell/designs/minimal/mail/window"
+import "shell/designs/minimal/mail/spell"
+import "shell/designs/minimal/blocks"
 import "fake.js" as Fake
 
 // The Mail window off-screen with fake data (render.sh): one picture per
@@ -15,7 +17,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "ComposeGroup", "MailCategories"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "ComposeGroup", "ComposeSpell", "MailCategories"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -40,7 +42,12 @@ ShellRoot {
                     dim_images: false
                 }),
             views: [],
-            keys: ({})
+            keys: ({}),
+            spell: ({
+                    language: "en_US",
+                    languages: ["en_US", "de_DE"],
+                    installed: ["de_DE", "en_US"]
+                })
         }, extra ?? {});
     }
 
@@ -173,6 +180,11 @@ ShellRoot {
         case "ComposeGroup":
             shown = "group";
             return Qt.size(640, 420);
+        // Spellcheck in compose (SP1a): two words marked, the quoted line and
+        // the link not; the menu open on the first.
+        case "ComposeSpell":
+            shown = "spell";
+            return Qt.size(640, 380);
         case "MailFrom":
             shown = "from";
             return Qt.size(560, 300);
@@ -311,6 +323,51 @@ ShellRoot {
                         running: root.shown === "group"
                         interval: 400
                         onTriggered: typing.found = Fake.completions
+                    }
+                }
+            }
+            Loader {
+                active: root.shown === "spell"
+                x: 24
+                y: 24
+                width: parent.width - 48
+                height: parent.height - 48
+                sourceComponent: Column {
+                    spacing: Look.space.sm
+                    Rectangle {
+                        width: parent.width
+                        height: parent.height - lang.height - Look.space.sm
+                        radius: Look.radiusSmall
+                        color: Theme.surfaceContainerHigh
+                        TextEdit {
+                            id: spellBody
+                            x: Look.space.md
+                            y: Look.space.md
+                            width: parent.width - 2 * Look.space.md
+                            height: parent.height - 2 * Look.space.md
+                            wrapMode: TextEdit.Wrap
+                            font.family: Look.fontFamily
+                            font.pixelSize: Look.type.body.size
+                            color: Theme.onSurface
+                            text: Fake.spellText
+                            SpellCheck {
+                                id: spellCheck
+                                language: MailSpell.language
+                                check: (l, t, done) => done(Fake.spellRanges(t))
+                                suggest: (l, w, done) => done(Fake.spellWrong[w] ?? [])
+                                Timer {
+                                    running: true
+                                    interval: 300
+                                    onTriggered: spellCheck.openAt(spellCheck.ranges[0]?.[0] ?? -1)
+                                }
+                            }
+                        }
+                    }
+                    SpellLanguage {
+                        id: lang
+                        language: MailSpell.language
+                        languages: MailSpell.languages
+                        installed: MailSpell.installed
                     }
                 }
             }

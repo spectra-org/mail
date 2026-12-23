@@ -70,47 +70,17 @@ impl Hub {
             html: cfg.html.clone(),
             views: cfg.views.clone(),
             keys: cfg.keys.clone(),
-            compose: spectra_mail_core::config::Compose {
-                spellcheck: spellcheck(&cfg.compose.spellcheck),
-                ..cfg.compose.clone()
-            },
+            compose: cfg.compose.clone(),
+            spell: super::spelling::state(
+                &cfg.compose.spellcheck,
+                prefs.prefs.get("spellcheck").and_then(|v| v.as_str()),
+                &self.languages,
+            ),
         };
         self.state.send_if_modified(|old| {
             let changed = *old != s;
             *old = s;
             changed
         });
-    }
-}
-
-/// The config's spellcheck languages, else the system's (`LC_ALL`,
-/// `LC_MESSAGES`, `LANG`: `de_DE.UTF-8` gives `de_DE`).
-fn spellcheck(config: &[String]) -> Vec<String> {
-    if !config.is_empty() {
-        return config.to_vec();
-    }
-    let env = |k| std::env::var(k).ok().filter(|v: &String| !v.is_empty());
-    let lang = env("LC_ALL")
-        .or_else(|| env("LC_MESSAGES"))
-        .or_else(|| env("LANG"))
-        .and_then(|v| locale_lang(&v));
-    lang.into_iter().collect()
-}
-
-fn locale_lang(locale: &str) -> Option<String> {
-    let l = locale.split(['.', '@']).next().unwrap_or_default();
-    (!l.is_empty() && l != "C" && l != "POSIX").then(|| l.to_string())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_system_language_from_the_locale() {
-        assert_eq!(locale_lang("de_DE.UTF-8").as_deref(), Some("de_DE"));
-        assert_eq!(locale_lang("sr_RS@latin").as_deref(), Some("sr_RS"));
-        assert_eq!(locale_lang("C.UTF-8"), None);
-        assert_eq!(spellcheck(&["en_GB".into()]), ["en_GB"]);
     }
 }

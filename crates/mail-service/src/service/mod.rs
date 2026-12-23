@@ -17,6 +17,7 @@ mod pick;
 pub mod prefs;
 mod recipients;
 mod signin;
+mod spelling;
 mod state;
 mod steps;
 mod worker;
@@ -62,6 +63,8 @@ pub struct Opts {
     pub opener: Option<Arc<dyn Fn() + Send + Sync>>,
     /// How long a move waits for an undo before it is sent; None: `HOLD`.
     pub hold: Option<Duration>,
+    /// Where the spellcheck dictionaries are, in order (`spectra_spell::search_path`).
+    pub dicts: Vec<PathBuf>,
 }
 
 impl Opts {
@@ -81,6 +84,7 @@ impl Opts {
             chooser: None,
             opener: None,
             hold: None,
+            dicts: spectra_spell::search_path("SPECTRA_MAIL_DICTS"),
         }
     }
 }
@@ -122,6 +126,10 @@ pub struct Hub {
     /// Sign-ins in steps waiting for an answer, by account name (M12).
     pub signing: Mutex<std::collections::HashMap<String, steps::Pending>>,
     pub accounts_file: Option<PathBuf>,
+    /// The compose window's spellchecker; its dictionaries load on first use.
+    pub spell: spectra_spell::Checker,
+    /// The languages with a dictionary, found at the start.
+    pub languages: Vec<String>,
     config: Option<Config>,
 }
 
@@ -209,6 +217,11 @@ pub async fn serve(o: Opts) -> anyhow::Result<()> {
             .state_dir
             .as_ref()
             .map(|d| d.join(spectra_accounts::store::FILE)),
+        spell: spectra_spell::Checker::new(
+            o.dicts.clone(),
+            o.state_dir.as_ref().map(|d| d.join("words.txt")),
+        ),
+        languages: spectra_spell::Dictionaries::new(o.dicts).languages(),
         config: o.config,
     });
     eprintln!(

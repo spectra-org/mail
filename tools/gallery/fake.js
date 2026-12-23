@@ -323,3 +323,21 @@ const labelled = [msg(30, "Maya Lindqvist", "maya@example.org", ["Sam Example <s
             missing: false
         }
     })];
+
+// The compose window's text with two misspellings (ComposeSpell).
+var spellText = "Hi Mira,\n\nthanks for the recomendation, I'll bring the documnets on Friday.\nThe slides are at https://example.org/q4-draft.\n\n> Could you send me the docuemnts before?";
+var spellWrong = {
+    recomendation: ["recommendation", "commendation"],
+    documnets: ["documents", "document's"]
+};
+// The words the fake checker marks: [start, end] of each, quoted lines skipped.
+function spellRanges(text) {
+    var out = [];
+    var quoted = text.indexOf("\n>");
+    for (var w in spellWrong) {
+        var at = text.indexOf(w);
+        if (at >= 0 && (quoted < 0 || at < quoted))
+            out.push([at, at + w.length]);
+    }
+    return out;
+}

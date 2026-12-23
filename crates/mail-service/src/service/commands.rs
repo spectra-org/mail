@@ -19,6 +19,13 @@ fn done(seq: u64, r: Result<(), String>) -> Vec<ServerMsg> {
     }]
 }
 
+fn one(seq: u64, r: Result<ServerMsg, String>) -> Vec<ServerMsg> {
+    match r {
+        Ok(m) => vec![m],
+        Err(e) => done(seq, Err(e)),
+    }
+}
+
 pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
     if !role.sees_mail() {
         return match m {
@@ -130,6 +137,25 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
                 super::recipients::used(hub, &d);
             }
             done(seq, r)
+        }
+        // Off the runtime's thread: the first use loads a dictionary.
+        ClientMsg::Spell { seq, lang, text } => {
+            let h = hub.clone();
+            one(
+                seq,
+                blocking(move || super::spelling::spell(&h, seq, &lang, &text)).await,
+            )
+        }
+        ClientMsg::Suggest { seq, lang, word } => {
+            let h = hub.clone();
+            one(
+                seq,
+                blocking(move || super::spelling::suggest(&h, seq, &lang, &word)).await,
+            )
+        }
+        ClientMsg::LearnWord { seq, word } => {
+            let h = hub.clone();
+            done(seq, blocking(move || h.spell.learn(&word)).await)
         }
         ClientMsg::Complete { seq, query } => vec![ServerMsg::Completions {
             seq,
@@ -291,4 +317,12 @@ fn seq_of(m: &ClientMsg) -> u64 {
         .ok()
         .and_then(|v| v.get("seq").and_then(serde_json::Value::as_u64))
         .unwrap_or(0)
+}
+
+async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    spectra_rt::spawn_blocking(f)
+        .await
+        .unwrap_or_else(|_| Err("spellcheck failed".into()))
 }

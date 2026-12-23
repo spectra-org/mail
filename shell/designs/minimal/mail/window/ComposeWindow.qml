@@ -5,6 +5,7 @@ import "../../../../modules/mail"
 import "../.."
 import "../../blocks"
 import ".."
+import "../spell"
 
 // The compose window (MC2): every new mail, and a saved new-mail draft
 // continued. From (any identity of any account), To, Cc, Bcc (with
@@ -245,7 +246,19 @@ AppWindow {
                         selectionColor: Theme.primaryContainer
                         text: win.start.text ?? ""
                         onTextChanged: win.touched()
+                        SpellCheck {
+                            id: spell
+                            language: MailSpell.language
+                            check: (l, t, done) => MailSpell.check(l, t, done)
+                            suggest: (l, w, done) => MailSpell.suggest(l, w, done)
+                            learn: w => MailSpell.learn(w)
+                        }
                         Keys.onPressed: event => {
+                            if (event.key === Qt.Key_Period && (event.modifiers & Qt.ControlModifier)) {
+                                spell.openAt(body.cursorPosition);
+                                event.accepted = true;
+                                return;
+                            }
                             if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && (event.modifiers & Qt.ControlModifier)) {
                                 win.send();
                                 event.accepted = true;
@@ -275,6 +288,13 @@ AppWindow {
                         kind: "tonal"
                         text: "Discard"
                         onClicked: win.discard()
+                    }
+                    SpellLanguage {
+                        anchors.verticalCenter: parent.verticalCenter
+                        language: MailSpell.language
+                        languages: MailSpell.languages
+                        installed: MailSpell.installed
+                        onPicked: l => MailSpell.use(l)
                     }
                     Label {
                         anchors.verticalCenter: parent.verticalCenter

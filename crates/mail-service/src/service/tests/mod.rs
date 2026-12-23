@@ -8,3 +8,4 @@ mod labels;
 mod moves;
 mod pick;
 mod proton_signin;
+mod spell;

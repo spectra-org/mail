@@ -4,6 +4,7 @@ import "../../../../modules/mail"
 import "../.."
 import "../../blocks"
 import ".."
+import "../spell"
 
 // The inline reply (MC1): under the conversation, for replies and
 // forwards (a new mail gets the compose window). From the identity the
@@ -191,6 +192,13 @@ Rectangle {
                 text: root.saved?.text ?? ""
                 focus: true
                 onTextChanged: root.touched()
+                SpellCheck {
+                    id: spell
+                    language: MailSpell.language
+                    check: (l, t, done) => MailSpell.check(l, t, done)
+                    suggest: (l, w, done) => MailSpell.suggest(l, w, done)
+                    learn: w => MailSpell.learn(w)
+                }
                 Component.onCompleted: {
                     // A forward starts with whom it goes to.
                     if (root.mode === "forward" && root.recipients.length === 0)
@@ -201,7 +209,10 @@ Rectangle {
                     }
                 }
                 Keys.onPressed: event => {
-                    if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && (event.modifiers & Qt.ControlModifier)) {
+                    if (event.key === Qt.Key_Period && (event.modifiers & Qt.ControlModifier)) {
+                        spell.openAt(editor.cursorPosition);
+                        event.accepted = true;
+                    } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && (event.modifiers & Qt.ControlModifier)) {
                         root.send();
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Escape) {
@@ -235,6 +246,13 @@ Rectangle {
                     root.dirty = false;
                     root.closed();
                 }
+            }
+            SpellLanguage {
+                anchors.verticalCenter: parent.verticalCenter
+                language: MailSpell.language
+                languages: MailSpell.languages
+                installed: MailSpell.installed
+                onPicked: l => MailSpell.use(l)
             }
             Label {
                 anchors.verticalCenter: parent.verticalCenter
