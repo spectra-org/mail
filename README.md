@@ -17,7 +17,7 @@ spectra-mail status              # accounts, their state, unread counts
 spectra-mail search from:ana is:unread
 ```
 
-Home-manager: `programs.spectra.mail.enable = true;` (the package, the user service `spectra-mail`, `~/.config/spectra/mail.toml` from `programs.spectra.mail.settings`). Proton: `programs.spectra.mail.proton.runBridge = true;` (the user service `spectra-mail-bridge`, Bridge with `--grpc --no-window`; Bridge needs a Secret Service keyring), then Accounts › Add account with your Proton address and password, the two-factor code when asked (M12). Without the unit Mail starts `protonmail-bridge` itself (`[proton] bridge = "run"`, the default).
+Home-manager: `programs.spectra.mail.enable = true;` (the package, the user service `spectra-mail`, started at login so new mail comes as a notification (`programs.spectra.mail.autostart`, default on), `~/.config/spectra/mail.toml` from `programs.spectra.mail.settings`). Proton: `programs.spectra.mail.proton.runBridge = true;` (the user service `spectra-mail-bridge`, Bridge with `--grpc --no-window`; Bridge needs a Secret Service keyring), then Accounts › Add account with your Proton address and password, the two-factor code when asked (M12). Without the unit Mail starts `protonmail-bridge` itself (`[proton] bridge = "run"`, the default).
 
 Keys in the window: `j` `k` move, `Enter` open, `e` archive, `#` delete, `!` spam, `s` star, `u` unread, `r` `a` `f` reply / reply all / forward, `c` compose, `/` search, `b` sidebar, `O` original look, `g` sync now, `z` undo the last move, `Esc` back, clear the selection or close. Ctrl or Shift click selects rows.
 

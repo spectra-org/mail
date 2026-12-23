@@ -18,11 +18,21 @@
         unit = cfg: {
             description = "Spectra mail service";
             exec = "${cfg.package}/bin/spectra-mail serve";
+            atLogin = cfg.autostart;
         };
     };
     cfg = config.programs.spectra.mail;
 in {
     imports = [app];
+
+    options.programs.spectra.mail.autostart = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+            Start the mail service with the session, not only when the window opens,
+            so new mail comes as a notification from login on (with
+            advanced.services.manage its unit is wanted by graphical-session.target).'';
+    };
 
     options.programs.spectra.mail.proton = {
         runBridge = lib.mkOption {
