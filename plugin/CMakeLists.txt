@@ -25,6 +25,7 @@ qt_add_qml_module(spectramailhtml
         src/images.cpp src/images.h
         src/htmlview.cpp src/htmlview.h
         src/selection.cpp src/selection.h
+        src/activation.cpp src/activation.h
         src/report.cpp
 )
 target_include_directories(spectramailhtml PRIVATE src)

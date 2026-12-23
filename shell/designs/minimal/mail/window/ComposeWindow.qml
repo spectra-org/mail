@@ -40,6 +40,13 @@ AppWindow {
     minimum: Qt.size(480, 460)
     onCloseRequested: win.leave()
 
+    Connections {
+        target: Mail
+        function onComposeRaise() {
+            win.hypr.raise();
+        }
+    }
+
     function draft(): var {
         return {
             account: identity?.account ?? "",

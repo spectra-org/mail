@@ -106,3 +106,31 @@ fn show_carries_a_new_mail_flat() {
     .unwrap();
     assert_eq!(s, r#"{"type":"show","view":"","compose":true,"group":"g"}"#);
 }
+
+#[test]
+fn show_passes_the_launchers_activation_token_on() {
+    let m: ClientMsg = serde_json::from_str(
+        r#"{"type":"show","compose":true,"to":["a@x.example"],"activation":"tok123"}"#,
+    )
+    .unwrap();
+    let ClientMsg::Show { new, .. } = m else {
+        panic!("{m:?}")
+    };
+    assert_eq!(new.activation, "tok123");
+    let s = ServerMsg::Show {
+        view: String::new(),
+        compose: true,
+        new,
+        open: None,
+    };
+    assert!(
+        serde_json::to_string(&s)
+            .unwrap()
+            .contains(r#""activation":"tok123""#)
+    );
+    assert!(
+        !serde_json::to_string(&NewMail::default())
+            .unwrap()
+            .contains("activation")
+    );
+}

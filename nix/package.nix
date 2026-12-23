@@ -41,6 +41,8 @@ stdenvNoCC.mkDerivation {
             icon = "spectra-mail";
             categories = ["Network" "Email"];
             startupWMClass = "spectra-mail"; # the app's app id
+            # Without it KDE and GNOME hand the launched process no activation token.
+            startupNotify = true;
         })
     ];
 

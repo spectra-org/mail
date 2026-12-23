@@ -2,6 +2,7 @@ pragma Singleton
 
 import Quickshell
 import QtQuick
+import Spectra.Mail.Html
 import "../../core"
 
 // What the Mail window shows and does, over MailLink: the sidebar's tree,
@@ -68,6 +69,8 @@ Singleton {
     property var folded: ({})
     // The compose window (MC2): open, and what it starts with.
     property bool composing: false
+    // A second link while a compose window is up: it comes forward.
+    signal composeRaise
     property var draft: null
     property bool resumeOnLoad: false
     // The view lists mail going out (Sent, Drafts).
@@ -426,6 +429,9 @@ Singleton {
                 if (root.current && msg.accounts.indexOf(root.current.account) >= 0)
                     root.reloadThread();
             } else if (msg.type === "show") {
+                // The launcher's activation token goes first: the window this
+                // opens (or the one it raises) takes the focus with it.
+                Activation.offer(msg.activation ?? "");
                 if (msg.view)
                     root.show(msg.view);
                 // A notification's mail: opened once the list is there.
@@ -444,7 +450,10 @@ Singleton {
                         text: msg.text ?? ""
                     };
                     const filled = d.to.length + d.cc.length + d.bcc.length > 0 || d.group !== "" || d.subject !== "" || d.text !== "";
+                    const up = root.composing;
                     root.compose(filled ? d : null);
+                    if (up)
+                        root.composeRaise();
                 }
             }
         }

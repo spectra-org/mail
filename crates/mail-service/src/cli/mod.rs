@@ -137,7 +137,8 @@ pub async fn run(cmd: &str, args: &[String]) -> anyhow::Result<()> {
             .await
         }
         "compose" => {
-            let new = compose_args(args)?;
+            let mut new = compose_args(args)?;
+            new.activation = launch_token();
             command(
                 &mut link,
                 ClientMsg::Show {
@@ -319,6 +320,16 @@ fn compose_args(args: &[String]) -> anyhow::Result<NewMail> {
         }
     }
     Ok(new)
+}
+
+/// The XDG activation token the launcher gave this process (KDE and GNOME
+/// set it, and DESKTOP_STARTUP_ID alike, for a link opened from another app).
+fn launch_token() -> String {
+    ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"]
+        .into_iter()
+        .filter_map(|k| std::env::var(k).ok())
+        .find(|t| !t.is_empty())
+        .unwrap_or_default()
 }
 
 /// The `mailto:` URL in `app open <url>` (the desktop entry's `%u`), if any.

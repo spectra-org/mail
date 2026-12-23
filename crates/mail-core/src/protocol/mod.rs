@@ -56,6 +56,10 @@ pub struct NewMail {
     pub subject: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub text: String,
+    /// The launcher's XDG activation token (a `mailto:` link opened from
+    /// another app): the window it opens takes the focus with it.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub activation: String,
 }
 
 mod client;
