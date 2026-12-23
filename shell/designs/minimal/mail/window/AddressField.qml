@@ -160,27 +160,63 @@ Column {
             Repeater {
                 model: root.found
                 ListRow {
+                    id: row
                     required property var modelData
                     required property int index
+                    readonly property bool group: modelData.kind === "group"
+                    readonly property bool known: modelData.kind === "contact"
                     width: list.width
-                    height: Look.control.md
+                    height: Look.control.lg
                     radius: Look.radiusSmall
                     selected: index === root.pick
                     onClicked: root.take(index)
-                    Icon {
-                        id: kindIcon
+                    // As a row or a header shows a person (M19): the
+                    // contact's photo (else initials), the name, the address
+                    // under it; a group by its icon and its count.
+                    Item {
+                        id: who
                         x: Look.space.md
                         anchors.verticalCenter: parent.verticalCenter
-                        name: modelData.kind === "group" ? "group" : modelData.kind === "contact" ? "person" : "mail"
-                        filled: modelData.kind === "group"
-                        color: modelData.kind === "group" ? Theme.tertiary : Theme.onSurfaceVariant
+                        width: MailLook.avatar
+                        height: MailLook.avatar
+                        Avatar {
+                            anchors.fill: parent
+                            visible: !row.group
+                            name: row.modelData.name || row.modelData.address
+                            photo: row.known ? (row.modelData.photo ?? "") : ""
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: row.group
+                            radius: Look.radiusFull
+                            color: Theme.tertiaryContainer
+                            Icon {
+                                anchors.centerIn: parent
+                                name: "group"
+                                filled: true
+                                color: Theme.onTertiaryContainer
+                            }
+                        }
                     }
-                    Label {
-                        x: kindIcon.x + kindIcon.width + Look.space.sm
+                    Column {
+                        x: who.x + who.width + Look.space.md
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - x - Look.space.md
-                        elide: Text.ElideRight
-                        text: root.label(modelData)
+                        Label {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            role: "bodyStrong"
+                            color: row.fg
+                            text: row.group ? row.modelData.name : (row.modelData.name || row.modelData.address)
+                        }
+                        Label {
+                            width: parent.width
+                            visible: text !== ""
+                            elide: Text.ElideRight
+                            role: "bodySmall"
+                            color: row.fgVariant
+                            text: row.group ? row.modelData.with_email + " of " + row.modelData.members + " with email" : (row.modelData.name ? row.modelData.address : "")
+                        }
                     }
                 }
             }

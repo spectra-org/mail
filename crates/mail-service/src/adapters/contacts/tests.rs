@@ -31,7 +31,7 @@ async fn fake(
                     let answer = match v["type"].as_str().unwrap() {
                         "complete" => json!({"type": "completions", "req": req, "items": [
                             {"kind": "group", "id": "cat:me/contacts:Family", "name": "Family", "book": "me/contacts", "members": 5, "with_email": 4},
-                            {"kind": "contact", "id": "me/contacts/ana.vcf", "name": "Ana Weiss", "email": "ana@example.org", "book": "me/contacts"}
+                            {"kind": "contact", "id": "me/contacts/ana.vcf", "name": "Ana Weiss", "email": "ana@example.org", "book": "me/contacts", "photo": "/cache/ana.png"}
                         ]}),
                         "expand" if v["group"] == "cat:me/contacts:Family" => {
                             json!({"type": "expanded", "req": req, "expanded": {
@@ -61,6 +61,8 @@ async fn completes_and_expands_a_group() {
     assert_eq!(items[0].kind, "group");
     assert_eq!((items[0].members, items[0].with_email), (5, 4));
     assert_eq!(items[1].mailbox(), "Ana Weiss <ana@example.org>");
+    assert_eq!(items[1].photo, "/cache/ana.png");
+    assert_eq!(items[0].photo, "");
     assert_eq!(seen.recv().await.unwrap()["client"], "mail");
     assert_eq!(seen.recv().await.unwrap()["limit"], 8);
 

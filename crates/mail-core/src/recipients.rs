@@ -18,6 +18,9 @@ pub struct Completion {
     /// The address (empty for a group).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub address: String,
+    /// A contact's photo thumbnail (a local file of Contacts); empty: none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub photo: String,
     /// A group's members, and how many of them have an address.
     #[serde(skip_serializing_if = "is_zero")]
     pub members: u32,

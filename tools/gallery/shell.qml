@@ -19,7 +19,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeSpell", "MailLabels", "MailRowActions", "MailRowActionsStarred", "MailRowActionsKeys", "MailContacts", "MailContactStranger", "MailContactExisting", "MailContactAdded", "MailContactNone", "MailContactsSharing"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeContacts", "ComposeSpell", "MailLabels", "MailRowActions", "MailRowActionsStarred", "MailRowActionsKeys", "MailContacts", "MailContactStranger", "MailContactExisting", "MailContactAdded", "MailContactNone", "MailContactsSharing"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -251,6 +251,10 @@ ShellRoot {
         case "ComposeGroup":
             shown = "group";
             return Qt.size(640, 420);
+        // Completion as Contacts look elsewhere (M19): a contact with its photo, one without, a stranger, a group.
+        case "ComposeContacts":
+            shown = "contacts";
+            return Qt.size(640, 420);
         // Spellcheck in compose (SP1a): two words marked, the quoted line and
         // the link not; the menu open on the first.
         case "ComposeSpell":
@@ -401,7 +405,7 @@ ShellRoot {
                 sourceComponent: MailView {}
             }
             Column {
-                visible: root.shown === "group"
+                visible: root.shown === "group" || root.shown === "contacts"
                 x: 24
                 y: 24
                 width: parent.width - 48
@@ -409,20 +413,20 @@ ShellRoot {
                 AddressField {
                     width: parent.width
                     placeholder: "To"
-                    text: "Sam <sam@northwind.example>, "
-                    groups: Fake.groups
+                    text: root.shown === "contacts" ? "Ana Weiss <ana@example.org>, " : "Sam <sam@northwind.example>, "
+                    groups: root.shown === "group" ? Fake.groups : []
                 }
                 AddressField {
                     id: typing
                     width: parent.width
                     icon: "group"
                     placeholder: "Cc"
-                    text: "fam"
+                    text: root.shown === "contacts" ? "ma" : "fam"
                     // After the field's own lookup (it clears an unfocused one).
                     Timer {
-                        running: root.shown === "group"
+                        running: root.shown === "group" || root.shown === "contacts"
                         interval: 400
-                        onTriggered: typing.found = Fake.completions
+                        onTriggered: typing.found = root.shown === "contacts" ? Fake.contactCompletions(n => Qt.resolvedUrl("photos/" + n + ".svg").toString().replace("file://", "")) : Fake.completions
                     }
                 }
             }

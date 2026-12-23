@@ -5,6 +5,7 @@
 # MailAccounts with the accounts kit, MailHtml).
 #   tools/gallery/render.sh <outdir> [filled|outlined|flat|all] [Page,Page]
 # Pages: Mail{Window,Rail,One,OneRail,OneFolders,Keys,Narrow,NarrowList,Reply,Sharing,Empty,Add,Settings,From,Labels,RowActions,RowActionsStarred,RowActionsKeys},
+# Compose{Group,Contacts,Spell} (completion rows as Contacts look elsewhere),
 # Mail{Contacts,ContactStranger,ContactExisting,ContactAdded,ContactNone,ContactsSharing} (M19),
 # Html{Adapted,Original,Booking,BookingAdapted,News,NewsAdapted,Dark,Narrow,Digest,DigestAdapted,DigestNarrow,
 # Notification,NotificationAdapted,NotificationNarrow}: the demo's HTML mail through

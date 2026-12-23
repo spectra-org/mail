@@ -171,6 +171,7 @@ fn completion(v: &Value) -> Option<Completion> {
             id: text(v, "id"),
             name: text(v, "name"),
             address: text(v, "email"),
+            photo: text(v, "photo"),
             ..Default::default()
         }),
         _ => None,

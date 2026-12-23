@@ -268,6 +268,38 @@ var completions = [
     }
 ];
 
+// Completion as the service sends it with Contacts (M19): a contact with a
+// photo, one without, a group, an address only seen in mail.
+function contactCompletions(photo) {
+    return [
+        {
+            kind: "contact",
+            id: "me/contacts/maya.vcf",
+            name: "Maya Lindqvist",
+            address: "maya@example.org",
+            photo: photo("maya")
+        },
+        {
+            kind: "contact",
+            id: "me/contacts/marco.vcf",
+            name: "Marco Bellini",
+            address: "marco@bellini.example"
+        },
+        {
+            kind: "group",
+            id: "cat:me/contacts:Maple",
+            name: "Maple Street",
+            members: 7,
+            with_email: 6
+        },
+        {
+            kind: "seen",
+            name: "",
+            address: "maria.keller@studio.example"
+        }
+    ];
+}
+
 // A labelled conversation of the Proton account (M16 LB1a).
 const labelled = [msg(30, "Maya Lindqvist", "maya@example.org", ["Sam Example <sam.example@proton.me>"], t(9, 42), "I booked the 9:12 one, seats 41 and 42. Can you bring the snacks? I'll bring the cards.", {
         id: "Personal:1",
