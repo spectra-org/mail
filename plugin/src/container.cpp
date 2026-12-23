@@ -259,14 +259,16 @@ void Container::clip(QPainter *p) const
 
 void Container::get_client_rect(litehtml::position &client) const
 {
-    client = litehtml::position(0, 0, clientWidth, 100000);
+    // No viewport height: a mail's `height: 100%` (a page table, as many
+    // templates have) means its content's height, not a page's.
+    client = litehtml::position(0, 0, clientWidth, 0);
 }
 
 void Container::get_media_features(litehtml::media_features &m) const
 {
     m.type = litehtml::media_type_screen;
     m.width = m.device_width = clientWidth;
-    m.height = m.device_height = 1000;
+    m.height = m.device_height = 0;
     m.color = 8;
     m.resolution = 96;
 }

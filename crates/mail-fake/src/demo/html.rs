@@ -211,13 +211,14 @@ pub const NOTIFICATION_TEXT: &str =
 /// A tracker's notification, built like GitHub's and forum reply mails
 /// (made-up tracker and text): a fixed 600 px card that is also 100 %
 /// wide, a header row of an avatar column 40 px wide beside percentage
-/// columns, a quote bar of 4 px beside a 100 % cell. Qt's rich text drew
+/// columns, a quote bar of 4 px beside a 100 % cell, a page table of
+/// `height: 100%` (as many templates). Qt's rich text drew
 /// this text in a column a few pixels wide (M15).
 pub fn notification() -> String {
     let para = |t: &str| format!("<p style=\"margin:0 0 12px 0;line-height:1.5\">{t}</p>");
     format!(
         "<html><head><style>.muted{{color:#57606a;font-size:12px}} .card{{background:#ffffff;border:1px solid #d0d7de;border-radius:8px}}</style></head>\
-<body style=\"margin:0;background:#f6f8fa\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" bgcolor=\"#f6f8fa\"><tr><td align=\"center\" style=\"padding:24px 12px\">\
+<body style=\"margin:0;height:100%;background:#f6f8fa\"><table width=\"100%\" height=\"100%\" cellpadding=\"0\" cellspacing=\"0\" bgcolor=\"#f6f8fa\" style=\"height:100%\"><tr><td align=\"center\" style=\"padding:24px 12px\">\
 <table class=\"card\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:600px;text-align:left\">\
 <tr><td style=\"padding:16px 20px;border-bottom:1px solid #d0d7de\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>\
 <td width=\"40\" valign=\"top\"><img src=\"https://avatars.tracker.example.org/u/ada.png\" width=\"32\" height=\"32\" alt=\"ada\" style=\"border-radius:16px\"></td>\

@@ -155,8 +155,10 @@ Item {
 
         Column {
             id: col
-            x: Math.max(MailLook.pad, (root.width - MailLook.readerMax) / 2)
-            width: Math.min(root.width - 2 * MailLook.pad, MailLook.readerMax)
+            // The pane's full width (no reading cap): a mail with a fixed
+            // column centres it itself (M15).
+            x: MailLook.pad
+            width: root.width - 2 * MailLook.pad
             spacing: Look.space.sm
 
             Row {

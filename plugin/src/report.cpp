@@ -42,10 +42,13 @@ QVariantMap HtmlView::report() const
     r[QStringLiteral("scale")] = m_scale;
     r[QStringLiteral("runs")] = int(m_c.selection.runs.size());
     int narrowest = -1;
-    qreal right = 0;
-    for (const auto &run : m_c.selection.runs)
+    qreal right = 0, low = 0;
+    for (const auto &run : m_c.selection.runs) {
         right = std::max(right, run.box.right());
+        low = std::max(low, run.box.bottom());
+    }
     r[QStringLiteral("textRight")] = right;
+    r[QStringLiteral("textBottom")] = low * m_scale;
     QVariantList narrow;
     if (m_doc) {
         std::function<void(const element::ptr &)> walk = [&](const element::ptr &el) {
