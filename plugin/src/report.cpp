@@ -49,7 +49,7 @@ QVariantMap HtmlView::report() const
     }
     r[QStringLiteral("textRight")] = right;
     r[QStringLiteral("textBottom")] = low * m_scale;
-    QVariantList narrow;
+    QVariantList narrow, pictures;
     if (m_doc) {
         std::function<void(const element::ptr &)> walk = [&](const element::ptr &el) {
             if (el->css().get_display() == display_none)
@@ -66,6 +66,17 @@ QVariantMap HtmlView::report() const
                         narrow.append(QStringLiteral("%1 px: %2").arg(w).arg(text.left(40)));
                 }
             }
+            if (std::string(el->get_tagName()) == "img") {
+                const char *src = el->get_attr("src");
+                const QImage &img = const_cast<Images &>(m_c.images).get(src ? src : "");
+                const auto pos = el->get_placement();
+                QVariantMap m;
+                m[QStringLiteral("w")] = pos.width;
+                m[QStringLiteral("h")] = pos.height;
+                m[QStringLiteral("naturalW")] = img.width();
+                m[QStringLiteral("naturalH")] = img.height();
+                pictures.append(m);
+            }
             for (const auto &c : el->children())
                 walk(c);
         };
@@ -73,5 +84,6 @@ QVariantMap HtmlView::report() const
     }
     r[QStringLiteral("narrowestTextBlock")] = narrowest;
     r[QStringLiteral("narrow")] = narrow;
+    r[QStringLiteral("pictures")] = pictures;
     return r;
 }

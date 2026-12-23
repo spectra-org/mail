@@ -102,9 +102,14 @@ pub(super) fn element(
         if src == HELD {
             return (images::held(attr(&a, "alt"), width, height), frame);
         }
-        // A picture never wider than the pane; its height follows.
+        // A picture never wider than the pane; its height follows. A
+        // width of any kind (a pixel size a narrow cell or the pane
+        // clamps, a percentage) drops the height, so the bitmap's own
+        // shape decides it: a kept height would squeeze or stretch it.
         css::set(&mut d, "max-width", "100%");
-        if width.is_some_and(|w| w >= WIDE) {
+        let sized = !attr(&a, "width").trim().is_empty()
+            || css::get(&d, "width").is_some_and(|w| !w.trim().is_empty());
+        if sized {
             a.retain(|(k, _)| k != "height");
             css::remove(&mut d, |k| k == "height");
             css::set(&mut d, "height", "auto");

@@ -33,6 +33,15 @@
                 buildPhaseCargoCommand = "MAIL_GALLERY_HTML=$PWD/gallery-html.json cargoWithProfile test --locked -p spectra-mail --lib content::tests::export_for_the_gallery -- --ignored";
                 installPhaseCommand = "cp gallery-html.json $out";
             });
+        galleryPictures = ws.craneLib.mkCargoDerivation (ws.commonArgs
+            // {
+                pname = "spectra-mail-gallery-pictures";
+                CARGO_PROFILE = "";
+                cargoArtifacts = ws.devDeps;
+                doInstallCargoArtifacts = false;
+                buildPhaseCargoCommand = "MAIL_GALLERY_PICTURES=$PWD/gallery-pictures.json cargoWithProfile test --locked -p spectra-mail --lib content::pictures_tests::export_pictures_for_the_gallery";
+                installPhaseCommand = "cp gallery-pictures.json $out";
+            });
         tree = pkgs.callPackage ../linked.nix {spectra-qml-kit = kit;} (lib.fileset.toSource {
             root = ../..;
             fileset = lib.fileset.unions [../../shell ../../tools/budget-probe ../../tools/gallery ../../tools/lib ../../links.txt];
@@ -112,6 +121,20 @@
                 export HOME=$TMPDIR TMPDIR=$TMPDIR
                 GALLERY_ENTRY=card-probe.qml SPECTRA_MAIL_HTML_QML=${htmlQml} QT_QUICK_BACKEND=software QS=${pkgs.quickshell}/bin/qs SPECTRA_FONT_DIR=${kit}/assets/fonts \
                   bash ${tree}/tools/gallery/render.sh $TMPDIR/out flat Card
+                touch $out
+            '';
+        # Fixture pictures in HtmlView at several pane widths (tools/gallery/img-probe.qml):
+        # each is drawn in the shape of its bitmap.
+        checks.img-probe =
+            pkgs.runCommand "img-probe" {
+                nativeBuildInputs = with pkgs; [bash coreutils gnugrep gnused iproute2 xvfb quickshell];
+                LANG = "C.UTF-8";
+                FONTCONFIG_FILE = pkgs.makeFontsConf {fontDirectories = ["${kit}/assets/fonts"];};
+            } ''
+                export HOME=$TMPDIR TMPDIR=$TMPDIR
+                GALLERY_ENTRY=img-probe.qml GALLERY_PICTURES=${galleryPictures} SPECTRA_MAIL_HTML_QML=${htmlQml} QT_QUICK_BACKEND=software \
+                  QS=${pkgs.quickshell}/bin/qs SPECTRA_FONT_DIR=${kit}/assets/fonts \
+                  bash ${tree}/tools/gallery/render.sh $TMPDIR/out flat Img
                 touch $out
             '';
         # Every demo HTML mail in HtmlView (tools/gallery/html-probe.qml, M15):

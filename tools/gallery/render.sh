@@ -17,6 +17,8 @@
 # HTML probe (the demo's HTML mail in HtmlView; pages: Html). GALLERY_ENTRY=list-probe.qml runs
 # the list probe instead (input on the list; prints GALLERY OK or FAIL; a
 # build sandbox without GL sets QT_QUICK_BACKEND=software).
+# GALLERY_ENTRY=img-probe.qml runs the picture probe (every fixture picture keeps
+# its bitmap's shape; GALLERY_OUT gets a PNG per case).
 # GALLERY_ENTRY=card-probe.qml runs the contact card probe (M19; pages: Card).
 # GALLERY_ENTRY=tab-probe.qml runs the Tab probe (compose and the inline
 # reply; pages: Compose). GALLERY_ENTRY=chips-probe.qml runs the chips probe
@@ -64,6 +66,13 @@ if [ -z "$html" ] && { [ -z "$pages" ] || [[ $pages == *Html* ]]; }; then
     MAIL_GALLERY_HTML=$html cargo test -q --manifest-path "$repo/Cargo.toml" -p spectra-mail --lib \
         content::tests::export_for_the_gallery -- --ignored >/dev/null
 fi
+pictures=${GALLERY_PICTURES:-}
+if [ -z "$pictures" ] && [ "${GALLERY_ENTRY:-}" = img-probe.qml ]; then
+    pictures=$(mktemp "${TMPDIR:-/tmp}/mail-gallery-pictures.XXXXXX.json")
+    trap 'rm -f -- "$pictures"' EXIT
+    MAIL_GALLERY_PICTURES=$pictures cargo test -q --manifest-path "$repo/Cargo.toml" -p spectra-mail --lib \
+        content::pictures_tests::export_pictures_for_the_gallery >/dev/null
+fi
 [ "$style" = all ] && styles="filled outlined flat" || styles=$style
 status=0
 for s in $styles; do
@@ -79,6 +88,7 @@ for s in $styles; do
         GALLERY_OUT="$out" GALLERY_STYLE="$s" GALLERY_PAGES="$pages" GALLERY_TMP="$rt" \
         GALLERY_DATA="${GALLERY_DATA:-}" \
         GALLERY_HTML="$html" \
+        GALLERY_PICTURES="$pictures" \
         QML_IMPORT_PATH="$html_qml" \
         ${GALLERY_SCALE:+QT_SCALE_FACTOR=$GALLERY_SCALE} \
         ${QT_QUICK_BACKEND:+QT_QUICK_BACKEND=$QT_QUICK_BACKEND} \

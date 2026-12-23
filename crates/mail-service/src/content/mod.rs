@@ -18,6 +18,8 @@ pub mod sanitize;
 pub mod text;
 
 #[cfg(test)]
+mod pictures_tests;
+#[cfg(test)]
 mod tests;
 
 use spectra_mail_core::model::Body;
