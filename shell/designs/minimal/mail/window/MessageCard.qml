@@ -141,6 +141,9 @@ Rectangle {
                 icon: "reply"
                 accessibleName: "Reply"
                 onClicked: root.reply(false)
+                Tip {
+                    text: "Reply (r)"
+                }
             }
         }
         // A draft (ours or another client's): continue it where it was written.

@@ -6,13 +6,15 @@ import "../../blocks"
 import ".."
 import "../accounts"
 import "sidebar"
+import "../../../../modules/mail/keys.js" as MailKeys
 
 // The window's content (MW1): the sidebar (or its rail), the list and the
 // conversation; Add account and Settings take the two right panes. A
 // narrow window shows the list or the conversation (Esc back). Keyboard
 // first: j k move, Enter/o open, e archive, # delete, ! spam, s star,
 // u unread, r a f reply/all/forward, c compose, / search, b sidebar,
-// O original look, g sync.
+// O original look, g sync, ? the keys (MB1a: no footer; the keys in
+// tooltips and the sheet, sync news in the sidebar foot).
 FocusScope {
     id: root
 
@@ -22,6 +24,7 @@ FocusScope {
     readonly property string sidebarPref: Mail.prefs.sidebar ?? ""
     readonly property bool rail: sidebarPref !== "" ? sidebarPref === "rail" : (Mail.state.window?.sidebar === "rail" || width < (Mail.state.window?.rail_below ?? 1100))
     property bool reading: false
+    property bool sheetOpen: false
     readonly property alias reader: reader
     readonly property Item accountsPage: accounts.item
     // The accounts page: asked for, or no account yet (its add steps).
@@ -39,7 +42,9 @@ FocusScope {
                 Mail.page = "";
             return;
         }
-        if (e.key === Qt.Key_Escape && MailFiles.preview !== null) {
+        if (t === "?" || e.key === Qt.Key_Escape && root.sheetOpen) {
+            root.sheetOpen = !root.sheetOpen;
+        } else if (e.key === Qt.Key_Escape && MailFiles.preview !== null) {
             MailFiles.preview = null;
         } else if (e.key === Qt.Key_Escape && MailMove.selected.length > 0) {
             MailMove.clear();
@@ -98,7 +103,7 @@ FocusScope {
     Loader {
         id: side
         width: root.rail ? MailLook.rail : MailLook.sidebar
-        height: root.height - foot.height
+        height: root.height
         sourceComponent: root.rail ? railC : sideC
     }
     Component {
@@ -119,7 +124,7 @@ FocusScope {
         id: panes
         anchors.left: side.right
         anchors.right: parent.right
-        height: root.height - foot.height
+        height: root.height
 
         MailList {
             id: list
@@ -127,6 +132,7 @@ FocusScope {
             width: root.narrow ? panes.width : (root.rail ? MailLook.listRail : MailLook.list)
             height: parent.height
             now: root.now
+            onKeysAsked: root.sheetOpen = true
         }
         Rectangle {
             visible: !root.narrow && !root.accountsShown
@@ -153,21 +159,27 @@ FocusScope {
         }
     }
 
-    StatusLine {
-        id: foot
-        anchors.bottom: parent.bottom
-        width: root.width
-    }
-
     MoveToast {
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: foot.top
+        anchors.bottom: parent.bottom
         anchors.bottomMargin: Look.space.md
     }
 
     DragGhost {}
 
     ImagePreview {
+        anchors.fill: parent
+    }
+
+    // `?`: every key.
+    KeysOverlay {
+        anchors.fill: parent
+        visible: root.sheetOpen
+        groups: MailKeys.sheet()
+        onClosed: root.sheetOpen = false
+    }
+
+    TipLayer {
         anchors.fill: parent
     }
 }

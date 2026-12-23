@@ -6,6 +6,7 @@ import "../../../../../modules/mail"
 import "../../.."
 import "../../../blocks"
 import "../.."
+import ".."
 import "tree.js" as Tree
 
 // The full sidebar: Compose and the fold button. One account (SB1a): its
@@ -40,6 +41,9 @@ Rectangle {
             icon: "edit"
             text: "Compose"
             onClicked: Mail.compose(null)
+            Tip {
+                text: "New mail (c)"
+            }
         }
         IconButton {
             id: fold
@@ -47,6 +51,9 @@ Rectangle {
             kind: "plain"
             accessibleName: "Collapse the sidebar (b)"
             onClicked: root.toggle()
+            Tip {
+                text: "Fold the sidebar (b)"
+            }
         }
     }
 

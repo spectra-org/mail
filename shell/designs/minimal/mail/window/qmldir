@@ -8,10 +8,8 @@ MessageBody MessageBody.qml
 ReplyBox ReplyBox.qml
 ComposeWindow ComposeWindow.qml
 FromPicker FromPicker.qml
-StatusLine StatusLine.qml
 AccountChip AccountChip.qml
 Avatar Avatar.qml
-KeyCap KeyCap.qml
 QuickFilters QuickFilters.qml
 DragGhost DragGhost.qml
 MoveToast MoveToast.qml
@@ -20,3 +18,6 @@ ImagePreview ImagePreview.qml
 AddressField AddressField.qml
 AttachList AttachList.qml
 GroupChip GroupChip.qml
+singleton Tips Tips.qml
+Tip Tip.qml
+TipLayer TipLayer.qml

@@ -88,6 +88,9 @@ Item {
             icon: "arrow_back"
             accessibleName: "Back (Esc)"
             onClicked: root.backed()
+            Tip {
+                text: "Back (Esc)"
+            }
         }
         Row {
             anchors.right: parent.right
@@ -121,12 +124,16 @@ Item {
                     }
                 ]
                 IconButton {
+                    id: act
                     required property var modelData
                     kind: "plain"
                     icon: modelData.icon
                     iconFilled: modelData.icon === "star" && (Mail.current?.flagged ?? false)
                     accessibleName: modelData.name
                     onClicked: modelData.act()
+                    Tip {
+                        text: act.modelData.name
+                    }
                 }
             }
         }
@@ -193,20 +200,29 @@ Item {
                 Button {
                     kind: "tonal"
                     icon: "reply"
-                    text: "Reply  r"
+                    text: "Reply"
                     onClicked: root.reply("reply")
+                    Tip {
+                        text: "Reply (r)"
+                    }
                 }
                 Button {
                     kind: "tonal"
                     icon: "reply_all"
-                    text: "Reply all  a"
+                    text: "Reply all"
                     onClicked: root.reply("all")
+                    Tip {
+                        text: "Reply all (a)"
+                    }
                 }
                 Button {
                     kind: "tonal"
                     icon: "forward"
-                    text: "Forward  f"
+                    text: "Forward"
                     onClicked: root.reply("forward")
+                    Tip {
+                        text: "Forward (f)"
+                    }
                 }
             }
             Loader {

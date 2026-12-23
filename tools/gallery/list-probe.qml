@@ -10,7 +10,8 @@ import "fake.js" as Fake
 // The mail list under real input, off-screen (render.sh with
 // GALLERY_ENTRY=list-probe.qml): 200 made-up conversations; the mouse
 // wheel scrolls the list, `j` keeps the current row in view, a press-drag
-// on a row carries it (DD2) without moving the list. Prints
+// on a row carries it (DD2) without moving the list. The keys button has
+// its tooltip and opens the sheet (MB1a). Prints
 // "GALLERY OK list" or "GALLERY FAIL list: …".
 ShellRoot {
     id: root
@@ -85,6 +86,18 @@ ShellRoot {
             ev.mouseRelease(d, 172, d.height - 150, Qt.LeftButton, Qt.NoModifier, -1);
         }, () => {
             check(!MailMove.dragging, "the move did not end on release");
+            const k = find(view, "mailKeys");
+            ev.mouseMove(k, k.width / 2, k.height / 2, -1, Qt.NoButton, Qt.NoModifier);
+        }, () => {
+            check(Tips.text === "All keys (?)" && Tips.item !== null, "no tooltip on the keys button");
+            ev.mouseClick(find(view, "mailKeys"), 5, 5, Qt.LeftButton, Qt.NoModifier, -1);
+            check(view.sheetOpen, "the keys button did not open the sheet");
+            view.key({
+                text: "",
+                key: Qt.Key_Escape,
+                accepted: false
+            });
+            check(!view.sheetOpen, "Esc did not close the sheet");
             console.log(fails.length === 0 ? "GALLERY OK list" : "GALLERY FAIL list: " + fails.join("; "));
             Qt.quit();
         }]

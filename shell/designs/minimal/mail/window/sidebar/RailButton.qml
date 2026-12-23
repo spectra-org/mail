@@ -10,7 +10,7 @@ import "tree.js" as Tree
 // current one (a filled glyph), a number badge (grey: a count, not news;
 // red: a problem) and a tooltip with its name and count.
 //   icon, avatar (a colour: a disc with `text`'s initial in place of the
-//   glyph), text, count, muted, warn, tip (the tooltip's second part),
+//   glyph), text, count, muted, warn, tip (the tooltip's second part), tint,
 //   selected, overlay (the item the tooltip goes over), clicked()
 ListRow {
     id: root
@@ -23,6 +23,8 @@ ListRow {
     property bool warn: false
     property Item overlay: null
     property string tip: count > 0 ? count + (muted ? "" : " unread") : ""
+    // The glyph's colour (a status); unset: by `selected`.
+    property color tint: "transparent"
 
     width: Look.control.lg
     height: Look.control.sm
@@ -36,7 +38,7 @@ ListRow {
         name: root.icon
         size: Look.icon.md
         filled: root.selected
-        color: root.selected ? Theme.primary : Theme.onSurfaceVariant
+        color: root.tint.a > 0 ? root.tint : root.selected ? Theme.primary : Theme.onSurfaceVariant
     }
     Rectangle {
         id: disc

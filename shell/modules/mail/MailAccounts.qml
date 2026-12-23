@@ -29,6 +29,31 @@ Singleton {
     readonly property bool syncing: list.some(a => a.status === "connecting")
     // The sidebar row's word: "1 problem", "Connecting" or "".
     readonly property string note: problems.length > 0 ? (problems.length === 1 ? "1 problem" : problems.length + " problems") : syncing ? "Connecting" : ""
+    readonly property int pending: list.reduce((s, a) => s + (a.pending ?? 0), 0)
+    // The sidebar foot's sync news (MB1a), only while something is wrong or
+    // waiting: {text, icon, warn}; text "" when all is well.
+    readonly property var news: {
+        if (MailLink.live && !MailLink.connected)
+            return {
+                text: "The mail service isn't running",
+                icon: "cloud_off",
+                warn: true
+            };
+        const words = problems.map(a => a.name + (a.status === "sign_in" ? ": sign in again" : " offline"));
+        if (pending > 0)
+            words.push(pending + " waiting to go out");
+        if (words.length > 0)
+            return {
+                text: words.join(" · "),
+                icon: problems.length === 0 ? "schedule_send" : problems.some(a => a.status === "offline") ? "cloud_off" : "key",
+                warn: problems.length > 0
+            };
+        return {
+            text: syncing ? "Connecting…" : "",
+            icon: "sync",
+            warn: false
+        };
+    }
 
     function find(name: string): var {
         return list.find(a => a.name === name) ?? null;

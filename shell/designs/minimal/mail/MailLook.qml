@@ -22,7 +22,6 @@ Singleton {
     readonly property int avatarSmall: 28
     readonly property int chip: 20
     readonly property int dot: Look.space.sm
-    readonly property int footer: 28
     readonly property int pad: Look.space.lg
     readonly property int readerMax: 860
     readonly property size composeSize: Qt.size(720, 640)

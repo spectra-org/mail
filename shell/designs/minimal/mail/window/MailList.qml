@@ -9,12 +9,15 @@ import ".."
 
 // The list pane (MW1): the view's name and counts, the search field
 // (every account, `/`), the conversations grouped by day.
-//   now; searchField (for `/`); current index follows Mail.current
+//   now; searchField (for `/`); keysAsked() (the keys button); current
+//   index follows Mail.current
 Item {
     id: root
 
     property var now: new Date()
     property alias searchField: search
+    // The keys button: MailView opens the sheet.
+    signal keysAsked
     readonly property int index: Mail.rows.findIndex(r => Mail.current && r.id === Mail.current.id)
 
     function step(d: int): void {
@@ -32,17 +35,37 @@ Item {
         width: root.width - 2 * MailLook.pad
         spacing: Look.space.md
 
-        Row {
-            spacing: Look.space.md
-            Label {
-                role: "headline"
-                text: Mail.query !== "" ? "Search" : Mail.viewName(Mail.view)
+        Item {
+            width: parent.width
+            height: Math.max(names.height, keys.height)
+            Row {
+                id: names
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Look.space.md
+                Label {
+                    role: "headline"
+                    text: Mail.query !== "" ? "Search" : Mail.viewName(Mail.view)
+                }
+                Label {
+                    anchors.baseline: parent.children[0].baseline
+                    role: "bodySmall"
+                    color: Theme.outline
+                    text: Mail.query !== "" ? Mail.total + " found" : (Mail.state.unread ?? 0) + " unread · " + Mail.accounts.length + (Mail.accounts.length === 1 ? " account" : " accounts")
+                }
             }
-            Label {
-                anchors.baseline: parent.children[0].baseline
-                role: "bodySmall"
-                color: Theme.outline
-                text: Mail.query !== "" ? Mail.total + " found" : (Mail.state.unread ?? 0) + " unread · " + Mail.accounts.length + (Mail.accounts.length === 1 ? " account" : " accounts")
+            IconButton {
+                id: keys
+                objectName: "mailKeys"
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                size: "sm"
+                kind: "plain"
+                icon: "keyboard"
+                accessibleName: "Keys (?)"
+                onClicked: root.keysAsked()
+                Tip {
+                    text: "All keys (?)"
+                }
             }
         }
         Field {

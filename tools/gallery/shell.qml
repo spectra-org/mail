@@ -15,7 +15,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "ComposeGroup"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "ComposeGroup"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -46,6 +46,8 @@ ShellRoot {
 
     function reset(): void {
         MailLink.live = false;
+        if (view.item)
+            view.item.sheetOpen = false;
         MailLink.state = state();
         Mail.views = Fake.views;
         Mail.mailboxes = Fake.mailboxes;
@@ -68,22 +70,34 @@ ShellRoot {
     function setUp(name: string): size {
         reset();
         const big = Qt.size(1280, 800);
+        // Sync news in the sidebar foot (MB1a): Home offline.
+        const homeOff = Fake.accounts.map(a => a.name === "Home" ? Object.assign({}, a, {
+                status: "offline",
+                error: "connection"
+            }) : a);
         switch (name) {
         case "MailWindow":
+            MailLink.state = state({
+                accounts: homeOff
+            });
             return big;
         case "MailRail":
             MailLink.state = state({
+                accounts: homeOff,
                 prefs: {
                     sidebar: "rail"
                 }
             });
             return big;
-        // One account only (the user's case): its mailboxes and mail.
+        // One account only (the user's case): its mailboxes and mail. A mail
+        // waits to go out (MB1a's news), but not under the Folders flyout.
         case "MailOne":
         case "MailOneRail":
         case "MailOneFolders":
             MailLink.state = state({
-                accounts: Fake.accounts.filter(a => a.name === "Personal"),
+                accounts: Fake.accounts.filter(a => a.name === "Personal").map(a => Object.assign({}, a, {
+                        pending: name === "MailOneFolders" ? 0 : 1
+                    })),
                 unread: 2,
                 prefs: {
                     sidebar: name === "MailOne" ? "open" : "rail"
@@ -93,6 +107,10 @@ ShellRoot {
             Mail.rows = Fake.rows.filter(r => r.account === "Personal");
             Mail.total = Mail.rows.length;
             Mail.current = Mail.rows[0] ?? null;
+            return big;
+        // The keys sheet (`?`, MB1a).
+        case "MailKeys":
+            view.item.sheetOpen = true;
             return big;
         case "MailNarrow":
             view.item.reading = true;

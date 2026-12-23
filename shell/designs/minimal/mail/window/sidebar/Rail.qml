@@ -6,6 +6,7 @@ import "../../../../../modules/mail"
 import "../../.."
 import "../../../blocks"
 import "../.."
+import ".."
 import "tree.js" as Tree
 
 // The folded sidebar (RL1a), in the full one's order: open, Compose, the
@@ -56,6 +57,10 @@ Rectangle {
             kind: "plain"
             accessibleName: "Open the sidebar (b)"
             onClicked: root.toggle()
+            Tip {
+                text: "Open the sidebar (b)"
+                side: "right"
+            }
         }
         IconButton {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -63,13 +68,17 @@ Rectangle {
             kind: "tonal"
             accessibleName: "Compose (c)"
             onClicked: Mail.compose(null)
+            Tip {
+                text: "New mail (c)"
+                side: "right"
+            }
         }
     }
 
     StyledFlickable {
         anchors.top: top.bottom
         anchors.topMargin: Look.space.md
-        anchors.bottom: foot.top
+        anchors.bottom: news.visible ? news.top : foot.top
         anchors.bottomMargin: Look.space.sm
         width: root.width
         contentHeight: places.height
@@ -153,6 +162,21 @@ Rectangle {
                 onClicked: root.open(viewButton, "Views", viewList)
             }
         }
+    }
+
+    // Sync news (MB1a): a glyph over the foot while there is some.
+    RailButton {
+        id: news
+        overlay: root.overlay
+        visible: MailAccounts.news.text !== ""
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: foot.top
+        anchors.bottomMargin: Look.space.xs
+        icon: MailAccounts.news.icon
+        tint: MailAccounts.news.warn ? Theme.error : Theme.outline
+        text: MailAccounts.news.text
+        tip: ""
+        onClicked: Mail.page = Mail.page === "accounts" ? "" : "accounts"
     }
 
     RailButton {
