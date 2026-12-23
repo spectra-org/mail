@@ -70,7 +70,7 @@ Column {
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
                     name: "group"
-                    filled: true
+                    filled: false
                     size: Look.icon.md
                     color: Theme.onTertiaryContainer
                 }

@@ -193,7 +193,7 @@ Column {
                             Icon {
                                 anchors.centerIn: parent
                                 name: "group"
-                                filled: true
+                                filled: false
                                 color: Theme.onTertiaryContainer
                             }
                         }
