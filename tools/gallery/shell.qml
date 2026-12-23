@@ -139,7 +139,7 @@ ShellRoot {
         case "MailFrom":
             shown = "from";
             return Qt.size(560, 300);
-        // The demo's HTML mail as the service paints it (M13).
+        // The demo's HTML mail as the service paints it (M14).
         case "HtmlAdapted":
         case "HtmlOriginal":
         case "HtmlBooking":

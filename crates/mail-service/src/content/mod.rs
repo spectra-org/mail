@@ -1,7 +1,7 @@
-//! A message's content for the window (M9, M13): plain text from HTML, the
+//! A message's content for the window (M9, M14): plain text from HTML, the
 //! sanitised HTML with remote content held back, painted for Qt's rich
 //! text with its colours readable.
-//! The colour rule (M13, HR1a): a mail that paints its own backgrounds is
+//! The colour rule (M14, HR1a): a mail that paints its own backgrounds is
 //! shown as designed on its own paper (a card in the window, like Proton
 //! and Apple Mail); a plain mail takes the theme's colours. Either way no
 //! text reads below `contrast::MIN` on the background it is drawn on.

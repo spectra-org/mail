@@ -5,7 +5,7 @@ import "../.."
 import "../../blocks"
 import ".."
 
-// A mail's body (M9, M13): the service's painted HTML as Qt rich text,
+// A mail's body (M9, M14): the service's painted HTML as Qt rich text,
 // else the plain text. A mail with its own design is drawn on its paper
 // (a card, HR1a); a plain one in the theme's colours. Links open only on
 // a click. Above it: what was held back (load it this time, or always

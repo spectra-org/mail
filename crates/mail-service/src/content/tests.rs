@@ -1,4 +1,4 @@
-//! The demo's HTML mail through the whole pipeline (M13): never a text
+//! The demo's HTML mail through the whole pipeline (M14): never a text
 //! that reads below `contrast::MIN` on what it is drawn on.
 
 use spectra_mail_fake::demo::html;

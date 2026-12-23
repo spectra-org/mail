@@ -1,4 +1,4 @@
-//! The theme a plain mail is recoloured to (M13): in a dark theme dark
+//! The theme a plain mail is recoloured to (M14): in a dark theme dark
 //! text moves to the theme's text tone in lightness only (OKLCH, hue kept:
 //! brand colours stay recognisable). Mails with backgrounds of their own
 //! are not recoloured: they are shown as designed, on their paper.

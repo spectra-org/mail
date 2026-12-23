@@ -61,7 +61,7 @@ Singleton {
     property var current: null
     property var messages: []
     // Messages whose remote content was loaded this time only (by id; not
-    // remembered, M13).
+    // remembered, M14).
     property var remoteOnce: ({})
     property string error: ""
     // Accounts whose sidebar fold is closed.

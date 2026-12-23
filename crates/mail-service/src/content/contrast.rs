@@ -1,4 +1,4 @@
-//! Readable text (M13): WCAG contrast, and the nearest readable colour of
+//! Readable text (M14): WCAG contrast, and the nearest readable colour of
 //! the same hue when an author's or a theme's colour falls short.
 
 use super::colour::{Rgb, from_oklch, oklch};

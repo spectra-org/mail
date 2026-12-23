@@ -1,4 +1,4 @@
-# M13 HTML mail colours and boxes: designed mail on its paper, plain mail themed, never unreadable
+# M14 HTML mail colours and boxes: designed mail on its paper, plain mail themed, never unreadable
 Status: accepted (HR1a, RC1a built; the user may switch) · Source: you (2026-12-23: "html rendering is broken and needs fixing, theming of the same needs fixing too"; "the held back thing is stupid with 'always' needs a allow this time or something too") + inferred (the rule, the Qt facts). Board: `../designs/mockups/MailHtmlColours.dc.html`. Supersedes M9's "adapted, dark theme" (partial inversion) and its "own dark styles shown as they are".
 
 **Decision (inferred):**

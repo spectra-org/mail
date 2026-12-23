@@ -199,7 +199,7 @@ pub struct Body {
     /// This sender's remote content is allowed.
     #[serde(default)]
     pub allowed: bool,
-    /// The look the HTML is in (M13): `themed` (a plain mail in the theme's
+    /// The look the HTML is in (M14): `themed` (a plain mail in the theme's
     /// colours), `designed` (its own colours, on its paper) or `original`.
     #[serde(default)]
     pub look: String,

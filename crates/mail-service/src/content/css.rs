@@ -1,4 +1,4 @@
-//! The bit of CSS mail needs (M13): declarations with their shorthands
+//! The bit of CSS mail needs (M14): declarations with their shorthands
 //! expanded to the longhands Qt's rich text reads, and a mail's `<style>`
 //! rules (type, class and id selectors, descendant chains) to inline them.
 //! `@media`, pseudo classes and other selectors are skipped.

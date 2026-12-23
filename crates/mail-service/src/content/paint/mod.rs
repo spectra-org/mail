@@ -1,4 +1,4 @@
-//! The painter (M13): turns sanitised HTML into what Qt's rich text draws
+//! The painter (M14): turns sanitised HTML into what Qt's rich text draws
 //! well. The mail's `<style>` rules are inlined; boxes Qt draws badly
 //! (cell and div backgrounds with padding, `<a>` buttons) become tables
 //! with the background on the table; fixed widths reflow to the pane;

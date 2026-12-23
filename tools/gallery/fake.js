@@ -182,7 +182,7 @@ const thread = [msg(1, "Jonas Becker", "jonas@northwind.example", ["Team roadmap
         }
     })];
 
-// One HTML mail as the service paints it (M13): `body` from the demo's
+// One HTML mail as the service paints it (M14): `body` from the demo's
 // mail through the real pipeline (render.sh writes them, GALLERY_HTML).
 function letter(body, name, addr, subject) {
     return [Object.assign(msg(9, name, addr, ["sam@home.example"], t(8, 0), subject), {
