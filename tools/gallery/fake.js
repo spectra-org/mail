@@ -349,3 +349,6 @@ function spellRanges(text) {
     }
     return out;
 }
+
+// Proton's categories as Mail's patched Bridge serves them (M24).
+const categoryBoxes = ["Primary", "Social", "Promotions", "Newsletters"].map(n => box("Personal", "Categories/" + n, n, "custom", "category"));

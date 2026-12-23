@@ -126,7 +126,7 @@ Singleton {
     // The search and the quick filter.
     function listQuery(): string {
         const f = filters.find(x => x.id === filter)?.query ?? "";
-        return [query, f].filter(s => s !== "").join(" ");
+        return [query, f, MailCategories.term()].filter(s => s !== "").join(" ");
     }
 
     function refreshList(): void {

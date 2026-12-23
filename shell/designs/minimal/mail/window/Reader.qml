@@ -179,12 +179,27 @@ Item {
                     account: Mail.account(Mail.current?.account ?? "")
                 }
             }
-            // Its labels and the picker's button (M16 LB1a), where the
-            // account has labels; names are private while sharing.
+            // Its Proton category (M24 CT2a: a press moves it), its labels
+            // and the picker's button (M16 LB1a), where the account has them;
+            // names are private while sharing.
             Flow {
-                visible: !Mail.sharing && MailLabels.can(Mail.current?.account ?? "")
+                visible: !Mail.sharing && (MailLabels.can(Mail.current?.account ?? "") || categoryChip.visible)
                 width: parent.width
                 spacing: Look.space.xs
+                Chip {
+                    id: categoryChip
+                    visible: (Mail.current?.category ?? "") !== "" && !Mail.outgoingView && MailCategories.of(Mail.current?.account ?? "")
+                    kind: "tonal"
+                    icon: MailCategories.icon(Mail.current?.category ?? "")
+                    text: MailCategories.name(Mail.current?.category ?? "") + "  ▾"
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Category " + MailCategories.name(Mail.current?.category ?? "") + ": move to another"
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: MailCategories.menu = !MailCategories.menu
+                    }
+                }
                 LabelChips {
                     labels: MailLabels.current()
                     removable: true
@@ -277,6 +292,13 @@ Item {
         }
     }
 
+    // Move to another category (M24 CT2a), under its chip.
+    CategoryMenu {
+        id: categoryMenu
+        z: 2
+        x: MailCategories.menu ? categoryChip.mapToItem(root, 0, 0).x : 0
+        y: MailCategories.menu ? categoryChip.mapToItem(root, 0, categoryChip.height + Look.space.xs).y : 0
+    }
     // The label picker (M16 LB1a, `l`).
     LabelPicker {
         z: 2
@@ -290,6 +312,7 @@ Item {
         target: Mail
         function onCurrentChanged() {
             MailLabels.picking = false;
+            MailCategories.menu = false;
         }
     }
 }

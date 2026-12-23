@@ -32,3 +32,5 @@ ContactCardExisting ContactCardExisting.qml
 PersonToast PersonToast.qml
 PeopleLine PeopleLine.qml
 StepProbe StepProbe.qml
+CategoryTabs CategoryTabs.qml
+CategoryMenu CategoryMenu.qml

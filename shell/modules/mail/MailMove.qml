@@ -81,7 +81,12 @@ Singleton {
     // The drag ends: dropped on `over`, if any.
     function end(): void {
         if (dragging && over !== "")
-            move(dragIds, over, overName);
+            if (over.startsWith("category:")) {
+                MailCategories.move(dragIds, over.slice(9));
+                clear();
+            } else {
+                move(dragIds, over, overName);
+            }
         dragging = false;
         over = "";
         if (stale) {

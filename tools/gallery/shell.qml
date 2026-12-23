@@ -19,7 +19,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeContacts", "ComposeChips", "ComposeChipsTyping", "ComposeChipsSelected", "ComposeChipsTip", "ComposeChipsTipStranger", "ComposeChipsWrap", "ComposeChipsFolded", "ComposeChipsSharing", "ComposeSpell", "MailLabels", "MailLabelCreate", "MailBoxMenu", "MailBoxRename", "MailBoxNew", "MailBoxDelete", "MailRowActions", "MailRowActionsStarred", "MailRowActionsKeys", "MailContacts", "MailContactStranger", "MailContactExisting", "MailContactAdded", "MailContactNone", "MailContactsSharing", "MailWindowControls", "MailWindowControlsNarrow", "MailWindowControlsMax", "ComposeWindowControls"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeContacts", "ComposeChips", "ComposeChipsTyping", "ComposeChipsSelected", "ComposeChipsTip", "ComposeChipsTipStranger", "ComposeChipsWrap", "ComposeChipsFolded", "ComposeChipsSharing", "ComposeSpell", "MailLabels", "MailCategories", "MailCategoryDrag", "MailCategoryMenu", "MailLabelCreate", "MailBoxMenu", "MailBoxRename", "MailBoxNew", "MailBoxDelete", "MailRowActions", "MailRowActionsStarred", "MailRowActionsKeys", "MailContacts", "MailContactStranger", "MailContactExisting", "MailContactAdded", "MailContactNone", "MailContactsSharing", "MailWindowControls", "MailWindowControlsNarrow", "MailWindowControlsMax", "ComposeWindowControls"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -74,8 +74,9 @@ ShellRoot {
             Personal: false
         };
         Mail.current = null;
-        Mail.category = "primary";
-        Mail.categories = [];
+        MailCategories.tab = "primary";
+        MailCategories.unread = {};
+        MailCategories.menu = false;
         MailPeople.open = false;
         MailPeople.added = null;
         MailPeople.error = "";
@@ -83,6 +84,8 @@ ShellRoot {
         MailBoxes.cancel();
         MailBoxes.closeMenu();
         MailMove.clear();
+        MailMove.dragging = false;
+        MailMove.over = "";
         Mail.current = Fake.rows[1];
         Mail.messages = Fake.thread;
         shown = "view";
@@ -226,12 +229,44 @@ ShellRoot {
             });
             Mail.mailboxes = Fake.mailboxes.filter(b => b.account === "Personal");
             Mail.view = "Personal/INBOX";
-            Mail.categories = Fake.categories;
             Mail.rows = Fake.rows.filter(r => r.account === "Personal");
             Mail.total = Mail.rows.length;
             Mail.current = Mail.rows[0];
             Mail.messages = Fake.labelled;
             MailLabels.picking = true;
+            return big;
+        // Proton's categories (M24 CT2a): the tabs (a dot on Social), the
+        // chip; a drag of two rows over Promotions; the chip's menu.
+        case "MailCategories":
+        case "MailCategoryDrag":
+        case "MailCategoryMenu":
+            MailLink.state = state({
+                accounts: Fake.accounts.filter(a => a.name === "Personal"),
+                unread: 2
+            });
+            Mail.mailboxes = Fake.mailboxes.filter(b => b.account === "Personal").concat(Fake.categoryBoxes);
+            Mail.view = "Personal/INBOX";
+            Mail.rows = Fake.rows.filter(r => r.account === "Personal").map(r => Object.assign({}, r, {
+                    category: "primary"
+                }));
+            Mail.total = Mail.rows.length;
+            Mail.current = Mail.rows[0];
+            Mail.messages = Fake.labelled;
+            MailCategories.unread = {
+                primary: 2,
+                social: 1,
+                promotions: 0,
+                newsletters: 0
+            };
+            if (name === "MailCategoryDrag") {
+                MailMove.selected = [Mail.rows[1].id, Mail.rows[2].id];
+                MailMove.start(Mail.rows[1]);
+                MailMove.over = "category:promotions";
+                MailMove.overName = "Promotions";
+                MailMove.pos = Qt.point(470, 150);
+            }
+            if (name === "MailCategoryMenu")
+                MailCategories.menu = true;
             return big;
         // Senders as contacts (M19): CR1 rows, the CC1 card of a contact, of a
         // stranger (and Add to existing), CA1's toast, without Contacts, sharing.
