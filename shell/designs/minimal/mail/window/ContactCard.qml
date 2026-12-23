@@ -6,8 +6,9 @@ import "../.."
 import "../../blocks"
 import ".."
 
-// The contact card (M19 CC1): a 320 px popover below the sender or
-// recipient pressed, kept inside the window. A contact: its photo, name,
+// The contact card (M19 CC1): a 320 px floating popover (Surface, shadowed)
+// below the header of the mail whose sender or recipient was pressed, left-
+// aligned with it, kept inside the window. A contact: its photo, name,
 // company, every address with this mail's marked, Write, Copy, Mail from,
 // Open in Contacts. A stranger: Add to contacts, Add to existing (a
 // search over Contacts' people). Without Contacts: Write, Copy, Mail from.
@@ -37,7 +38,7 @@ Item {
         onPressed: MailPeople.close()
     }
 
-    Rectangle {
+    Surface {
         id: card
         readonly property int gap: Look.space.xs
         readonly property real below: root.anchorAt.y + MailPeople.at.height + gap
@@ -47,9 +48,8 @@ Item {
         // Below the name; above it where below would leave the window.
         y: Math.max(Look.space.sm, below + height <= root.height - Look.space.sm ? below : root.anchorAt.y - height - gap)
         radius: Look.radiusNormal
-        color: Look.surfaceColor("high")
-        border.width: 1
-        border.color: Theme.surfaceContainerHighest
+        level: "high"
+        floating: true
 
         // Presses on the card stay on it.
         MouseArea {
@@ -103,7 +103,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.leftMargin: Look.space.md
                 role: "bodySmall"
-                color: Theme.outline
+                color: Theme.onSurfaceVariant
                 elide: Text.ElideRight
                 text: "Sent as “" + MailPeople.headerName + "”"
             }

@@ -108,8 +108,8 @@ ShellRoot {
             };
             return Qt.size(1280, 800);
         }
-        // The card hangs below the sender's name in the conversation.
-        MailPeople.at = Qt.rect(722, 182, 110, 18);
+        // The card hangs below the message header, left-aligned with its avatar in the conversation.
+        MailPeople.at = Qt.rect(682, 172, 110, 36);
         MailPeople.address = stranger ? d.elena.address : d.maya.address;
         MailPeople.headerName = stranger ? "Elena Rossi" : "M. Lindqvist";
         MailPeople.person = stranger ? d.elena : d.maya;

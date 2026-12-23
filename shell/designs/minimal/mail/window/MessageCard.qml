@@ -82,6 +82,7 @@ Rectangle {
         spacing: Look.space.md
 
         Item {
+            id: head
             width: parent.width
             height: Look.control.md
             MouseArea {
@@ -121,7 +122,7 @@ Rectangle {
                     }
                     // The contact card (M19 CC1).
                     TapHandler {
-                        onTapped: MailPeople.show(root.message.from_addr ?? "", root.message.from_name ?? "", sender)
+                        onTapped: MailPeople.show(root.message.from_addr ?? "", root.message.from_name ?? "", head)
                     }
                 }
                 PeopleLine {
