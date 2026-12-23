@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inbox categories (CT1a tabs, CT1b chips, CT1c sidebar) and labels (LB1a chips + picker, LB1b dots, LB1c drop)</title>
+<!-- Static HTML: open it in any browser. Mail decision M15 (proposed).
+     Real scale; sizes from the kit's Look.qml only. Catppuccin Macchiato. Every name, address and mail is made up. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;family=Rubik:wght@300;400;500&amp;display=block">
+<style>
+:root{--crust:#181926;--mantle:#1e2030;--cont:#1e2030;--surf:#24273a;--hi:#363a4f;--hi2:#494d64;--tx:#cad3f5;--tx2:#a5adcb;--tx3:#6e738d;
+  --pri:#8aadf4;--pric:#363f5c;--yel:#eed49f;--red:#ed8796;--grn:#a6da95;--pch:#f5a97f;--mve:#c6a0f6;--tea:#8bd5ca;--sky:#91d7e3;--hov:rgba(202,211,245,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--crust);font-family:Rubik,sans-serif;color:var(--tx);font-size:13px}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';display:inline-block;vertical-align:middle}
+code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);border-radius:6px;padding:1px 6px}
+.board{padding:48px 60px 72px;display:flex;flex-direction:column;gap:40px}
+.intro h1{margin:0 0 8px;font-size:28px;font-weight:500}
+.intro p{margin:0 0 6px;font-size:15px;line-height:1.55;color:var(--tx2);max-width:1300px}
+.intro b{font-weight:500;color:var(--tx)}
+.decide{border:2px solid var(--yel);border-radius:17px;padding:16px 22px;background:var(--cont);display:flex;flex-direction:column;gap:6px;max-width:1300px}
+.decide>b{font:500 17px Rubik;color:var(--yel)}
+.decide>span{font:400 15px/1.55 Rubik;color:var(--tx)}
+.var{display:flex;flex-direction:column;gap:12px}
+.vt{display:flex;align-items:baseline;gap:12px}
+.vt .tag{font:500 15px Rubik;color:var(--crust);background:var(--pri);border-radius:8px;padding:3px 10px}
+.vt .tag.rec{background:var(--grn)}
+.vt .tag.off{background:var(--hi2);color:var(--tx)}
+.vt h2{margin:0;font:500 20px Rubik}
+.vt .recl{font:500 13px Rubik;color:var(--grn)}
+.note{font:400 14px/1.55 Rubik;color:var(--tx2);max-width:1300px}
+.note b{color:var(--tx);font-weight:500}
+.row{display:flex;gap:32px;align-items:flex-start;flex-wrap:nowrap}
+.cap{font:500 13px Rubik;color:var(--tx3);margin-bottom:8px}
+/* window */
+.win{background:var(--surf);border-radius:17px;outline:1px solid var(--hi);overflow:hidden;display:flex;position:relative}
+.pane{display:flex;flex-direction:column;min-width:0;position:relative}
+.side{background:var(--mantle);display:flex;flex-direction:column;padding:16px 12px;gap:2px;flex:none}
+.side .sh{display:flex;align-items:center;gap:8px;padding:4px 8px 12px;font:500 15px Rubik}
+.btnc{display:flex;align-items:center;gap:8px;height:40px;border-radius:12px;background:var(--pric);color:var(--pri);font:500 13px Rubik;padding:0 16px;margin-bottom:12px}
+.btnc small,.kbd{margin-left:auto;font:400 11px Rubik;color:var(--tx3);border:1px solid var(--hi2);border-radius:6px;padding:1px 6px}
+.si{display:flex;align-items:center;gap:12px;height:32px;padding:0 10px;border-radius:12px;color:var(--tx2);font:400 13px Rubik;white-space:nowrap}
+.si.on{background:var(--pric);color:var(--tx)}
+.si .n{margin-left:auto;font:500 12px Rubik;color:var(--tx3)}
+.si.on .n,.si .n.u{color:var(--pri)}
+.grp{font:500 11px Rubik;color:var(--tx3);padding:14px 10px 6px;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.chip{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:10px;font:500 11px Rubik;flex:none;white-space:nowrap}
+/* list */
+.lh{display:flex;align-items:center;gap:8px;padding:16px 16px 8px}
+.lh h3{margin:0;font:500 17px Rubik}
+.lh .sub{font:400 12px Rubik;color:var(--tx3)}
+.search{display:flex;align-items:center;gap:8px;height:40px;margin:0 16px 8px;padding:0 12px;border-radius:12px;background:var(--hi);color:var(--tx3);font:400 13px Rubik}
+.day{font:500 11px Rubik;color:var(--tx3);padding:12px 20px 4px;text-transform:uppercase;letter-spacing:.04em}
+.mr{display:flex;gap:12px;padding:10px 12px 10px 8px;margin:0 8px;border-radius:12px;position:relative}
+.mr.sel{background:var(--pric)}
+.mr .bar{width:3px;border-radius:2px;flex:none;align-self:stretch}
+.mr .av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:500 13px Rubik;color:var(--crust);flex:none}
+.mr .c{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mr .t1{display:flex;align-items:center;gap:6px}
+.mr .from{font:400 13px Rubik;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr.u .from{font-weight:500;color:var(--tx)}
+.mr .time{margin-left:auto;font:400 11px Rubik;color:var(--tx3);white-space:nowrap}
+.mr.u .time{color:var(--pri)}
+.mr .subj{font:400 13px Rubik;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr.u .subj{color:var(--tx)}
+.mr .snip{font:400 12px Rubik;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr .cnt{font:500 11px Rubik;color:var(--tx3);border:1px solid var(--hi2);border-radius:8px;padding:0 5px}
+.mr .ud{width:8px;height:8px;border-radius:50%;background:var(--pri);flex:none}
+/* one-line rows (MW3) */
+.ml{display:flex;align-items:center;gap:12px;height:40px;padding:0 16px;margin:0 8px;border-radius:12px;white-space:nowrap}
+.ml.sel{background:var(--pric)}
+.ml .from{width:180px;flex:none;overflow:hidden;text-overflow:ellipsis;color:var(--tx2)}
+.ml.u .from{color:var(--tx);font-weight:500}
+.ml .s{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--tx3)}
+.ml .s b{font-weight:400;color:var(--tx2)}
+.ml.u .s b{color:var(--tx);font-weight:500}
+.ml .time{width:56px;text-align:right;color:var(--tx3);font-size:12px}
+/* reader */
+.rh{padding:20px 24px 12px;display:flex;flex-direction:column;gap:8px}
+.rh h2{margin:0;font:500 17px/1.3 Rubik}
+.acts{display:flex;gap:4px;align-items:center}
+.ib{width:32px;height:32px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center}
+.ib.on{background:var(--hi)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:16px;background:var(--hi);font:500 13px Rubik;color:var(--tx);white-space:nowrap}
+.btn.p{background:var(--pri);color:var(--crust)}
+.btn.t{background:transparent;color:var(--pri)}
+.msg{margin:0 16px 8px;border-radius:17px;background:var(--cont);padding:14px 16px}
+.msg.col{padding:10px 16px;display:flex;align-items:center;gap:12px}
+.msg .mh{display:flex;align-items:center;gap:12px}
+.msg .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.msg .who b{font:500 13px Rubik}
+.msg .who span{font:400 12px Rubik;color:var(--tx3)}
+.msg .body{font:400 13px/1.6 Rubik;color:var(--tx);padding:12px 0 4px 44px}
+.msg .body p{margin:0 0 10px}
+.att{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:12px;background:var(--hi);font:400 12px Rubik;margin-right:8px}
+.banner{display:flex;align-items:center;gap:8px;margin:0 16px 8px;padding:8px 12px;border-radius:12px;background:var(--hi);font:400 12px Rubik;color:var(--tx2)}
+.foot{position:absolute;left:0;right:0;bottom:0;height:28px;display:flex;align-items:center;gap:16px;padding:0 16px;font:400 11px Rubik;color:var(--tx3);border-top:1px solid var(--hi)}
+.foot b{font-weight:500;color:var(--tx2)}
+.ann{position:absolute;font:500 12px Rubik;color:var(--yel);background:rgba(24,25,38,.92);border:1px dashed var(--yel);border-radius:8px;padding:4px 8px;white-space:nowrap;z-index:5}
+.field{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:12px;background:var(--hi);font:400 13px Rubik;color:var(--tx)}
+.field.ph{color:var(--tx3)}
+.flab{font:500 12px Rubik;color:var(--tx2);margin:12px 0 6px}
+.menu{position:absolute;background:var(--hi);border-radius:17px;padding:8px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:6}
+.menu .mi{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border-radius:12px;font:400 13px Rubik}
+.menu .mi.on{background:var(--hi2)}
+.menu .mi small{display:block;font:400 11px Rubik;color:var(--tx3)}
+.ok{color:var(--grn)}
+.pane>*,.side>*{flex-shrink:0}
+.pane,.side{overflow:hidden}
+.win.hasfoot>.pane,.win.hasfoot>.side{height:calc(100% - 28px)}
+.vt .tag.pick{background:var(--grn)}
+.vt .pickl{font:500 13px Rubik;color:var(--grn)}
+.vt .offl{font:500 13px Rubik;color:var(--tx3)}
+.decide.picked{border-color:var(--grn)}
+.decide.picked>b{color:var(--grn)}
+.board{width:1440px}
+</style>
+<style>
+.ghost{position:absolute;display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:16px;background:var(--pri);color:var(--crust);font:500 13px Rubik;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:7}
+.si.drop{background:var(--pric);outline:2px solid var(--pri);color:var(--tx)}
+.si.dim{opacity:.35}
+.snack{position:absolute;left:50%;transform:translateX(-50%);bottom:44px;display:flex;align-items:center;gap:16px;height:44px;padding:0 8px 0 16px;border-radius:12px;background:var(--hi2);font:400 13px Rubik;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap}
+.selbar{display:flex;align-items:center;gap:6px;height:40px;margin:0 16px 8px;padding:0 6px 0 12px;border-radius:12px;background:var(--pric);font:500 13px Rubik}
+.cb{width:18px;height:18px;border-radius:5px;border:2px solid var(--tx3);flex:none;margin-top:7px}
+.cb.on{background:var(--pri);border-color:var(--pri)}
+.qf{display:flex;gap:6px;padding:0 16px 8px;flex-wrap:nowrap}
+.qf .c{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:14px;border:1px solid var(--hi2);font:400 12px Rubik;color:var(--tx2);white-space:nowrap}
+.qf .c.on{background:var(--pric);border-color:var(--pric);color:var(--tx)}
+.tabs{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--hi);margin-bottom:6px}
+.tabs .t{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;font:500 13px Rubik;color:var(--tx3);border-bottom:2px solid transparent}
+.tabs .t.on{color:var(--pri);border-color:var(--pri)}
+.tabs .t .n{font:500 11px Rubik;color:var(--crust);background:var(--pri);border-radius:8px;padding:0 5px}
+.pal{position:absolute;width:420px;background:var(--hi);border-radius:17px;padding:8px;box-shadow:0 16px 40px rgba(0,0,0,.55);z-index:6}
+.port{font:400 12px/1.5 ui-monospace,monospace;background:var(--mantle);border:1px solid var(--hi);border-radius:12px;padding:12px 16px;white-space:pre;color:var(--tx2)}
+.lock{font-size:14px;color:var(--tx3);margin-left:auto}
+</style>
+<style>
+.lc{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;font:500 11px Rubik;background:var(--hi);white-space:nowrap;flex:none}
+.lc .d{width:8px;height:8px;border-radius:50%}
+.lc .x{font-size:13px;color:var(--tx3);margin-left:2px}
+.ldot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.sub2 .si{padding-left:34px;height:28px}
+</style>
+</head><body><div class="board">
+<div class="intro"><h1>Inbox categories and labels</h1>
+<p>You (2026-12-23): <b>&ldquo;inbox is missing the categories from protonmail&rdquo;</b> and <b>&ldquo;for feature completeness proton has a tags system that is missing too&rdquo;</b>. Bridge 3.27 (source read, never the real one) exposes <b>no categories</b>: only the system boxes it lists (<code>WantLabel</code>), and go-proton-api has no category at all. Labels it does expose, as <code>Labels/&lt;name&gt;</code> folders holding a copy of each labelled mail; COPY there labels, an expunge there unlabels; colours never reach IMAP.</p>
+<p>So the categories are Mail&rsquo;s own, from the headers, for every account (Social: social networks&rsquo; senders; Transactions: orders, receipts, bookings; Promotions: marketing senders; Newsletters: other lists; else Primary). Labels come from the tag mailboxes (Proton, later Gmail), in our own stable colours.</p></div>
+<div class="decide"><b>To pick (M15)</b><span>Recommended and built: <b>CT1a</b> tabs above the list (Primary first, unread counts on the others) and <b>LB1a</b> label chips on rows and in the conversation, a picker on <code>l</code>. On by default (<code>[window] categories</code>).</span></div>
+
+<div class="var"><div class="vt"><span class="tag rec">CT1a</span><h2>Category tabs above the list, like Proton</h2><span class="recl">recommended, built</span></div>
+<div class="row">
+<div class="win" style="width:440px;height:420px"><div class="pane" style="flex:1"><div class="lh"><h3>Inbox</h3><span class="sub">3 unread · 2 accounts</span></div><div class="search"><span class="ms">search</span>Search all accounts</div>
+<div class="tabs"><span class="t on"><span class="ms" style="font-size:16px">inbox</span>Primary</span><span class="t"><span class="ms" style="font-size:16px">group</span>Social <span class="n">2</span></span><span class="t"><span class="ms" style="font-size:16px">sell</span>Promotions <span class="n">5</span></span><span class="t"><span class="ms" style="font-size:16px">newspaper</span>News</span><span class="t"><span class="ms" style="font-size:16px">receipt_long</span>…</span></div>
+<div class="qf"><span class="c on">All</span><span class="c"><span class="ms" style="font-size:16px">mark_email_unread</span>Unread</span><span class="c"><span class="ms" style="font-size:16px">star</span>Starred</span><span class="c"><span class="ms" style="font-size:16px">attach_file</span>Files</span></div>
+<div class="mr u sel"><div class="av" style="background:var(--pch)">M</div><div class="c"><div class="t1"><span class="from">Maya Lind</span><span class="cnt">3</span><span class="time">09:12</span></div><div class="t1"><span class="subj">Ferry times for the weekend</span><span class="lc" style="margin-left:auto"><span class="d" style="background:var(--grn)"></span>Family</span><span class="lc"><span class="d" style="background:var(--sky)"></span>Travel</span></div><div class="snip">The 8:40 ferry is the only one with bikes.</div></div></div>
+<div class="mr u"><div class="av" style="background:var(--tea)">J</div><div class="c"><div class="t1"><span class="from">Jonas Becker</span><span class="time">08:30</span></div><div class="t1"><span class="subj">Re: Atlas launch plan</span><span class="chip" style="margin-left:auto;background:var(--hi);color:var(--tea)">Work</span></div><div class="snip">Room is fine. Can we keep Friday free?</div></div></div>
+</div></div><div class="note" style="width:760px">Only in an inbox (unified or one account&rsquo;s), not in a search (a search spans every category). <b>Primary</b> is picked on opening the inbox; the others show their unread count so nothing goes unseen. Tabs that don&rsquo;t fit at the pane&rsquo;s width keep their icon only. QF1 stays under them (Unread in Promotions works). <b>Flaw:</b> one row more over the list; the guess from headers puts a personal mail through a list into Newsletters.</div></div></div>
+
+<div class="var"><div class="vt"><span class="tag">CT1b</span><h2>Categories as chips in QF1&rsquo;s row</h2></div>
+<div class="row">
+<div class="win" style="width:440px;height:220px"><div class="pane" style="flex:1"><div class="lh"><h3>Inbox</h3><span class="sub">3 unread</span></div><div class="search"><span class="ms">search</span>Search all accounts</div>
+<div class="qf"><span class="c on">Primary</span><span class="c">Social 2</span><span class="c">Promotions 5</span><span class="c">News</span><span class="c">Orders</span><span class="c" style="border-style:dashed"><span class="ms" style="font-size:16px">tune</span></span></div>
+<div class="mr u"><div class="av" style="background:var(--pch)">M</div><div class="c"><div class="t1"><span class="from">Maya Lind</span><span class="time">09:12</span></div><div class="subj">Ferry times for the weekend</div></div></div>
+</div></div><div class="note" style="width:760px">No extra row: the categories are chips, QF1&rsquo;s filters move into the <span class="ms" style="font-size:15px">tune</span> menu. <b>Flaw:</b> filters and categories read as one thing; two choices hidden behind a menu.</div></div></div>
+
+<div class="var"><div class="vt"><span class="tag">CT1c</span><h2>Categories in the sidebar, under Inbox</h2></div>
+<div class="row">
+<div class="win" style="width:250px;height:300px"><div class="side" style="width:250px"><div class="si on"><span class="ms">inbox</span>Inbox<span class="n u">3</span></div><div class="sub2"><div class="si"><span class="ms" style="font-size:16px">group</span>Social<span class="n u">2</span></div><div class="si"><span class="ms" style="font-size:16px">sell</span>Promotions<span class="n u">5</span></div><div class="si"><span class="ms" style="font-size:16px">newspaper</span>Newsletters</div><div class="si"><span class="ms" style="font-size:16px">receipt_long</span>Transactions</div></div><div class="si"><span class="ms">star</span>Starred</div><div class="si"><span class="ms">draft</span>Drafts</div><div class="si"><span class="ms">send</span>Sent</div></div></div>
+<div class="note" style="width:760px">Inbox stays Primary; the other categories are views under it, like folders. Works on the rail as a flyout. <b>Flaw:</b> a long sidebar gets longer; with two accounts it is per unified inbox only.</div></div></div>
+
+<div class="var"><div class="vt"><span class="tag rec">LB1a</span><h2>Label chips on rows and in the conversation, a picker</h2><span class="recl">recommended, built</span></div>
+<div class="row">
+<div class="win" style="width:700px;height:380px"><div class="pane" style="flex:1">
+<div class="rh"><h2>Ferry times for the weekend</h2><div class="acts"><span class="lc"><span class="d" style="background:var(--grn)"></span>Family<span class="ms x">close</span></span><span class="lc"><span class="d" style="background:var(--sky)"></span>Travel<span class="ms x">close</span></span><span class="btn t" style="height:24px;padding:0 8px"><span class="ms" style="font-size:16px">new_label</span>Label <span class="kbd">l</span></span><span style="margin-left:auto" class="ib"><span class="ms">archive</span></span><span class="ib"><span class="ms">delete</span></span></div></div>
+<div class="msg"><div class="mh"><div class="mr" style="padding:0;margin:0"><div class="av" style="background:var(--pch)">M</div></div><div class="who"><b>Maya Lind</b><span>to you · 09:12</span></div></div><div class="body"><p>The 8:40 ferry is the only one with bikes.</p></div></div>
+<div class="menu" style="left:250px;top:92px;width:260px"><div class="field ph" style="margin-bottom:6px"><span class="ms">search</span>Filter labels</div><div class="mi on"><span class="ms" style="color:var(--pri)">check_box</span><span class="ldot" style="background:var(--grn)"></span>Family</div><div class="mi"><span class="ms" style="color:var(--pri)">check_box</span><span class="ldot" style="background:var(--sky)"></span>Travel</div><div class="mi"><span class="ms" style="color:var(--tx3)">check_box_outline_blank</span><span class="ldot" style="background:var(--mve)"></span>Taxes 2026</div></div>
+</div></div><div class="note" style="width:620px">Rows show two chips, then <code>+n</code>; the conversation&rsquo;s header shows them all with an &times; each; <code>l</code> (or <b>Label</b>) opens the picker with the account&rsquo;s labels, checked = on, typing filters. A change shows at once and reaches the server through the outbox (COPY into <code>Labels/x</code>, an expunge there). Colours: our stable colour per name (the sidebar&rsquo;s dots), Bridge doesn&rsquo;t say Proton&rsquo;s. Accounts without labels (plain IMAP) show no button. <b>Flaw:</b> chips take room from the subject in a narrow list.</div></div></div>
+
+<div class="var"><div class="vt"><span class="tag">LB1b</span><h2>Dots on rows, chips only in the conversation</h2></div>
+<div class="row">
+<div class="win" style="width:440px;height:110px"><div class="pane" style="flex:1;padding-top:12px"><div class="mr u"><div class="av" style="background:var(--pch)">M</div><div class="c"><div class="t1"><span class="from">Maya Lind</span><span class="ldot" style="background:var(--grn)"></span><span class="ldot" style="background:var(--sky)"></span><span class="time">09:12</span></div><div class="subj">Ferry times for the weekend</div></div></div></div></div>
+<div class="note" style="width:760px">Quieter rows: one dot per label beside the sender; names on hover and in the conversation (as LB1a). <b>Flaw:</b> colours alone, and ours, so the dots say little until you know them.</div></div></div>
+
+<div class="var"><div class="vt"><span class="tag">LB1c</span><h2>Drop on a sidebar label adds it (with LB1a or LB1b)</h2></div>
+<div class="row">
+<div class="win" style="width:250px;height:160px;position:relative"><div class="side" style="width:250px"><div class="grp">Labels</div><div class="si drop"><span class="dot" style="background:var(--grn)"></span>Family</div><div class="si"><span class="dot" style="background:var(--sky)"></span>Travel</div></div><div class="ghost" style="left:110px;top:58px"><span class="ms">label</span>Add label</div></div>
+<div class="note" style="width:760px">DD2 extended: dropping rows on a folder moves them, on a label labels them (the ghost says which). Undo (<code>z</code>) as for a move. <b>Flaw:</b> one gesture, two meanings; dropping on Inbox&rsquo;s label row by mistake labels instead of moving.</div></div></div>
+</div></body></html>

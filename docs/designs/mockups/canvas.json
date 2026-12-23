@@ -137,6 +137,14 @@
             "h": 1600,
             "page": "mail",
             "title": "HTML mail colours, round 2: HR1a paper card (built), HR1b dimmed paper, HR1c recoloured; remote content RC1a (built), RC1b, RC1c"
+        },
+        "MailCategories.dc.html": {
+            "x": 0,
+            "y": 14980,
+            "w": 1440,
+            "h": 2450,
+            "page": "mail",
+            "title": "Inbox categories (CT1a tabs, recommended and built; CT1b chips in the quick-filter row; CT1c in the sidebar) and labels (LB1a chips on rows and in the conversation with a picker, recommended and built; LB1b dots; LB1c a drop on a label)"
         }
     },
     "order": [
@@ -156,7 +164,8 @@
         "MailIcon.dc.html",
         "MailOneAccount.dc.html",
         "ContactsCompose.dc.html",
-        "MailHtmlColours.dc.html"
+        "MailHtmlColours.dc.html",
+        "MailCategories.dc.html"
     ],
     "pages": [
         {
