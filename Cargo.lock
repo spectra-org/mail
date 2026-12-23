@@ -602,7 +602,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1778,7 +1778,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.101.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2024,7 +2024,7 @@ dependencies = [
 [[package]]
 name = "spectra-accounts"
 version = "0.3.0"
-source = "git+https://github.com/spectra-org/kit?branch=master#ac1d9fe511618b3b0431ca36395fb83e90a73925"
+source = "git+https://github.com/spectra-org/kit?branch=master#541ebeaa9d74851a87c6c98085e7b7471104cfac"
 dependencies = [
  "serde",
  "serde_json",
@@ -2035,12 +2035,12 @@ dependencies = [
 [[package]]
 name = "spectra-build"
 version = "0.3.0"
-source = "git+https://github.com/spectra-org/kit?branch=master#ac1d9fe511618b3b0431ca36395fb83e90a73925"
+source = "git+https://github.com/spectra-org/kit?branch=master#541ebeaa9d74851a87c6c98085e7b7471104cfac"
 
 [[package]]
 name = "spectra-macros"
 version = "0.3.0"
-source = "git+https://github.com/spectra-org/kit?branch=master#ac1d9fe511618b3b0431ca36395fb83e90a73925"
+source = "git+https://github.com/spectra-org/kit?branch=master#541ebeaa9d74851a87c6c98085e7b7471104cfac"
 
 [[package]]
 name = "spectra-mail"
@@ -2111,7 +2111,7 @@ dependencies = [
 [[package]]
 name = "spectra-portal"
 version = "0.3.0"
-source = "git+https://github.com/spectra-org/kit?branch=master#ac1d9fe511618b3b0431ca36395fb83e90a73925"
+source = "git+https://github.com/spectra-org/kit?branch=master#541ebeaa9d74851a87c6c98085e7b7471104cfac"
 dependencies = [
  "spectra-rt",
  "tempfile",
@@ -2121,7 +2121,7 @@ dependencies = [
 [[package]]
 name = "spectra-qsapp"
 version = "0.3.0"
-source = "git+https://github.com/spectra-org/kit?branch=master#ac1d9fe511618b3b0431ca36395fb83e90a73925"
+source = "git+https://github.com/spectra-org/kit?branch=master#541ebeaa9d74851a87c6c98085e7b7471104cfac"
 dependencies = [
  "anyhow",
  "rustix",
@@ -2133,7 +2133,7 @@ dependencies = [
 [[package]]
 name = "spectra-rt"
 version = "0.3.0"
-source = "git+https://github.com/spectra-org/kit?branch=master#ac1d9fe511618b3b0431ca36395fb83e90a73925"
+source = "git+https://github.com/spectra-org/kit?branch=master#541ebeaa9d74851a87c6c98085e7b7471104cfac"
 dependencies = [
  "event-listener 5.4.2",
  "parking",
@@ -2144,7 +2144,7 @@ dependencies = [
 [[package]]
 name = "spectra-secret"
 version = "0.3.0"
-source = "git+https://github.com/spectra-org/kit?branch=master#ac1d9fe511618b3b0431ca36395fb83e90a73925"
+source = "git+https://github.com/spectra-org/kit?branch=master#541ebeaa9d74851a87c6c98085e7b7471104cfac"
 dependencies = [
  "oo7",
  "spectra-rt",
@@ -2154,7 +2154,7 @@ dependencies = [
 [[package]]
 name = "spectra-servicekit"
 version = "0.3.0"
-source = "git+https://github.com/spectra-org/kit?branch=master#ac1d9fe511618b3b0431ca36395fb83e90a73925"
+source = "git+https://github.com/spectra-org/kit?branch=master#541ebeaa9d74851a87c6c98085e7b7471104cfac"
 dependencies = [
  "anyhow",
  "async-signal",
@@ -2296,7 +2296,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
