@@ -41,8 +41,8 @@ Column {
         radius: Look.radiusSmall
         color: Theme.surfaceContainerHigh
 
-        // The text and the actions side by side while they fit, the
-        // actions below it when the pane is narrow.
+        // The text and the actions side by side while all fit; else the
+        // text takes its line and the actions wrap below it.
         Flow {
             id: held
             x: Look.space.md
@@ -51,8 +51,9 @@ Column {
             spacing: Look.space.sm
 
             Row {
+                readonly property bool oneLine: implicitWidth + once.width + always.width + 2 * held.spacing <= held.width
                 spacing: Look.space.sm
-                width: Math.min(implicitWidth, held.width)
+                width: oneLine ? implicitWidth : held.width
                 Icon {
                     id: shield
                     name: "hide_image"
@@ -67,11 +68,13 @@ Column {
                 }
             }
             Button {
+                id: once
                 size: "sm"
                 text: "Load this time"
                 onClicked: Mail.loadRemoteOnce(root.message.id)
             }
             Button {
+                id: always
                 size: "sm"
                 kind: "tonal"
                 text: "Always for this sender"
