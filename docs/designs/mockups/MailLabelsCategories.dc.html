@@ -213,7 +213,7 @@ code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);b
 </head><body><div class="board">
 <div class="intro"><h1>Labels, folders and Proton&rsquo;s categories</h1>
 <p>You (2026-12-23): <b>&ldquo;we&rsquo;re still missing folder and tags management and id still like you to revisit the newsletter, transactions and whatever else official proton site has for the categories&rdquo;</b>. Two rounds on one board. <b>LM</b>: where labels are created, renamed and deleted (folders follow FM1a). <b>CT2</b>: Proton&rsquo;s own six categories (Primary, Social, Promotions, Newsletters, Transactions, Updates) in Mail, for the day Bridge serves them (today it drops them: system labels 20&ndash;26). Account &ldquo;personal&rdquo; is Proton (mauve). Label colours are Mail&rsquo;s (Bridge has no colours), set by name in config.</p></div>
-<div class="decide"><b>To pick</b><span>LM1, LM2 or LM3, and CT2a, CT2b or CT2c. Recommended: <b>LM1</b> (create where you label, edit where the labels already are) and <b>CT2a</b> (tabs, as in Proton&rsquo;s web app, so the same mail sits in the same tab).</span></div>
+<div class="decide"><b>Picked (you, 2026-12-23): LM1 and CT2a, plus a drag onto a tab (board CT2a-drag, at the end)</b><span>Was: LM1, LM2 or LM3, and CT2a, CT2b or CT2c. Recommended: <b>LM1</b> (create where you label, edit where the labels already are) and <b>CT2a</b> (tabs, as in Proton&rsquo;s web app, so the same mail sits in the same tab).</span></div>
 
 <div class="var"><div class="vt"><span class="tag rec">LM1</span><h2>Create in the picker, rename and delete on the sidebar (FM1a&rsquo;s hover menu)</h2><span class="recl">recommended</span></div>
 <div class="row">
@@ -320,5 +320,23 @@ code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);b
 <div class="it sub"><span class="ms">archive</span>Archive</div>
 <div class="it sub"><span class="ms">send</span>Sent</div></div></div>
 <div class="note" style="width:520px;align-self:center">Each category is a view like a folder, under the account&rsquo;s Inbox (which shows Primary); drop a row on one to move it there (DD2). No change to the list. <b>Flaw:</b> a longer sidebar per Proton account; the unified Inbox has no categories; looks like folders though a mail is in Inbox and a category at once.</div>
+</div></div>
+
+<div class="var" id="CT2a-drag"><div class="vt"><span class="tag rec">CT2a-drag</span><h2>Drag mail onto a category tab (picked with CT2a, you 2026-12-23)</h2><span class="recl">built</span></div>
+<div class="row">
+<div class="state"><div class="cap">dragging 2 selected conversations over Promotions</div>
+<div class="lp" style="height:330px"><div class="lh"><h3>Inbox</h3><span class="sub">personal</span></div>
+<div class="tabs"><div class="t on" style="opacity:.35">Primary</div><div class="t">Social<span class="bd"></span></div><div class="t" style="outline:2px solid var(--pri);outline-offset:-2px;border-radius:8px;color:var(--tx)">Promotions</div><div class="t">Newsletters</div></div>
+<div class="mr u sel"><div class="av" style="background:var(--grn)">NW</div><div class="c"><div class="t1"><span class="from">Northwind Outdoor</span><span class="ud"></span><span class="time">09:12</span></div><div class="subj">Winter sale starts now</div></div></div>
+<div class="mr sel"><div class="av" style="background:var(--yel)">LM</div><div class="c"><div class="t1"><span class="from">Lumen Market</span><span class="time">08:40</span></div><div class="subj">Your weekly picks</div></div></div>
+<div style="position:absolute;left:286px;top:92px;display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;background:var(--pri);color:var(--crust);font:500 12px Rubik"><span class="ms" style="font-size:16px">mail</span>2 conversations</div>
+</div></div>
+<div class="state"><div class="cap">dropped: the rows leave Primary, Undo for 6 s</div>
+<div class="lp" style="height:330px"><div class="lh"><h3>Inbox</h3><span class="sub">personal</span></div>
+<div class="tabs"><div class="t on">Primary</div><div class="t">Social<span class="bd"></span></div><div class="t">Promotions</div><div class="t">Newsletters</div></div>
+<div class="mr"><div class="av" style="background:var(--sky)">MV</div><div class="c"><div class="t1"><span class="from">Maya Verne</span><span class="time">Mon</span></div><div class="subj">Saturday at the lake?</div></div></div>
+<div style="position:absolute;left:50%;transform:translateX(-50%);bottom:16px;display:flex;align-items:center;gap:12px;height:40px;padding:0 8px 0 16px;border-radius:12px;background:var(--hi);font:400 13px Rubik;white-space:nowrap">Moved 2 conversations to Promotions<span class="btn sm t" style="color:var(--pri);font-weight:500">Undo</span></div>
+</div></div>
+<div class="note" style="width:420px;align-self:center">The DD2 drag (one row, or the Ctrl/Shift selection) also takes the tabs: the tab under the pointer gets the drop outline (as a sidebar folder), the open tab and tabs that can't take the rows (another account's or provider's mail) dim. A drop is Proton's own category move (the whole conversation's received mail; Inbox, folder and labels stay), with the move toast and its Undo (<code>z</code>). Proton's web app does the same (<code>CategoriesTabs.tsx</code>, <code>TabState.DRAGGING_OVER</code>).</div>
 </div></div>
 </div></body></html>

@@ -182,9 +182,9 @@
             "x": 0,
             "y": 20500,
             "w": 1440,
-            "h": 3400,
+            "h": 3900,
             "page": "mail",
-            "title": "Labels and Proton categories: LM1 create in the picker + edit on the sidebar (recommended), LM2 account page, LM3 in the picker; CT2a tabs (recommended), CT2b a menu in the filter row, CT2c on the sidebar"
+            "title": "Labels and Proton categories: LM1 create in the picker + edit on the sidebar (picked), LM2 account page, LM3 in the picker; CT2a tabs (picked), CT2b a menu in the filter row, CT2c on the sidebar; CT2a-drag mail dragged onto a tab"
         }
     },
     "order": [
