@@ -1,13 +1,14 @@
 //! `spectra-mail-fake`: a fake IMAP and SMTP server with made-up mail, for
 //! live checks and the budget probe (on 127.0.0.1 only).
 //!   spectra-mail-fake [--imap PORT] [--smtp PORT] [--security plain|tls|starttls]
-//!     [--user U] [--password P] [--seed N] [--bridge] [--cert-out FILE]
+//!     [--user U] [--password P] [--seed N] [--body-kb K] [--bridge] [--cert-out FILE]
 //!     [--sent-log FILE] (what SMTP accepted: recipients and headers)
 //!     [--trickle SECS] [--demo NAME]
 //!     [--bridge-control DIR [--proton-password P] [--tfa CODE] [--mailbox-password P]]
 //! --bridge plays Proton Mail Bridge: its folder tree (with Gluon's
 //! Recovered Messages, where a refused APPEND lands), STARTTLS, no
-//! CONDSTORE, sent mail kept in Sent. --trickle delivers a new made-up mail
+//! CONDSTORE, sent mail kept in Sent. --body-kb gives each seeded plain
+//! mail about K KB of quoted history (real sizes). --trickle delivers a new made-up mail
 //! every SECS seconds. --demo adds the demo's mail for NAME <user>:
 //! conversations over Inbox and Sent, drafts, HTML mail, files, folders.
 //! --bridge-control serves a fake of Bridge's gRPC control in DIR (its
@@ -25,6 +26,7 @@ fn main() -> anyhow::Result<()> {
     let (mut imap, mut smtp, mut sec) = (0u16, 0u16, Security::Tls);
     let mut sent_log: Option<String> = None;
     let mut trickle = 0u64;
+    let mut kb = 0usize;
     let mut demo: Option<String> = None;
     let (mut control, mut proton_pw, mut tfa, mut mailbox) =
         (None::<String>, "proton-pass".to_string(), None, None);
@@ -51,6 +53,7 @@ fn main() -> anyhow::Result<()> {
             "--user" => user = v()?,
             "--password" => password = v()?,
             "--seed" => n = v()?.parse()?,
+            "--body-kb" => kb = v()?.parse()?,
             "--bridge" => bridge = true,
             "--demo" => demo = Some(v()?),
             "--cert-out" => cert_out = Some(v()?),
@@ -71,7 +74,7 @@ fn main() -> anyhow::Result<()> {
         if bridge {
             seed::bridge_layout(&mut st);
         }
-        seed::fill(&mut st, &user, now, n, if bridge { "b" } else { "f" });
+        seed::fill_sized(&mut st, &user, now, n, if bridge { "b" } else { "f" }, kb);
         if let Some(name) = demo {
             // A fake that runs until the demo ends: leaking two strings is fine.
             let me = (

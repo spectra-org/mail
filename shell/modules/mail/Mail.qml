@@ -79,9 +79,15 @@ Singleton {
     // {account, thread, id} to open when the next list comes (a notification).
     property var pendingOpen: null
     property bool fresh: false
-    // tools/budget-probe: says when the first list came (a count, nothing of a mail).
+    // tools/budget-probe: when each step to the first rows happened (times
+    // and a count, nothing of a mail).
     readonly property bool probe: Quickshell.env("SPECTRA_MAIL_PROBE") === "1"
     property bool probed: false
+
+    function probeAt(stage: string): void {
+        if (probe)
+            console.log("MAIL PROBE at " + stage + " " + Date.now());
+    }
 
     function account(name: string): var {
         return accounts.find(a => a.name === name) ?? null;
@@ -144,6 +150,8 @@ Singleton {
             query: q,
             limit: 200
         }, m => {
+            if (!root.probed)
+                root.probeAt("answer");
             if (asked !== root.view + "\n" + root.listQuery())
                 return;
             root.loading = false;
@@ -151,6 +159,7 @@ Singleton {
                 root.rows = m.rows;
                 if (root.probe && !root.probed && m.rows.length > 0) {
                     root.probed = true;
+                    root.probeAt("listed");
                     Qt.callLater(() => console.log("MAIL PROBE listed " + m.rows.length));
                 }
                 root.total = m.total;
@@ -394,6 +403,7 @@ Singleton {
     Connections {
         target: MailLink
         function onReady() {
+            root.probeAt("hello");
             root.sendTheme();
             root.fresh = true;
         }
@@ -402,6 +412,7 @@ Singleton {
             if (!root.fresh)
                 return;
             root.fresh = false;
+            root.probeAt("state");
             const v = root.prefs.view;
             if (v)
                 root.view = v;

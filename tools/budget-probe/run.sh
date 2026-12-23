@@ -6,8 +6,13 @@
 # mails each), the service synced first, then the window started and
 # timed; the anonymous memory (RssAnon) of both read from /proc. Fails
 # above the budget.
+# Also fails when the service logs a slow list (over 100 ms): the window
+# waits on it, and it grew with the cache.
 #   tools/budget-probe/run.sh            (inside tools/sandbox; the flake check runs it isolated by hand)
-# Env: BUDGET_MS (1000), BUDGET_MB (150), PROBE_MAILS (2000 per account),
+# Env: BUDGET_MS (1000: to the first frame with rows), BUDGET_MB (150),
+# PROBE_MAILS (2000 per account), PROBE_BODY_KB (0; each plain mail's size,
+# 30 is a real one: the cache keeps 90 days of bodies), PROBE_ACCOUNTS (2; 3
+# adds a second IMAP account),
 # SPECTRA_MAIL / SPECTRA_MAIL_FAKE / QS (binaries; else PATH), SPECTRA_MAIL_HTML_QML
 # (the HTML view's QML import path, M15).
 # Never touches a real server, keyring or session: password files, a
@@ -18,6 +23,8 @@ repo=$(cd "$here/../.." && pwd)
 budget_ms=${BUDGET_MS:-1000}
 budget_mb=${BUDGET_MB:-150}
 mails=${PROBE_MAILS:-2000}
+kb=${PROBE_BODY_KB:-0}
+accounts=${PROBE_ACCOUNTS:-2}
 mail=${SPECTRA_MAIL:-$(command -v spectra-mail || true)}
 fake=${SPECTRA_MAIL_FAKE:-$(command -v spectra-mail-fake || true)}
 qs=${QS:-$(command -v qs || true)}
@@ -58,11 +65,13 @@ fake_up() { # name args...
         exit 1
     }
 }
-w=$(fake_up work --security tls --user me@work.example --password work-pass --seed "$mails" --cert-out "$rt/work.pem")
-p=$(fake_up bridge --security starttls --bridge --user me@proton.example --password bridge-pass --seed "$mails" --cert-out "$rt/bridge.pem")
+w=$(fake_up work --security tls --user me@work.example --password work-pass --seed "$mails" --body-kb "$kb" --cert-out "$rt/work.pem")
+p=$(fake_up bridge --security starttls --bridge --user me@proton.example --password bridge-pass --seed "$mails" --body-kb "$kb" --cert-out "$rt/bridge.pem")
+[ "$accounts" != 3 ] || h=$(fake_up home --security tls --user me@home.example --password home-pass --seed "$mails" --body-kb "$kb" --cert-out "$rt/home.pem")
 port() { sed -E "s/.*$1=([0-9]+).*/\1/" <<<"$2"; }
 printf work-pass >"$rt/work.pw"
 printf bridge-pass >"$rt/bridge.pw"
+printf home-pass >"$rt/home.pw"
 cat >"$rt/mail.toml" <<TOML
 [sync]
 bodies_days = 90
@@ -89,15 +98,25 @@ kind = "proton"
 address = "me@proton.example"
 password_file = "$rt/bridge.pw"
 TOML
+[ "$accounts" != 3 ] || cat >>"$rt/mail.toml" <<TOML
+
+[[accounts]]
+name = "home"
+address = "me@home.example"
+password_file = "$rt/home.pw"
+tls_cert = "$rt/home.pem"
+imap = { host = "127.0.0.1", port = $(port imap "${h:-}"), security = "tls" }
+smtp = { host = "127.0.0.1", port = $(port smtp "${h:-}"), security = "tls" }
+TOML
 export SPECTRA_MAIL_CONFIG=$rt/mail.toml SPECTRA_MAIL=$mail
 
 "$mail" serve >"$rt/service.log" 2>&1 &
 svc=$!
 pids+=($svc)
-# Synced: both online (the cache filled).
+# Synced: every account online (the cache filled).
 for i in $(seq 600); do
     s=$("$mail" status --json 2>/dev/null || true)
-    [ "$(grep -o '"status":"online"' <<<"$s" | wc -l)" = 2 ] && break
+    [ "$(grep -o '"status":"online"' <<<"$s" | wc -l)" = "$accounts" ] && break
     [ "$i" = 600 ] && {
         echo "budget-probe: the accounts did not sync" >&2
         cat "$rt/service.log" >&2
@@ -105,7 +124,7 @@ for i in $(seq 600); do
     }
     sleep 0.1
 done
-echo "budget-probe: synced two accounts ($mails mails each)"
+echo "budget-probe: synced $accounts accounts ($mails mails each, plain ones $kb KB)"
 
 . "$repo/tools/lib/xvfb.sh"
 xvfb_up 1920x1200x24 "$rt/xvfb.log" || {
@@ -119,20 +138,25 @@ DISPLAY=$XVFB_DISPLAY QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=1 SPECTRA_MAIL_P
     "$qs" -p "$shell/mail-app.qml" >"$rt/window.log" 2>&1 &
 win=$!
 pids+=($win)
-listed=""
+drawn=""
 for _ in $(seq 300); do
-    if grep -q 'MAIL PROBE listed' "$rt/window.log"; then
-        listed=$(date +%s%N)
+    if grep -q "MAIL PROBE at drawn" "$rt/window.log"; then
+        drawn=1
         break
     fi
     sleep 0.01
 done
-[ -n "$listed" ] || {
+[ -n "$drawn" ] || {
     echo "budget-probe: the window drew no list" >&2
     cat "$rt/window.log" >&2
     exit 1
 }
-ms=$(((listed - start) / 1000000))
+ms=$(($(awk '/MAIL PROBE at drawn/ {print $NF; exit}' "$rt/window.log") - start / 1000000))
+# Each step from the command: qml (loaded), hello, state, view (the window
+# built), answer and listed (the first list in), drawn (the first frame with
+# rows).
+awk -v s=$((start / 1000000)) '/MAIL PROBE at / {for (i = 1; i <= NF; i++) if ($i == "at") printf "%s %d ms; ", $(i + 1), $(i + 2) - s} END {print ""}' "$rt/window.log" |
+    sed 's/; $//; s/^/budget-probe: steps: /'
 sleep 1
 rss() { awk -v k="${2:-VmRSS}:" '$1 == k {print $2}' "/proc/$1/status"; }
 # What Mail itself allocates (anonymous memory): the Qt, Mesa and
@@ -147,6 +171,11 @@ fail=0
 }
 [ "$mb" -le "$budget_mb" ] || {
     echo "budget-probe: FAIL: $mb MB" >&2
+    fail=1
+}
+# The list itself: the service logs one slower than 100 ms.
+! grep "slow list" "$rt/service.log" >&2 || {
+    echo "budget-probe: FAIL: the service was slow to list" >&2
     fail=1
 }
 exit $fail

@@ -135,6 +135,17 @@ Item {
         interactive: false
         wheel.enabled: true
         spacing: 2
+        // tools/budget-probe: the first frame with rows in it.
+        property bool drawn: false
+        Connections {
+            target: Mail.probe && !list.drawn && list.count > 0 ? list.Window.window : null
+            function onFrameSwapped() {
+                if (list.drawn)
+                    return;
+                list.drawn = true;
+                Mail.probeAt("drawn");
+            }
+        }
         delegate: Column {
             id: d
             required property var modelData

@@ -96,6 +96,14 @@ pub fn newsletter(from: (&str, &str), to: &str, subject: &str, date: i64, id: &s
 /// `n` mails to `to` over the days before `now`: threads of replies, a
 /// newsletter now and then, every third one read, some flagged.
 pub fn fill(store: &mut Store, to: &str, now: i64, n: usize, tag: &str) {
+    fill_sized(store, to, now, n, tag, 0);
+}
+
+/// As `fill`, each plain mail with about `kb` KB of quoted history under
+/// it: real mail is that big, and the cache keeps the bodies (the budget
+/// probe's list must not grow with them).
+pub fn fill_sized(store: &mut Store, to: &str, now: i64, n: usize, tag: &str, kb: usize) {
+    let history = quoted(kb);
     let mut i = 0;
     while i < n {
         let p = PEOPLE[i % PEOPLE.len()];
@@ -115,7 +123,15 @@ pub fn fill(store: &mut Store, to: &str, now: i64, n: usize, tag: &str) {
         }
         store.append(
             "INBOX",
-            &plain(p, to, subject, LINES[i % LINES.len()], date, &id, &[]),
+            &plain(
+                p,
+                to,
+                subject,
+                &format!("{}{history}", LINES[i % LINES.len()]),
+                date,
+                &id,
+                &[],
+            ),
             flags,
         );
         // Every fourth one became a conversation.
@@ -182,6 +198,17 @@ pub fn rfc2822(t: i64) -> String {
         secs / 60 % 60,
         secs % 60
     )
+}
+
+/// About `kb` KB of a made-up quoted thread ("" for 0).
+fn quoted(kb: usize) -> String {
+    let mut s = String::new();
+    let mut i = 0;
+    while s.len() < kb * 1024 {
+        s.push_str(&format!("\r\n> {}", LINES[i % LINES.len()]));
+        i += 1;
+    }
+    s
 }
 
 #[cfg(test)]
