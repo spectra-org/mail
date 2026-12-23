@@ -177,6 +177,14 @@
             "h": 3420,
             "page": "mail",
             "title": "Recipients as contacts: RC1 avatar and name (recommended), RC2 avatar, name and address, RC3 compact, the focused chip grows"
+        },
+        "MailLabelsCategories.dc.html": {
+            "x": 0,
+            "y": 20500,
+            "w": 1440,
+            "h": 3400,
+            "page": "mail",
+            "title": "Labels and Proton categories: LM1 create in the picker + edit on the sidebar (recommended), LM2 account page, LM3 in the picker; CT2a tabs (recommended), CT2b a menu in the filter row, CT2c on the sidebar"
         }
     },
     "order": [
@@ -201,7 +209,8 @@
         "MailSpell.dc.html",
         "MailRowActions.dc.html",
         "MailContacts.dc.html",
-        "MailRecipientChips.dc.html"
+        "MailRecipientChips.dc.html",
+        "MailLabelsCategories.dc.html"
     ],
     "pages": [
         {

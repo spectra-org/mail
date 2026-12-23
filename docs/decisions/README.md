@@ -27,6 +27,7 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 | M21 | [Easy install: Mail brings Contacts (on by default), a NixOS module in both repos, no follows needed, Mail the mailto: handler](M21-easy-install.md) | accepted |
 | M22 | [Recipients as contacts: chips with avatar and name in To/Cc/Bcc (RC1 picked)](M22-recipient-chips.md) | accepted |
 | M23 | [Designed HTML mail is adapted to the theme by default (`[html] designed`, `O` remembered per sender either way)](M23-adapt-designed-by-default.md) | accepted |
+| M24 | [Managing labels and folders (LM1: create in the picker, edit on the sidebar), Proton's own six categories (system labels 20–26, dropped by Bridge: CS2 a small Bridge patch in Mail's package, CT2a tabs)](M24-labels-folders-categories.md) | proposed |
 
 Accepted (you, 2026-12-22: "build it. as a separate repo ofc"): the picked variants only; what is parked stays parked, PA2 stays `researching`.
 

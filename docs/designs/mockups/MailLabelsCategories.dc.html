@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Labels and Proton categories: LM1–LM3 managing labels (and folders), CT2a–CT2c Proton’s own categories</title>
+<!-- Static HTML: open it in any browser. Mail decision M24 (labels, folders, Proton categories).
+     Real scale; sizes from the kit's Look.qml only, the sidebar as built (248 wide). Catppuccin Macchiato. Every name is made up. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;family=Rubik:wght@300;400;500&amp;display=block">
+<style>
+:root{--crust:#181926;--mantle:#1e2030;--cont:#1e2030;--surf:#24273a;--hi:#363a4f;--hi2:#494d64;--tx:#cad3f5;--tx2:#a5adcb;--tx3:#6e738d;
+  --pri:#8aadf4;--pric:#363f5c;--yel:#eed49f;--red:#ed8796;--grn:#a6da95;--pch:#f5a97f;--mve:#c6a0f6;--tea:#8bd5ca;--sky:#91d7e3;--hov:rgba(202,211,245,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--crust);font-family:Rubik,sans-serif;color:var(--tx);font-size:13px}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';display:inline-block;vertical-align:middle}
+code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);border-radius:6px;padding:1px 6px}
+.board{padding:48px 60px 72px;display:flex;flex-direction:column;gap:40px}
+.intro h1{margin:0 0 8px;font-size:28px;font-weight:500}
+.intro p{margin:0 0 6px;font-size:15px;line-height:1.55;color:var(--tx2);max-width:1300px}
+.intro b{font-weight:500;color:var(--tx)}
+.decide{border:2px solid var(--yel);border-radius:17px;padding:16px 22px;background:var(--cont);display:flex;flex-direction:column;gap:6px;max-width:1300px}
+.decide>b{font:500 17px Rubik;color:var(--yel)}
+.decide>span{font:400 15px/1.55 Rubik;color:var(--tx)}
+.var{display:flex;flex-direction:column;gap:12px}
+.vt{display:flex;align-items:baseline;gap:12px}
+.vt .tag{font:500 15px Rubik;color:var(--crust);background:var(--pri);border-radius:8px;padding:3px 10px}
+.vt .tag.rec{background:var(--grn)}
+.vt .tag.off{background:var(--hi2);color:var(--tx)}
+.vt h2{margin:0;font:500 20px Rubik}
+.vt .recl{font:500 13px Rubik;color:var(--grn)}
+.note{font:400 14px/1.55 Rubik;color:var(--tx2);max-width:1300px}
+.note b{color:var(--tx);font-weight:500}
+.row{display:flex;gap:32px;align-items:flex-start;flex-wrap:nowrap}
+.cap{font:500 13px Rubik;color:var(--tx3);margin-bottom:8px}
+/* window */
+.win{background:var(--surf);border-radius:17px;outline:1px solid var(--hi);overflow:hidden;display:flex;position:relative}
+.pane{display:flex;flex-direction:column;min-width:0;position:relative}
+.side{background:var(--mantle);display:flex;flex-direction:column;padding:16px 12px;gap:2px;flex:none}
+.side .sh{display:flex;align-items:center;gap:8px;padding:4px 8px 12px;font:500 15px Rubik}
+.btnc{display:flex;align-items:center;gap:8px;height:40px;border-radius:12px;background:var(--pric);color:var(--pri);font:500 13px Rubik;padding:0 16px;margin-bottom:12px}
+.btnc small,.kbd{margin-left:auto;font:400 11px Rubik;color:var(--tx3);border:1px solid var(--hi2);border-radius:6px;padding:1px 6px}
+.si{display:flex;align-items:center;gap:12px;height:32px;padding:0 10px;border-radius:12px;color:var(--tx2);font:400 13px Rubik;white-space:nowrap}
+.si.on{background:var(--pric);color:var(--tx)}
+.si .n{margin-left:auto;font:500 12px Rubik;color:var(--tx3)}
+.si.on .n,.si .n.u{color:var(--pri)}
+.grp{font:500 11px Rubik;color:var(--tx3);padding:14px 10px 6px;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.chip{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:10px;font:500 11px Rubik;flex:none;white-space:nowrap}
+/* list */
+.lh{display:flex;align-items:center;gap:8px;padding:16px 16px 8px}
+.lh h3{margin:0;font:500 17px Rubik}
+.lh .sub{font:400 12px Rubik;color:var(--tx3)}
+.search{display:flex;align-items:center;gap:8px;height:40px;margin:0 16px 8px;padding:0 12px;border-radius:12px;background:var(--hi);color:var(--tx3);font:400 13px Rubik}
+.day{font:500 11px Rubik;color:var(--tx3);padding:12px 20px 4px;text-transform:uppercase;letter-spacing:.04em}
+.mr{display:flex;gap:12px;padding:10px 12px 10px 8px;margin:0 8px;border-radius:12px;position:relative}
+.mr.sel{background:var(--pric)}
+.mr .bar{width:3px;border-radius:2px;flex:none;align-self:stretch}
+.mr .av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:500 13px Rubik;color:var(--crust);flex:none}
+.mr .c{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mr .t1{display:flex;align-items:center;gap:6px}
+.mr .from{font:400 13px Rubik;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr.u .from{font-weight:500;color:var(--tx)}
+.mr .time{margin-left:auto;font:400 11px Rubik;color:var(--tx3);white-space:nowrap}
+.mr.u .time{color:var(--pri)}
+.mr .subj{font:400 13px Rubik;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr.u .subj{color:var(--tx)}
+.mr .snip{font:400 12px Rubik;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr .cnt{font:500 11px Rubik;color:var(--tx3);border:1px solid var(--hi2);border-radius:8px;padding:0 5px}
+.mr .ud{width:8px;height:8px;border-radius:50%;background:var(--pri);flex:none}
+/* one-line rows (MW3) */
+.ml{display:flex;align-items:center;gap:12px;height:40px;padding:0 16px;margin:0 8px;border-radius:12px;white-space:nowrap}
+.ml.sel{background:var(--pric)}
+.ml .from{width:180px;flex:none;overflow:hidden;text-overflow:ellipsis;color:var(--tx2)}
+.ml.u .from{color:var(--tx);font-weight:500}
+.ml .s{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--tx3)}
+.ml .s b{font-weight:400;color:var(--tx2)}
+.ml.u .s b{color:var(--tx);font-weight:500}
+.ml .time{width:56px;text-align:right;color:var(--tx3);font-size:12px}
+/* reader */
+.rh{padding:20px 24px 12px;display:flex;flex-direction:column;gap:8px}
+.rh h2{margin:0;font:500 17px/1.3 Rubik}
+.acts{display:flex;gap:4px;align-items:center}
+.ib{width:32px;height:32px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center}
+.ib.on{background:var(--hi)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:16px;background:var(--hi);font:500 13px Rubik;color:var(--tx);white-space:nowrap}
+.btn.p{background:var(--pri);color:var(--crust)}
+.btn.t{background:transparent;color:var(--pri)}
+.msg{margin:0 16px 8px;border-radius:17px;background:var(--cont);padding:14px 16px}
+.msg.col{padding:10px 16px;display:flex;align-items:center;gap:12px}
+.msg .mh{display:flex;align-items:center;gap:12px}
+.msg .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.msg .who b{font:500 13px Rubik}
+.msg .who span{font:400 12px Rubik;color:var(--tx3)}
+.msg .body{font:400 13px/1.6 Rubik;color:var(--tx);padding:12px 0 4px 44px}
+.msg .body p{margin:0 0 10px}
+.att{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:12px;background:var(--hi);font:400 12px Rubik;margin-right:8px}
+.banner{display:flex;align-items:center;gap:8px;margin:0 16px 8px;padding:8px 12px;border-radius:12px;background:var(--hi);font:400 12px Rubik;color:var(--tx2)}
+.foot{position:absolute;left:0;right:0;bottom:0;height:28px;display:flex;align-items:center;gap:16px;padding:0 16px;font:400 11px Rubik;color:var(--tx3);border-top:1px solid var(--hi)}
+.foot b{font-weight:500;color:var(--tx2)}
+.ann{position:absolute;font:500 12px Rubik;color:var(--yel);background:rgba(24,25,38,.92);border:1px dashed var(--yel);border-radius:8px;padding:4px 8px;white-space:nowrap;z-index:5}
+.field{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:12px;background:var(--hi);font:400 13px Rubik;color:var(--tx)}
+.field.ph{color:var(--tx3)}
+.flab{font:500 12px Rubik;color:var(--tx2);margin:12px 0 6px}
+.menu{position:absolute;background:var(--hi);border-radius:17px;padding:8px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:6}
+.menu .mi{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border-radius:12px;font:400 13px Rubik}
+.menu .mi.on{background:var(--hi2)}
+.menu .mi small{display:block;font:400 11px Rubik;color:var(--tx3)}
+.ok{color:var(--grn)}
+.pane>*,.side>*{flex-shrink:0}
+.pane,.side{overflow:hidden}
+.win.hasfoot>.pane,.win.hasfoot>.side{height:calc(100% - 28px)}
+.vt .tag.pick{background:var(--grn)}
+.vt .pickl{font:500 13px Rubik;color:var(--grn)}
+.vt .offl{font:500 13px Rubik;color:var(--tx3)}
+.decide.picked{border-color:var(--grn)}
+.decide.picked>b{color:var(--grn)}
+.board{width:1440px}
+</style>
+<style>
+.ghost{position:absolute;display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:16px;background:var(--pri);color:var(--crust);font:500 13px Rubik;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:7}
+.si.drop{background:var(--pric);outline:2px solid var(--pri);color:var(--tx)}
+.si.dim{opacity:.35}
+.snack{position:absolute;left:50%;transform:translateX(-50%);bottom:44px;display:flex;align-items:center;gap:16px;height:44px;padding:0 8px 0 16px;border-radius:12px;background:var(--hi2);font:400 13px Rubik;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap}
+.selbar{display:flex;align-items:center;gap:6px;height:40px;margin:0 16px 8px;padding:0 6px 0 12px;border-radius:12px;background:var(--pric);font:500 13px Rubik}
+.cb{width:18px;height:18px;border-radius:5px;border:2px solid var(--tx3);flex:none;margin-top:7px}
+.cb.on{background:var(--pri);border-color:var(--pri)}
+.qf{display:flex;gap:6px;padding:0 16px 8px;flex-wrap:nowrap}
+.qf .c{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:14px;border:1px solid var(--hi2);font:400 12px Rubik;color:var(--tx2);white-space:nowrap}
+.qf .c.on{background:var(--pric);border-color:var(--pric);color:var(--tx)}
+.tabs{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--hi);margin-bottom:6px}
+.tabs .t{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;font:500 13px Rubik;color:var(--tx3);border-bottom:2px solid transparent}
+.tabs .t.on{color:var(--pri);border-color:var(--pri)}
+.tabs .t .n{font:500 11px Rubik;color:var(--crust);background:var(--pri);border-radius:8px;padding:0 5px}
+.pal{position:absolute;width:420px;background:var(--hi);border-radius:17px;padding:8px;box-shadow:0 16px 40px rgba(0,0,0,.55);z-index:6}
+.port{font:400 12px/1.5 ui-monospace,monospace;background:var(--mantle);border:1px solid var(--hi);border-radius:12px;padding:12px 16px;white-space:pre;color:var(--tx2)}
+.lock{font-size:14px;color:var(--tx3);margin-left:auto}
+</style>
+<style>
+/* the sidebar as built: Accounts label, account rows with dot, count, chevron */
+.sb{width:248px;height:470px;background:var(--mantle);border-radius:17px;outline:1px solid var(--hi);padding:12px;display:flex;flex-direction:column;gap:2px;position:relative;flex:none}
+.sb .lab{font:400 11px Rubik;color:var(--tx3);padding:14px 8px 6px}
+.it{display:flex;align-items:center;gap:12px;height:34px;flex:none;padding:0 8px;border-radius:12px;color:var(--tx);font:400 13px Rubik;white-space:nowrap;position:relative}
+.it .ms{font-size:20px;color:var(--tx2)}
+.it.on{background:var(--pric)}
+.it.hov{background:var(--hov)}
+.it .n{margin-left:auto;font:400 12px Rubik;color:var(--tx2)}
+.it .ch{font-size:18px;color:var(--tx2)}
+.it.sub{padding-left:28px}.it.sub2{padding-left:48px}
+.it .dt{width:8px;height:8px;border-radius:50%;margin:0 6px;flex:none}
+.it .act{margin-left:auto;display:flex;gap:2px}
+.it .act .ib{width:26px;height:26px;border-radius:8px;color:var(--tx2);font-size:18px}
+.it .act .ib.h{background:var(--hi)}
+.it.lockd{color:var(--tx3)}
+.it.edit{outline:2px solid var(--pri);background:var(--surf)}
+.it.edit .cur{display:inline-block;width:1px;height:16px;background:var(--pri);margin-left:-10px}
+.it.edit .sel{background:var(--pric);border-radius:3px;padding:0 1px}
+.it.drop{background:var(--pric);outline:2px solid var(--pri)}
+.it.ghost2{opacity:.4}
+.it .gr{font-size:18px;color:var(--tx3);cursor:grab}
+.it .x{font-size:18px;color:var(--red)}
+.pop{position:absolute;background:var(--hi);border-radius:12px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:6;width:250px}
+.pop .mi{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;font:400 13px Rubik;color:var(--tx)}
+.pop .mi .ms{font-size:18px;color:var(--tx2)}
+.pop .mi.hv{background:var(--hi2)}
+.pop .mi.off{color:var(--tx3)}.pop .mi.off .ms{color:var(--tx3)}
+.pop .mi small{margin-left:auto;font:400 11px Rubik;color:var(--tx3)}
+.pop .mi.danger,.pop .mi.danger .ms{color:var(--red)}
+.conf{background:var(--surf);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;margin:2px 0 4px 28px;outline:1px solid var(--hi2)}
+.conf p{margin:0;font:400 12px/1.45 Rubik;color:var(--tx2)}
+.conf .bs{display:flex;gap:6px;justify-content:flex-end}
+.btn.sm{height:28px;padding:0 12px;font-size:12px;border-radius:14px}
+.btn.err{background:var(--red);color:var(--crust)}
+.btn.ton{background:var(--pric);color:var(--pri)}
+.state{display:flex;flex-direction:column;gap:8px}
+.ghost{position:absolute;display:flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:15px;background:var(--pri);color:var(--crust);font:500 12px Rubik;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:7;white-space:nowrap}
+.ptr{position:absolute;font-size:20px;color:var(--tx);z-index:8}
+.sheet{position:absolute;inset:0;background:var(--mantle);border-radius:17px;padding:12px;display:flex;flex-direction:column;gap:2px;z-index:5}
+.sheet .hd{display:flex;align-items:center;gap:8px;height:40px;padding:0 4px 0 8px;font:500 15px Rubik}
+.sheet .hd .btn{margin-left:auto}
+.sheet .hint{font:400 11px/1.45 Rubik;color:var(--tx3);padding:8px 8px 0}
+.add{display:flex;align-items:center;gap:12px;height:34px;padding:0 8px;border-radius:12px;color:var(--pri);font:500 13px Rubik}
+.add .ms{font-size:20px}
+</style>
+<style>
+.lp{width:440px;height:560px;background:var(--surf);border-radius:17px;outline:1px solid var(--hi);display:flex;flex-direction:column;position:relative;overflow:hidden;flex:none}
+.pk{width:260px;background:var(--hi);border-radius:17px;padding:8px;box-shadow:0 12px 32px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:2px;flex:none;position:relative}
+.pk .f{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-radius:12px;background:var(--surf);font:400 13px Rubik;color:var(--tx);margin-bottom:4px}
+.pk .f .cur{display:inline-block;width:1px;height:16px;background:var(--pri)}
+.pk .r{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;font:400 13px Rubik;position:relative}
+.pk .r.hv{background:var(--hi2)}
+.pk .r .ms{font-size:18px;color:var(--tx2)}
+.pk .r .ms.on{color:var(--pri)}
+.pk .r .more{margin-left:auto;font-size:18px;color:var(--tx2)}
+.pk .r.new{color:var(--pri);font-weight:500}.pk .r.new .ms{color:var(--pri)}
+.pk .sep{height:1px;background:var(--hi2);margin:4px 6px}
+.pk .r small{margin-left:auto;font:400 11px Rubik;color:var(--tx3)}
+.lc{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;font:500 11px Rubik;white-space:nowrap}
+.page{width:560px;height:560px;background:var(--surf);border-radius:17px;outline:1px solid var(--hi);padding:20px 24px;display:flex;flex-direction:column;gap:4px;flex:none;position:relative;overflow:hidden}
+.page h3{margin:0 0 4px;font:500 17px Rubik}
+.page .sec{font:500 12px Rubik;color:var(--tx2);margin:14px 0 4px;display:flex;align-items:center;gap:8px}
+.page .sec .btn{margin-left:auto}
+.page .li{display:flex;align-items:center;gap:12px;height:36px;padding:0 10px;border-radius:12px;font:400 13px Rubik}
+.page .li.hv{background:var(--hov)}
+.page .li .n{margin-left:auto;font:400 12px Rubik;color:var(--tx3)}
+.page .li .ms{font-size:18px;color:var(--tx2)}
+.page .li.sub{padding-left:34px}
+.page .hint{font:400 11px/1.45 Rubik;color:var(--tx3);padding:4px 10px}
+.tabs .t .bd{width:6px;height:6px;border-radius:50%;background:var(--pri)}
+.tabs .t .ms{font-size:16px}
+.cdd{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px 0 10px;border-radius:14px;background:var(--pric);color:var(--tx);font:500 12px Rubik;white-space:nowrap}
+.cdd .ms{font-size:16px}
+.vsep{width:1px;height:20px;background:var(--hi2);align-self:center;margin:0 2px}
+</style>
+</head><body><div class="board">
+<div class="intro"><h1>Labels, folders and Proton&rsquo;s categories</h1>
+<p>You (2026-12-23): <b>&ldquo;we&rsquo;re still missing folder and tags management and id still like you to revisit the newsletter, transactions and whatever else official proton site has for the categories&rdquo;</b>. Two rounds on one board. <b>LM</b>: where labels are created, renamed and deleted (folders follow FM1a). <b>CT2</b>: Proton&rsquo;s own six categories (Primary, Social, Promotions, Newsletters, Transactions, Updates) in Mail, for the day Bridge serves them (today it drops them: system labels 20&ndash;26). Account &ldquo;personal&rdquo; is Proton (mauve). Label colours are Mail&rsquo;s (Bridge has no colours), set by name in config.</p></div>
+<div class="decide"><b>To pick</b><span>LM1, LM2 or LM3, and CT2a, CT2b or CT2c. Recommended: <b>LM1</b> (create where you label, edit where the labels already are) and <b>CT2a</b> (tabs, as in Proton&rsquo;s web app, so the same mail sits in the same tab).</span></div>
+
+<div class="var"><div class="vt"><span class="tag rec">LM1</span><h2>Create in the picker, rename and delete on the sidebar (FM1a&rsquo;s hover menu)</h2><span class="recl">recommended</span></div>
+<div class="row">
+<div class="state"><div class="cap">1 &middot; <code>l</code>, type a name that isn&rsquo;t a label yet</div>
+<div class="pk"><div class="f"><span class="ms" style="font-size:18px;color:var(--tx3)">search</span>Receipts<span class="cur"></span></div>
+<div class="r new hv"><span class="ms">new_label</span>Create label &ldquo;Receipts&rdquo;<small>Enter</small></div>
+<div class="sep"></div>
+<div class="r"><span class="ms">check_box_outline_blank</span><span class="dot" style="background:var(--grn)"></span>Receipts 2025</div>
+<div class="hint" style="font:400 11px/1.45 Rubik;color:var(--tx3);padding:6px 10px 2px">Enter makes it and puts it on this conversation.</div></div></div>
+<div class="state"><div class="cap">2 &middot; the picker as built, the new label on</div>
+<div class="pk"><div class="f"><span class="ms" style="font-size:18px;color:var(--tx3)">search</span><span style="color:var(--tx3)">Filter labels</span></div>
+<div class="r"><span class="ms on">check_box</span><span class="dot" style="background:var(--pch)"></span>Receipts</div>
+<div class="r"><span class="ms on">check_box</span><span class="dot" style="background:var(--sky)"></span>Travel</div>
+<div class="r"><span class="ms">check_box_outline_blank</span><span class="dot" style="background:var(--grn)"></span>Receipts 2025</div>
+<div class="r"><span class="ms">check_box_outline_blank</span><span class="dot" style="background:var(--yel)"></span>Family</div>
+<div class="r"><span class="ms">check_box_outline_blank</span><span class="dot" style="background:var(--red)"></span>Urgent</div></div></div>
+<div class="state"><div class="cap">3 &middot; sidebar: hover Labels, hover a label</div>
+<div class="sb"><div class="it on"><span class="ms">inbox</span>Inbox<span class="n" style="color:var(--pri)">5</span></div><div class="lab">Accounts</div>
+<div class="it"><span class="dt" style="background:var(--mve)"></span>personal<span class="n">5</span><span class="ms ch">expand_less</span></div>
+<div class="it sub"><span class="ms">folder</span>Trips</div>
+<div class="it sub2"><span class="ms">folder</span>2026</div>
+<div class="it sub hov" style="color:var(--tx3);font-size:11px;height:28px">Labels<span class="act"><span class="ms ib h">new_label</span></span></div>
+<div class="it sub hov"><span class="dt" style="background:var(--pch)"></span>Receipts<span class="act"><span class="ms ib h">more_horiz</span></span></div>
+<div class="it sub"><span class="dt" style="background:var(--sky)"></span>Travel</div>
+<div class="it sub"><span class="dt" style="background:var(--yel)"></span>Family</div>
+<div class="pop" style="left:44px;top:264px;width:192px"><div class="mi hv"><span class="ms">edit</span>Rename<small>F2</small></div><div class="mi danger"><span class="ms">delete</span>Delete label&hellip;<small>Del</small></div></div></div></div>
+<div class="state"><div class="cap">4 &middot; delete asks in place</div>
+<div class="sb"><div class="it on"><span class="ms">inbox</span>Inbox<span class="n" style="color:var(--pri)">5</span></div><div class="lab">Accounts</div>
+<div class="it"><span class="dt" style="background:var(--mve)"></span>personal<span class="n">5</span><span class="ms ch">expand_less</span></div>
+<div class="it sub"><span class="ms">folder</span>Trips</div>
+<div class="it sub" style="color:var(--tx3);font-size:11px;height:28px">Labels</div>
+<div class="it sub on"><span class="dt" style="background:var(--pch)"></span>Receipts<span class="n">14</span></div>
+<div class="conf"><p>Delete the label &ldquo;Receipts&rdquo;? The 14 mails keep their folders; only the label goes, also in Proton.</p><div class="bs"><span class="btn sm">Cancel</span><span class="btn sm err">Delete</span></div></div>
+<div class="it sub"><span class="dt" style="background:var(--sky)"></span>Travel</div></div></div>
+</div>
+<div class="note" style="width:1300px">A label is made where you need it: the picker&rsquo;s filter text becomes &ldquo;Create label &hellip;&rdquo; when no label has that name (Enter makes it on the server and puts it on). Renaming and deleting happen on the sidebar with FM1a&rsquo;s hover menu, the same for folders (New folder inside, Rename, Delete; nest by dragging). What the account can&rsquo;t do is greyed with the reason. Every change goes through the outbox, a delete after its confirm with a 6 s Undo. <b>Flaw:</b> two places (create in the picker, edit on the sidebar); hover affordances are hidden until found (keys <code>F2</code>, <code>Del</code> on a focused row help).</div>
+</div>
+
+<div class="var"><div class="vt"><span class="tag">LM2</span><h2>One &ldquo;Folders and labels&rdquo; section on the account&rsquo;s page</h2></div>
+<div class="row">
+<div class="state"><div class="cap">the account page (Accounts &rsaquo; personal), its new section</div>
+<div class="page" style="height:470px"><h3>personal</h3><div style="font:400 12px Rubik;color:var(--tx3)">Proton through Bridge &middot; online</div>
+<div class="sec">Folders<span class="btn sm t"><span class="ms" style="font-size:16px">create_new_folder</span>New folder</span></div>
+<div class="li"><span class="ms">folder</span>Trips<span class="n">32</span><span class="ms">more_horiz</span></div>
+<div class="li sub"><span class="ms">folder</span>2026<span class="n">9</span><span class="ms">more_horiz</span></div>
+<div class="li"><span class="ms">folder</span>Bills<span class="n">120</span><span class="ms">more_horiz</span></div>
+<div class="sec">Labels<span class="btn sm t"><span class="ms" style="font-size:16px">new_label</span>New label</span></div>
+<div class="li hv"><span class="dot" style="background:var(--pch)"></span>Receipts<span class="n">14</span><span class="ms">edit</span><span class="ms" style="color:var(--red)">delete</span></div>
+<div class="li"><span class="dot" style="background:var(--sky)"></span>Travel<span class="n">6</span><span class="ms">more_horiz</span></div>
+<div class="li"><span class="dot" style="background:var(--yel)"></span>Family<span class="n">48</span><span class="ms">more_horiz</span></div>
+<div class="hint">Inbox, Archive, Sent, Drafts, Spam and Trash are Proton&rsquo;s and can&rsquo;t change. Labels don&rsquo;t nest. Colours: <code>[labels.colours]</code> in mail.toml.</div></div></div>
+<div class="note" style="width:420px;align-self:center">Everything in one place, both kinds side by side, the sidebar stays read-only (as FM2 was for folders). The picker gets no Create. <b>Flaw:</b> far from where you work: labelling a mail with a new label takes a trip to Accounts and back; the tree is drawn twice (here and on the sidebar).</div>
+</div></div>
+
+<div class="var"><div class="vt"><span class="tag">LM3</span><h2>The picker manages labels too (a <code>&middot;&middot;&middot;</code> per label), folders stay FM1a</h2></div>
+<div class="row">
+<div class="state"><div class="cap">the picker, hover a label</div>
+<div class="pk" style="height:236px"><div class="f"><span class="ms" style="font-size:18px;color:var(--tx3)">search</span><span style="color:var(--tx3)">Filter or create</span></div>
+<div class="r hv"><span class="ms on">check_box</span><span class="dot" style="background:var(--pch)"></span>Receipts<span class="ms more">more_horiz</span></div>
+<div class="r"><span class="ms">check_box_outline_blank</span><span class="dot" style="background:var(--sky)"></span>Travel</div>
+<div class="r"><span class="ms">check_box_outline_blank</span><span class="dot" style="background:var(--yel)"></span>Family</div>
+<div class="r"><span class="ms">check_box_outline_blank</span><span class="dot" style="background:var(--red)"></span>Urgent</div>
+<div class="pop" style="left:96px;top:84px;width:156px"><div class="mi hv"><span class="ms">edit</span>Rename<small>F2</small></div><div class="mi danger"><span class="ms">delete</span>Delete&hellip;<small>Del</small></div></div></div></div>
+<div class="note" style="width:520px;align-self:center">All label work in one small popup you already know from <code>l</code>: create from the filter text (as LM1), rename and delete from each row&rsquo;s menu. The sidebar shows labels but never edits them. <b>Flaw:</b> labels and folders are managed in two different ways; a menu inside a popup is fiddly, and the picker is only reachable with a conversation open.</div>
+</div></div>
+
+<div class="var"><div class="vt"><span class="tag rec">CT2a</span><h2>Proton&rsquo;s categories as tabs over a Proton inbox</h2><span class="recl">recommended</span></div>
+<div class="row">
+<div class="state"><div class="cap">personal &rsaquo; Inbox (Proton&rsquo;s defaults: Transactions and Updates hidden)</div>
+<div class="lp" style="height:430px"><div class="lh"><h3>Inbox</h3><span class="sub">personal</span></div>
+<div class="search"><span class="ms" style="font-size:18px">search</span>Search mail</div>
+<div class="tabs"><div class="t on">Primary</div><div class="t">Social<span class="bd"></span></div><div class="t">Promotions<span class="bd"></span></div><div class="t">Newsletters</div></div>
+<div class="qf"><span class="c on">All</span><span class="c">Unread</span><span class="c">Starred</span><span class="c">Files</span><span class="c">People</span></div>
+<div class="mr u sel"><div class="av" style="background:var(--grn)">MV</div><div class="c"><div class="t1"><span class="from">Maya Verne</span><span class="ud"></span><span class="time">09:12</span></div><div class="subj">Saturday at the lake?</div><div class="snip">Bring the blue tent if you still have it</div></div></div>
+<div class="mr u"><div class="av" style="background:var(--yel)">TK</div><div class="c"><div class="t1"><span class="from">Tom Keller</span><span class="ud"></span><span class="time">08:40</span></div><div class="subj">Flat keys</div><div class="snip">I left them with the neighbour</div></div></div>
+<div class="mr"><div class="av" style="background:var(--sky)">NR</div><div class="c"><div class="t1"><span class="from">Northwind Rail</span><span class="time">Mon</span></div><div class="subj">Your booking NWR-48210</div><div class="t1"><span class="lc" style="background:rgba(245,169,127,.18);color:var(--pch)">Receipts</span></div></div></div>
+</div></div>
+<div class="state"><div class="cap">the conversation&rsquo;s category: a chip, Move to category</div>
+<div class="lp" style="height:330px"><div class="rh"><h2>50% off winter gear, two days only</h2><div class="acts"><span class="ms ib">archive</span><span class="ms ib">delete</span><span class="ms ib">label</span><span class="vsep"></span><span class="cdd"><span class="ms">sell</span>Promotions<span class="ms">expand_more</span></span></div></div>
+<div class="menu" style="left:150px;top:100px;width:230px"><div class="mi"><span class="ms" style="font-size:18px">inbox</span>Primary</div><div class="mi"><span class="ms" style="font-size:18px">group</span>Social</div><div class="mi on"><span class="ms" style="font-size:18px">sell</span>Promotions</div><div class="mi"><span class="ms" style="font-size:18px">newspaper</span>Newsletters</div></div></div></div>
+<div class="note" style="width:380px">Tabs only on a Proton account&rsquo;s Inbox and the unified Inbox (Proton accounts&rsquo; mail sorted, others in Primary), Primary first and picked on opening, the others in Proton&rsquo;s order with a dot for new mail since you last looked (Proton&rsquo;s default; <code>counts</code> shows numbers). Which tabs: <code>[categories] show</code> in mail.toml, Proton&rsquo;s defaults (Transactions and Updates off). Search and the other views span all. Moving a conversation to another tab: its chip in the header, or drag a row onto a tab; Proton learns from it. <b>Flaw:</b> needs a Bridge that serves the categories (today&rsquo;s does not); Primary hides the rest, the dots are the guard.</div>
+</div></div>
+
+<div class="var"><div class="vt"><span class="tag">CT2b</span><h2>A category switch at the start of the quick-filter row</h2></div>
+<div class="row">
+<div class="state"><div class="cap">personal &rsaquo; Inbox</div>
+<div class="lp" style="height:390px"><div class="lh"><h3>Inbox</h3><span class="sub">personal</span></div>
+<div class="search"><span class="ms" style="font-size:18px">search</span>Search mail</div>
+<div class="qf"><span class="cdd"><span class="ms">inbox</span>Primary<span class="ms">expand_more</span></span><span class="vsep"></span><span class="c on">All</span><span class="c">Unread</span><span class="c">Starred</span><span class="c">Files</span><span class="c">People</span></div>
+<div class="mr u sel"><div class="av" style="background:var(--grn)">MV</div><div class="c"><div class="t1"><span class="from">Maya Verne</span><span class="ud"></span><span class="time">09:12</span></div><div class="subj">Saturday at the lake?</div><div class="snip">Bring the blue tent if you still have it</div></div></div>
+<div class="menu" style="left:16px;top:150px;width:220px"><div class="mi on"><span class="ms" style="font-size:18px">inbox</span>Primary</div><div class="mi"><span class="ms" style="font-size:18px">group</span>Social<small style="margin-left:auto">3 new</small></div><div class="mi"><span class="ms" style="font-size:18px">sell</span>Promotions<small style="margin-left:auto">12 new</small></div><div class="mi"><span class="ms" style="font-size:18px">newspaper</span>Newsletters</div><div class="mi"><span class="ms" style="font-size:18px">apps</span>Every category</div></div></div></div>
+<div class="note" style="width:520px;align-self:center">No new row: the categories are one more filter, a menu at the left of QF1&rsquo;s chips. Quieter than tabs, and it fits narrow windows. <b>Flaw:</b> what is hidden in the other categories is out of sight (counts only in the open menu); differs from Proton&rsquo;s web app.</div>
+</div></div>
+
+<div class="var"><div class="vt"><span class="tag">CT2c</span><h2>The categories under a Proton account&rsquo;s Inbox in the sidebar</h2></div>
+<div class="row">
+<div class="state"><div class="cap">sidebar</div>
+<div class="sb" style="height:380px"><div class="it"><span class="ms">inbox</span>Inbox<span class="n" style="color:var(--pri)">5</span></div><div class="lab">Accounts</div>
+<div class="it"><span class="dt" style="background:var(--mve)"></span>personal<span class="n">5</span><span class="ms ch">expand_less</span></div>
+<div class="it sub on"><span class="ms">inbox</span>Inbox<span class="n" style="color:var(--pri)">2</span></div>
+<div class="it sub2"><span class="ms">group</span>Social<span class="n">3</span></div>
+<div class="it sub2"><span class="ms">sell</span>Promotions<span class="n">12</span></div>
+<div class="it sub2"><span class="ms">newspaper</span>Newsletters</div>
+<div class="it sub"><span class="ms">archive</span>Archive</div>
+<div class="it sub"><span class="ms">send</span>Sent</div></div></div>
+<div class="note" style="width:520px;align-self:center">Each category is a view like a folder, under the account&rsquo;s Inbox (which shows Primary); drop a row on one to move it there (DD2). No change to the list. <b>Flaw:</b> a longer sidebar per Proton account; the unified Inbox has no categories; looks like folders though a mail is in Inbox and a category at once.</div>
+</div></div>
+</div></body></html>
