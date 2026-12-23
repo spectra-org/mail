@@ -69,6 +69,9 @@ pub struct Window {
     /// Below this window width (px) the sidebar starts as the rail.
     #[schemars(range(min = 400, max = 4000))]
     pub rail_below: u32,
+    /// Inbox categories as tabs over the list (M15): Primary, Social,
+    /// Promotions, Newsletters, Transactions, guessed from each mail's header.
+    pub categories: bool,
 }
 
 impl Default for Window {
@@ -76,6 +79,7 @@ impl Default for Window {
         Self {
             sidebar: Sidebar::Open,
             rail_below: 1100,
+            categories: true,
         }
     }
 }

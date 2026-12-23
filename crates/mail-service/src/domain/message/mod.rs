@@ -53,6 +53,8 @@ pub struct Envelope {
     pub attachments: bool,
     /// From a list or a machine (`is:person` leaves it out).
     pub bulk: bool,
+    /// Its inbox category (M15).
+    pub category: crate::domain::category::Category,
     /// The start of the text (when the body is known).
     pub snippet: String,
     /// The provider's thread id when it has one (Gmail's X-GM-THRID).
@@ -91,6 +93,7 @@ pub fn envelope(
         size,
         attachments: body.is_some() && !p.attachments.is_empty(),
         bulk: p.bulk,
+        category: p.category,
         snippet: if body.is_some() {
             snippet(&p.text, 160)
         } else {

@@ -43,6 +43,7 @@ pub fn message(s: &Stored, parsed: Option<&Parsed>) -> Message {
         references: e.references.clone(),
         draft: e.flags.draft,
         attachments: parsed.map(|p| p.attachments.clone()).unwrap_or_default(),
+        labels: Vec::new(),
         body: None,
     }
 }

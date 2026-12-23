@@ -26,6 +26,15 @@ pub enum Op {
         uids: Vec<u32>,
         to: String,
     },
+    /// A label on (`uids` of `mailbox` copied into the tag mailbox) or off
+    /// (the tag's copies of `message_ids` deleted), M15.
+    Label {
+        mailbox: String,
+        uids: Vec<u32>,
+        tag: String,
+        on: bool,
+        message_ids: Vec<String>,
+    },
     /// Send, then keep a copy in Sent (unless the provider does that).
     Send {
         from: String,

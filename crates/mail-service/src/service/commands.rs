@@ -53,12 +53,13 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             offset,
             limit,
         } => match mail::list(hub, &view, &query, offset, limit) {
-            Ok((rows, total)) => vec![ServerMsg::List {
+            Ok((rows, total, categories)) => vec![ServerMsg::List {
                 seq,
                 view,
                 query,
                 rows,
                 total,
+                categories,
             }],
             Err(e) => done(seq, Err(e)),
         },
@@ -110,6 +111,16 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
         } => done(
             seq,
             super::moves::move_to(hub, &super::moves::expand(hub, ids, whole), &to),
+        ),
+        ClientMsg::Label {
+            seq,
+            ids,
+            label,
+            on,
+            whole,
+        } => done(
+            seq,
+            super::labels::label(hub, &super::moves::expand(hub, ids, whole), &label, on),
         ),
         ClientMsg::Undo { seq } => done(seq, super::moves::undo(hub)),
         ClientMsg::Send { seq, draft } => {

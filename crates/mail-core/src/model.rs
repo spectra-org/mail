@@ -151,6 +151,18 @@ pub struct ViewInfo {
     pub unread: u32,
 }
 
+/// An inbox category (M15) with its counts in the view.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CategoryInfo {
+    /// `primary`, `social`, `promotions`, `newsletters`, `transactions`.
+    pub id: String,
+    pub name: String,
+    /// A Material Symbols name.
+    pub icon: String,
+    pub unread: u32,
+    pub total: u32,
+}
+
 /// One list row: a conversation's newest mail in the view.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Row {
@@ -176,6 +188,9 @@ pub struct Row {
     /// Has a draft (a reply being written).
     #[serde(default)]
     pub draft: bool,
+    /// Its labels (M15): the ids of the tag mailboxes holding a mail of it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub labels: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -245,6 +260,9 @@ pub struct Message {
     pub draft: bool,
     #[serde(default)]
     pub attachments: Vec<Attachment>,
+    /// Its labels (M15): tag mailbox ids.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub labels: Vec<String>,
     /// The body when asked (the newest and unread ones of a thread).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<Body>,

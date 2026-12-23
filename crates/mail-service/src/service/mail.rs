@@ -56,13 +56,14 @@ pub fn tree(hub: &Hub) -> (Vec<ViewInfo>, Vec<spectra_mail_core::model::MailboxI
     (views, boxes)
 }
 
-pub fn list(
-    hub: &Hub,
-    id: &str,
-    query: &str,
-    offset: u32,
-    limit: u32,
-) -> Result<(Vec<spectra_mail_core::model::Row>, u32), String> {
+/// Rows, their total, an inbox's categories (M15).
+type List = (
+    Vec<spectra_mail_core::model::Row>,
+    u32,
+    Vec<spectra_mail_core::model::CategoryInfo>,
+);
+
+pub fn list(hub: &Hub, id: &str, query: &str, offset: u32, limit: u32) -> Result<List, String> {
     let cfg = hub.config();
     let v = view::parse(id, &cfg.views).ok_or_else(|| format!("no view {id:?}"))?;
     let q = Query::parse(query);
@@ -73,7 +74,14 @@ pub fn list(
         v
     };
     let limit = if limit == 0 { 100 } else { limit.min(500) };
-    Ok(hub.store.lock().unwrap().rows(&v, &q, offset, limit))
+    // The tabs' counts with the first page, for the view without the search.
+    let categories = if offset == 0 && q.words.is_empty() {
+        super::labels::categories(hub, &v)
+    } else {
+        Vec::new()
+    };
+    let (rows, total) = hub.store.lock().unwrap().rows(&v, &q, offset, limit);
+    Ok((rows, total, categories))
 }
 
 pub(super) fn stored(hub: &Hub, wire: &str) -> Option<Stored> {
@@ -172,6 +180,14 @@ pub async fn thread(hub: &Hub, account: &str, thread: &str) -> Vec<Message> {
         let parsed = cached.as_deref().and_then(parse);
         let mut m = convert::message(s, parsed.as_ref());
         m.draft = draft(s);
+        m.labels = hub
+            .store
+            .lock()
+            .unwrap()
+            .labels_of(account, &s.envelope.message_id)
+            .into_iter()
+            .map(|p| format!("{account}/{p}"))
+            .collect();
         if want {
             m.body = Some(body_of(hub, s, None, None).await);
         }

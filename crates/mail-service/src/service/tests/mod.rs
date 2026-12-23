@@ -4,6 +4,7 @@ mod files;
 mod flow;
 mod groups;
 mod harness;
+mod labels;
 mod moves;
 mod pick;
 mod proton_signin;

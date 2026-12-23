@@ -8,7 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::{AccountInfo, Draft, Found, MailboxInfo, Message, Row, ViewInfo};
+use crate::model::{AccountInfo, CategoryInfo, Draft, Found, MailboxInfo, Message, Row, ViewInfo};
 
 /// Bumped on any change a peer of another version could misread.
 pub const VERSION: u32 = 1;
@@ -142,6 +142,17 @@ pub enum ClientMsg {
         ids: Vec<String>,
         to: String,
         /// Each id stands for its whole conversation in its mailbox (a list row).
+        #[serde(default)]
+        whole: bool,
+    },
+    /// Labels on or off (M15): `label` is a tag mailbox's id of the mails'
+    /// account; each id stands for its conversation in its mailbox with `whole`.
+    Label {
+        #[serde(default)]
+        seq: u64,
+        ids: Vec<String>,
+        label: String,
+        on: bool,
         #[serde(default)]
         whole: bool,
     },
@@ -359,6 +370,10 @@ pub enum ServerMsg {
         query: String,
         rows: Vec<Row>,
         total: u32,
+        /// An inbox view's categories with their counts (M15), on the first
+        /// page only; empty elsewhere.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        categories: Vec<CategoryInfo>,
     },
     Thread {
         seq: u64,

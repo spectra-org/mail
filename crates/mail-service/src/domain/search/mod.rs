@@ -1,6 +1,6 @@
 //! The search language (M5): `from:`, `to:`, `subject:`, `is:unread`,
 //! `is:read`, `is:flagged`, `is:person`, `has:attachment` (`has:file`), `in:<role or mailbox>`,
-//! `account:`, `after:`/`before:` (YYYY-MM-DD) and plain words (all
+//! `account:`, `category:` (M15), `after:`/`before:` (YYYY-MM-DD) and plain words (all
 //! must match: sender, recipients, subject, text).
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -17,6 +17,8 @@ pub struct Query {
     /// A role name or a mailbox path.
     pub in_: Option<String>,
     pub account: Option<String>,
+    /// An inbox category (`primary`, `social`, …).
+    pub category: Option<String>,
     pub after: Option<i64>,
     pub before: Option<i64>,
 }
@@ -85,6 +87,7 @@ impl Query {
                 }
                 "in" => q.in_ = Some(v),
                 "account" => q.account = Some(v),
+                "category" => q.category = Some(v),
                 "after" => q.after = date(&v),
                 "before" => q.before = date(&v),
                 _ => q.words.push(t.to_lowercase()),
@@ -113,6 +116,10 @@ mod tests {
         assert_eq!(q.attachment, Some(true));
         assert_eq!(q.in_.as_deref(), Some("inbox"));
         assert_eq!(q.account.as_deref(), Some("work"));
+        assert_eq!(
+            Query::parse("category:Social").category.as_deref(),
+            Some("social")
+        );
         assert_eq!(q.after, Some(1_796_083_200));
         assert!(Query::parse("  ").is_empty());
         // The quick filters' words.

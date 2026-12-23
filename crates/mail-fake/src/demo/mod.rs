@@ -26,7 +26,12 @@ const H: i64 = 3600;
 /// The boxes besides the standard ones: the user's own folders.
 pub fn folders(store: &mut Store, bridge: bool) {
     let names: &[&str] = if bridge {
-        &["Folders/Receipts", "Folders/Trips/2027"]
+        &[
+            "Folders/Receipts",
+            "Folders/Trips/2027",
+            "Labels/Family",
+            "Labels/Travel",
+        ]
     } else {
         &["Projects", "Projects/Atlas", "Receipts"]
     };
@@ -74,10 +79,31 @@ impl Seeder<'_> {
         id
     }
 
-    fn one(&mut self, b: &str, from: Who, subject: &str, ago: i64, body: Body, flags: &[&str]) {
+    fn one(
+        &mut self,
+        b: &str,
+        from: Who,
+        subject: &str,
+        ago: i64,
+        body: Body,
+        flags: &[&str],
+    ) -> String {
         self.refs.clear();
         let to = if from == self.me { JONAS } else { self.me };
-        self.put(b, (from, to), subject, ago, body, flags);
+        self.put(b, (from, to), subject, ago, body, flags)
+    }
+
+    /// A Bridge label on a mail (M15): its copy in `Labels/<name>`.
+    fn label(&mut self, id: &str, name: &str) {
+        let raw = self
+            .store
+            .boxes
+            .values()
+            .flat_map(|b| &b.msgs)
+            .find(|m| String::from_utf8_lossy(&m.raw).contains(&format!("Message-ID: <{id}>")));
+        let Some(m) = raw.cloned() else { return };
+        let flags: Vec<&str> = m.flags.iter().map(String::as_str).collect();
+        self.store.append(&format!("Labels/{name}"), &m.raw, &flags);
     }
 
     fn thread(&mut self, subject: &str) {
@@ -120,7 +146,8 @@ const NEW: &[&str] = &[];
 /// Fills `store` for `me` (`bridge`: the Proton account's folder names).
 /// Work: a conversation of five over Inbox and Sent with a file, a
 /// newsletter, a receipt. Proton: one started in Sent, a dark HTML mail,
-/// a plain one. Both: drafts, Archive, Trash, the user's folders.
+/// a plain one, a sale, two Bridge labels (M15). Both: drafts, Archive,
+/// Trash, the user's folders.
 // A table of mail: one line each reads better than rustfmt's columns.
 #[rustfmt::skip]
 pub fn fill(store: &mut Store, me: Who, now: i64, bridge: bool, tag: &str) {
@@ -133,8 +160,12 @@ pub fn fill(store: &mut Store, me: Who, now: i64, bridge: bool, tag: &str) {
         s.say(me, MAYA, 46 * H, text("7:30 it is, table for three."), READ);
         let photo = Body::File("Found the photo from last time, thought you'd like it.".into(), "river.png", "image/png", mime::png());
         s.say(TOMAS, me, 5 * H, photo, NEW);
+        let last = s.refs.last().cloned().unwrap_or_default();
+        s.label(&last, "Family");
         s.one("INBOX", NIGHT, "Tonight: the long night mix", 8 * H, Body::Html(html::DARK_TEXT.into(), html::dark()), NEW);
-        s.one("INBOX", STAY, "Deine Buchung ist bestätigt", 6 * H, Body::Html(html::BOOKING_TEXT.into(), html::booking()), NEW);
+        let stay = s.one("INBOX", STAY, "Deine Buchung ist bestätigt", 6 * H, Body::Html(html::BOOKING_TEXT.into(), html::booking()), NEW);
+        s.label(&stay, "Travel");
+        s.one("INBOX", SHOP, "20% off every paperback this weekend", 9 * H, text("Our winter sale: 20% off every paperback until Sunday."), NEW);
         s.thread("Notes from the reading group");
         s.say(LENA, me, 70 * H, text("We stopped at chapter 9. Next time at mine, bring tea.\n\nLena"), READ);
         s.draft(LENA, 60 * H, text("Chapter 9 was the best so far. About next time:"));
@@ -187,6 +218,10 @@ mod tests {
                 .collect();
             assert!(all.iter().any(|r| r.contains("text/html")));
             assert!(all.iter().any(|r| r.contains("References: <")));
+            if bridge {
+                assert_eq!(s.boxes["Labels/Family"].msgs.len(), 1);
+                assert_eq!(s.boxes["Labels/Travel"].msgs.len(), 1);
+            }
         }
     }
 }

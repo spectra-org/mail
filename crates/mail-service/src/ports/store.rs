@@ -55,6 +55,13 @@ pub trait MailStore: Send {
     fn set_flags(&mut self, ids: &[i64], seen: Option<bool>, flagged: Option<bool>);
     /// Local at once: the messages leave their mailbox for `to`.
     fn move_local(&mut self, ids: &[i64], to: &str);
+    /// Unread and total per inbox category in the view (M15), in the
+    /// tabs' order: (category id, unread, total).
+    fn categories(&self, view: &View) -> Vec<(String, u32, u32)>;
+    /// The paths of the tag mailboxes holding a copy of a message (M15).
+    fn labels_of(&self, account: &str, message_id: &str) -> Vec<String>;
+    /// Local at once: a label on (a copy in the tag mailbox) or off.
+    fn label_local(&mut self, ids: &[i64], tag: &str, on: bool);
     fn flags(&self, id: i64) -> Option<Flags>;
 
     /// Unread in the account's inbox.

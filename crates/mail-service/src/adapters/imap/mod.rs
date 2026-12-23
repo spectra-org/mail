@@ -7,6 +7,7 @@ mod changes;
 pub mod connect;
 mod drafts;
 mod idle;
+mod labels;
 
 use futures_util::TryStreamExt;
 use spectra_mail_core::Config;
@@ -160,6 +161,13 @@ impl ImapRemote {
                 mailbox,
                 message_id,
             } => self.drop_draft(mailbox, message_id).await,
+            Op::Label {
+                mailbox,
+                uids,
+                tag,
+                on,
+                message_ids,
+            } => self.label(mailbox, uids, tag, *on, message_ids).await,
             Op::Send { .. } => Err(RemoteError::Protocol("sending is the Sender's".into())),
         }
     }

@@ -1,4 +1,4 @@
-//! A view and a query as SQL: list rows (one per conversation, its newest
+//! A view and a query as SQL: list rows (one er conversation, its newest
 //! mail), counts, full-text matches; and the MailStore glue.
 
 use rusqlite::params_from_iter;
@@ -6,6 +6,7 @@ use rusqlite::types::Value;
 use spectra_mail_core::model::{MailboxInfo, Row};
 
 use super::SqliteStore;
+use super::labels::ROW_LABELS;
 use super::messages::{COLUMNS, stored};
 use crate::domain::draft::Op;
 use crate::domain::mailbox::{Mailbox, Role};
@@ -40,7 +41,7 @@ fn fts(words: &[String]) -> String {
         .join(" AND ")
 }
 
-fn filter(view: &View, q: &Query) -> (String, Vec<Value>) {
+pub(super) fn filter(view: &View, q: &Query) -> (String, Vec<Value>) {
     let mut w: Vec<String> = Vec::new();
     let mut p: Vec<Value> = Vec::new();
     match view {
@@ -121,6 +122,10 @@ fn query(q: &Query) -> (Vec<String>, Vec<Value>) {
         w.push("lower(m.account) = ?".into());
         p.push(a.clone().into());
     }
+    if let Some(c) = &q.category {
+        w.push("m.category = ?".into());
+        p.push(c.clone().into());
+    }
     if let Some(t) = q.after {
         w.push(format!("m.date >= {t}"));
     }
@@ -163,14 +168,22 @@ impl SqliteStore {
         let mut st = self
             .db
             .prepare(&format!(
-                "SELECT * FROM ({inner}) WHERE rn = 1 ORDER BY date DESC, id DESC LIMIT ? OFFSET ?"
+                "SELECT t.*, {ROW_LABELS} AS labels FROM ({inner}) t WHERE rn = 1 ORDER BY date DESC, id DESC LIMIT ? OFFSET ?"
             ))
             .expect("rows");
         let rows = st
             .query_map(params_from_iter(p.iter()), |r| {
                 let s = stored(r)?;
                 let e = s.envelope;
+                let labels = r
+                    .get::<_, Option<String>>("labels")?
+                    .unwrap_or_default()
+                    .split('\u{1f}')
+                    .filter(|p| !p.is_empty())
+                    .map(|p| format!("{}/{p}", e.account))
+                    .collect();
                 Ok(Row {
+                    labels,
                     id: format!("{}:{}", e.account, s.id),
                     account: e.account,
                     thread: s.thread,
@@ -265,6 +278,15 @@ impl MailStore for SqliteStore {
     }
     fn move_local(&mut self, ids: &[i64], to: &str) {
         self.move_to(ids, to)
+    }
+    fn categories(&self, view: &View) -> Vec<(String, u32, u32)> {
+        self.category_counts(view)
+    }
+    fn labels_of(&self, account: &str, message_id: &str) -> Vec<String> {
+        self.tags_of(account, message_id)
+    }
+    fn label_local(&mut self, ids: &[i64], tag: &str, on: bool) {
+        self.tag_local(ids, tag, on)
     }
     fn flags(&self, id: i64) -> Option<Flags> {
         self.get(id).map(|m| m.envelope.flags)

@@ -10,14 +10,14 @@ use super::{ImapRemote, uid_set};
 use crate::ports::Result;
 
 impl ImapRemote {
-    async fn copies(&mut self, mailbox: &str, message_id: &str) -> Result<Vec<u32>> {
+    pub(super) async fn copies(&mut self, mailbox: &str, message_id: &str) -> Result<Vec<u32>> {
         self.s.select(mailbox).await.map_err(error)?;
         let q = format!("HEADER Message-ID \"<{}>\"", message_id.replace('"', ""));
         let found = self.s.uid_search(&q).await.map_err(error)?;
         Ok(found.into_iter().collect())
     }
 
-    async fn delete(&mut self, mailbox: &str, uids: &[u32]) -> Result<()> {
+    pub(super) async fn delete(&mut self, mailbox: &str, uids: &[u32]) -> Result<()> {
         if uids.is_empty() {
             return Ok(());
         }

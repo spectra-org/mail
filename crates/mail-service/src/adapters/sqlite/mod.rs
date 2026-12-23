@@ -4,6 +4,7 @@
 
 mod boxes;
 mod drafts;
+mod labels;
 mod messages;
 mod outbox;
 mod rows;

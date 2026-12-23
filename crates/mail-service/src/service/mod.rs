@@ -8,6 +8,7 @@ mod commands;
 mod compose;
 mod convert;
 mod files;
+mod labels;
 mod mail;
 mod moves;
 mod notify;
