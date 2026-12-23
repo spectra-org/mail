@@ -169,6 +169,14 @@
             "h": 2960,
             "page": "mail",
             "title": "Senders as contacts: CC1 a contact card popover (recommended), CC2 side panel, CC3 inline; CR1 photo rows (recommended), CR2 a mark; CA1 one-press Add with Undo (recommended), CA2 a form; Add to existing"
+        },
+        "MailRecipientChips.dc.html": {
+            "x": 3280,
+            "y": 17000,
+            "w": 1680,
+            "h": 3420,
+            "page": "mail",
+            "title": "Recipients as contacts: RC1 avatar and name (recommended), RC2 avatar, name and address, RC3 compact, the focused chip grows"
         }
     },
     "order": [
@@ -192,7 +200,8 @@
         "MailCategories.dc.html",
         "MailSpell.dc.html",
         "MailRowActions.dc.html",
-        "MailContacts.dc.html"
+        "MailContacts.dc.html",
+        "MailRecipientChips.dc.html"
     ],
     "pages": [
         {

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recipients as contacts: RC1 avatar and name, RC2 avatar, name and address, RC3 compact, expanding on focus</title>
+<!-- Static HTML: open it in any browser. Mail decision M22 (proposed).
+     Real scale; sizes from the kit's Look.qml only: control sm 32 / md 40 / lg 48, radiusSmall 12, radiusNormal 17, radiusFull,
+     space xs 4 / sm 8 / md 12 / lg 16 / xl 24, type caption 11 / label 12 / body 13 / title 15 / headline 17.
+     Catppuccin Macchiato. Every name, address and photo is made up. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;family=Rubik:wght@300;400;500&amp;display=block">
+<style>
+:root{--crust:#181926;--mantle:#1e2030;--cont:#1e2030;--surf:#24273a;--hi:#363a4f;--hi2:#494d64;--tx:#cad3f5;--tx2:#a5adcb;--tx3:#6e738d;
+  --pri:#8aadf4;--pric:#363f5c;--yel:#eed49f;--red:#ed8796;--grn:#a6da95;--pch:#f5a97f;--mve:#c6a0f6;--tea:#8bd5ca;--sky:#91d7e3;--tert:#4a4466;--hov:rgba(202,211,245,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--crust);font-family:Rubik,sans-serif;color:var(--tx);font-size:13px}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';display:inline-block;vertical-align:middle}
+code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);border-radius:6px;padding:1px 6px}
+.board{width:1560px;padding:48px 60px 72px;display:flex;flex-direction:column;gap:40px}
+.intro h1{margin:0 0 8px;font-size:28px;font-weight:500}
+.intro p{margin:0 0 6px;font-size:15px;line-height:1.55;color:var(--tx2);max-width:1300px}
+.intro b{font-weight:500;color:var(--tx)}
+.decide{border:2px solid var(--yel);border-radius:17px;padding:16px 22px;background:var(--cont);display:flex;flex-direction:column;gap:6px;max-width:1300px}
+.decide>b{font:500 17px Rubik;color:var(--yel)}
+.decide>span{font:400 15px/1.55 Rubik;color:var(--tx)}
+.var{display:flex;flex-direction:column;gap:14px}
+.vt{display:flex;align-items:baseline;gap:12px}
+.vt .tag{font:500 15px Rubik;color:var(--crust);background:var(--pri);border-radius:8px;padding:3px 10px}
+.vt .tag.rec{background:var(--grn)}
+.vt h2{margin:0;font:500 20px Rubik}
+.vt .recl{font:500 13px Rubik;color:var(--grn)}
+.note{font:400 14px/1.55 Rubik;color:var(--tx2);max-width:1300px}
+.note b{color:var(--tx);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(2,700px);gap:24px 32px}
+.card{display:flex;flex-direction:column;gap:8px}
+.cap{font:500 13px Rubik;color:var(--tx3)}
+.cap em{font-style:normal;color:var(--tx2);font-weight:400}
+.win{background:var(--surf);border-radius:17px;outline:1px solid var(--hi);padding:12px 16px 16px;position:relative;display:flex;flex-direction:column;gap:8px}
+.to{display:flex;gap:12px;align-items:flex-start}
+.to .lab{width:32px;padding-top:14px;color:var(--tx3);font:400 13px Rubik}
+.to .cc{margin-left:auto;padding-top:14px;color:var(--tx3);font-size:12px;white-space:nowrap}
+.fld{flex:1;min-width:0;position:relative;background:var(--hi);border-radius:17px;min-height:48px;padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font:400 15px Rubik}
+.fld.focus{outline:2px solid var(--pri);outline-offset:-2px}
+.fld.scroll{max-height:136px;overflow:hidden}
+.fld .lead{flex:none;margin-right:4px}
+.caret{display:inline-block;width:2px;height:20px;background:var(--pri);margin-left:2px;vertical-align:middle;border-radius:1px}
+.typed{color:var(--tx)}
+.ph{color:var(--tx3)}
+.rc{display:inline-flex;align-items:center;flex:none;white-space:nowrap;position:relative;background:var(--hi2);color:var(--tx);font:500 13px Rubik}
+.rc.stranger{background:transparent;outline:1px dashed var(--tx3)}
+.rc.bad{background:transparent;outline:1px solid var(--red);color:var(--red)}
+.rc.grp{background:var(--tert)}
+.rc.sel,.rc.stranger.sel{background:var(--pric);outline:2px solid var(--pri)}
+.rc .x{display:inline-flex;margin-left:2px}
+.av{border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;font-weight:500;color:var(--crust)}
+.sub{font:400 11px Rubik;color:var(--tx3)}
+.tip{position:absolute;z-index:5;background:var(--cont);outline:1px solid var(--hi2);border-radius:12px;padding:8px 12px;font:400 12px/1.45 Rubik;color:var(--tx2);white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.tip b{color:var(--tx);font-weight:500}
+.pop{background:var(--hi);border-radius:12px;padding:4px;margin:6px 0 0 44px;width:520px}
+.pr{display:flex;align-items:center;gap:12px;height:48px;padding:0 12px;border-radius:12px}
+.pr.on{background:var(--hi2)}
+.pr .c{display:flex;flex-direction:column;gap:1px}
+.pr .nm{font:500 13px Rubik}
+.pr .em{font:400 12px Rubik;color:var(--tx3)}
+.keys{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font:400 12px Rubik;color:var(--tx3);margin:4px 0 0 44px}
+.k{font:400 11px Rubik;color:var(--tx2);border:1px solid var(--hi2);border-radius:6px;padding:1px 6px}
+.bar{display:inline-block;height:10px;border-radius:5px;background:var(--hi2);vertical-align:middle}
+.more{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:16px;color:var(--pri);background:var(--pric);font:500 13px Rubik;flex:none}
+.share{font:500 11px Rubik;color:var(--red);display:inline-flex;align-items:center;gap:4px}
+</style>
+</head>
+<body>
+<div class="board" id="board"></div>
+<script>
+const ic=(n,s=20,c="var(--tx2)",f=0)=>`<span class="ms" style="font-size:${s}px;color:${c};font-variation-settings:'FILL' ${f},'wght' 400,'GRAD' 0,'opsz' ${s<20?20:24}">${n}</span>`;
+const T2="var(--tx2)",T3="var(--tx3)",RED="var(--red)",PRI="var(--pri)";
+// A made-up photo: a gradient disc with a head and shoulders.
+const photo=s=>`<span class="av" style="width:${s}px;height:${s}px;background:linear-gradient(160deg,#363a4f,#1e2030)"><svg width="${s}" height="${s}" viewBox="0 0 32 32"><circle cx="16" cy="13" r="6" fill="#f0c08a"/><path d="M4 32c1-8 6-11 12-11s11 3 12 11z" fill="#8aadf4"/></svg></span>`;
+const ini=(t,s,col="var(--grn)")=>`<span class="av" style="width:${s}px;height:${s}px;background:${col};font-size:${Math.round(s*.4)}px">${t}</span>`;
+const bare=(s,icon="person")=>`<span class="av" style="width:${s}px;height:${s}px;background:var(--hi);">${ic(icon,Math.round(s*.65),T3)}</span>`;
+const P={
+ maya:{n:"Maya Lindqvist",a:"maya@example.org",k:"photo"},
+ marco:{n:"Marco Bellini",a:"marco@bellini.example",k:"ini",i:"MB"},
+ ana:{n:"Ana Weiss",a:"ana@example.org",k:"ini",i:"AW",col:"var(--sky)"},
+ tomas:{n:"Tomás Rivera",a:"tomas@rivera.example",k:"ini",i:"TR",col:"var(--pch)"},
+ clara:{n:"Clara Ortiz",a:"clara@ortiz.example",k:"photo"},
+ farah:{n:"Farah Haddad",a:"farah@haddad.example",k:"ini",i:"FH",col:"var(--pri)"},
+ sam:{n:"",a:"sam@northwind.example",k:"stranger"},
+ grp:{n:"Maple Street",a:"6 of 7",k:"group"},
+ bad:{n:"",a:"maria.keller@studio",k:"bad"},
+};
+// Sharing hides names, addresses and photos (the window hides senders while sharing).
+const avatar=(p,s,share)=>{
+ if(share)return p.k==="group"?ic("group",s,"var(--tx)"):bare(s);
+ if(p.k==="photo")return photo(s);
+ if(p.k==="ini")return ini(p.i,s,p.col);
+ if(p.k==="stranger")return bare(s,"person_add");
+ if(p.k==="bad")return ic("error",s,RED,1);
+ return ic("group",s,"var(--tx)");
+};
+const label=(p,share,w=70)=>share?`<span class="bar" style="width:${w}px"></span>`:(p.k==="stranger"||p.k==="bad"?p.a:p.n);
+const X=(s=16)=>`<span class="x">${ic("close",s,T2)}</span>`;
+// RC1 avatar + name; RC2 avatar + name over address; RC3 compact, the focused one grows.
+function rc(v,id,o={}){
+ const p=P[id],sh=o.share,cls=["rc",p.k==="stranger"?"stranger":"",p.k==="bad"?"bad":"",p.k==="group"?"grp":"",o.sel?"sel":""].join(" ");
+ const x=o.x||o.sel?X():"";
+ if(v===1){
+  const s=24;
+  return `<span class="${cls}" style="height:32px;border-radius:16px;padding:0 ${x?8:12}px 0 4px;gap:8px">${avatar(p,s,sh)}${p.k==="group"?`${label(p,sh)} <span style="font:400 11px Rubik;color:var(--tx2)">${p.a}</span>`:label(p,sh)}${x}${o.tip||""}</span>`;
+ }
+ if(v===2){
+  const s=32,l2=sh?`<span class="bar" style="width:90px;height:8px"></span>`:p.k==="stranger"?"not in your contacts":p.k==="bad"?"not an address":p.k==="group"?p.a+" with email":p.a;
+  const l1=p.k==="group"?p.n:p.k==="bad"?"Check the address":label(p,sh,70);
+  const l1t=(p.k==="stranger")?(sh?label(p,sh,90):p.a):l1;
+  return `<span class="${cls}" style="height:44px;border-radius:22px;padding:0 ${x?8:14}px 0 6px;gap:8px">${avatar(p,s,sh)}<span style="display:flex;flex-direction:column;gap:1px;line-height:1.2"><span>${l1t}</span><span class="sub" style="${p.k==="bad"?"color:var(--red)":""}">${p.k==="bad"&&!sh?p.a+" · not an address":l2}</span></span>${x}${o.tip||""}</span>`;
+ }
+ const s=20,big=o.open||o.sel;
+ const ext=big&&!sh&&p.k!=="stranger"&&p.k!=="group"&&p.k!=="bad"?`<span class="sub">${p.a}</span>`:"";
+ const add=big&&!sh&&p.k==="stranger"?`<span class="sub" style="color:var(--pri)">Add to contacts</span>`:"";
+ return `<span class="${cls}" style="height:28px;border-radius:14px;padding:0 ${big?8:10}px 0 4px;gap:6px;font-size:12px">${avatar(p,s,sh)}${p.k==="group"?`${label(p,sh)} <span style="font:400 11px Rubik;color:var(--tx2)">${p.a}</span>`:label(p,sh)}${ext}${add}${big?X(14):""}${o.tip||""}</span>`;
+}
+const caret=`<span class="caret"></span>`;
+const fld=(chips,tail="",o={})=>`<div class="fld${o.focus!==false?" focus":""}${o.scroll?" scroll":""}"><span class="lead">${ic("person",24,T2)}</span>${chips.join("")}${tail}</div>`;
+const win=(inner,extra="")=>`<div class="win"><div class="to"><span class="lab">To</span>${inner}<span class="cc">Cc Bcc</span></div>${extra}</div>`;
+const card=(cap,sub,body)=>`<div class="card"><div class="cap">${cap} <em>${sub}</em></div>${body}</div>`;
+const head=(tag,title,rec)=>`<div class="vt"><span class="tag ${rec?"rec":""}">${tag}</span><h2>${title}</h2>${rec?`<span class="recl">recommended</span>`:""}</div>`;
+const note=t=>`<div class="note">${t}</div>`;
+const popup=rows=>`<div class="pop">${rows.map((r,i)=>`<div class="pr${i===0?" on":""}">${avatar(P[r],32,false)}<div class="c"><span class="nm">${P[r].k==="group"?P[r].n:P[r].n||P[r].a}</span><span class="em">${P[r].k==="group"?P[r].a+" with email":P[r].a}</span></div></div>`).join("")}</div>`;
+const keys=`<div class="keys"><span class="k">Backspace</span><span>selects the last chip, again deletes it</span><span class="k">←</span><span class="k">→</span><span>move the selection</span><span class="k">Enter</span><span>opens its card</span><span class="k">Esc</span><span>back to typing</span></div>`;
+
+function variant(v){
+ const kinds=["maya","marco","sam","grp","bad"];
+ const tipFor=v===1?`<span class="tip" style="left:0;top:38px"><b>maya@example.org</b><br>Contact · Maya Lindqvist</span>`:"";
+ const stTip=`<span class="tip" style="left:0;top:${v===2?50:38}px"><b>sam@northwind.example</b><br>Not in your contacts · <b style="color:var(--pri)">Add to contacts</b></span>`;
+ const many=["maya","marco","ana","tomas","clara","farah","sam","grp","bad","ana","tomas"];
+ const c1=card("Every kind, at rest","contact with photo, without photo (initials), a stranger, a group, an invalid address",
+  win(fld(kinds.map(k=>rc(v,k)),`${caret}`)));
+ const c2=card("Typing after chips","the caret stays on the same line; the popup is the one built in M19",
+  win(fld([rc(v,"maya"),rc(v,"marco")],`<span class="typed">ma</span>${caret}`),popup(["maya","marco","grp"])));
+ const c3=card("Keyboard: the last chip selected","Backspace once, on an empty caret",
+  win(fld([rc(v,"maya"),rc(v,"marco"),rc(v,"sam",{sel:true})],""),keys));
+ let c4;
+ if(v===1)c4=card("Hover","the address is a tooltip; a stranger's says what it is and offers the card",
+  win(fld([rc(v,"maya",{x:true,tip:tipFor}),rc(v,"marco"),rc(v,"sam")],""),`<div style="height:44px"></div>`));
+ else if(v===2)c4=card("Hover and a stranger","no tooltip: the address is already there; the stranger says it is not a contact, the x shows on hover",
+  win(fld([rc(v,"maya",{x:true}),rc(v,"marco"),rc(v,"sam",{tip:stTip})],""),`<div style="height:56px"></div>`));
+ else c4=card("The focused chip grows","hover, selection or the caret next to it: name, address and the x; the rest stay name only",
+  win(fld([rc(v,"maya"),rc(v,"marco",{open:true}),rc(v,"sam"),rc(v,"grp")],caret)));
+ const c5=card("Many recipients, wrap","the field grows to four lines, then scrolls inside itself",
+  win(fld(many.map(k=>rc(v,k)),caret,{scroll:true})));
+ const c6=card("Many recipients, folded","unfocused: the first ones and a +N chip; focusing the field opens the wrapped view",
+  win(fld(many.slice(0,v===2?2:4).map(k=>rc(v,k)),`<span class="more">+${many.length-(v===2?2:4)} more</span>`,{focus:false})));
+ const c7=card("While sharing","no photos, names or addresses: grey discs and bars (the group keeps its icon)",
+  win(fld(["maya","marco","sam","grp"].map(k=>rc(v,k,{share:true})),`<span class="share">${ic("visibility_off",14,RED)} sharing</span>`,{focus:false})));
+ const c8=card("Stranger and invalid, up close","the stranger is a real address that sends fine; the invalid one blocks Send until it is fixed or removed",
+  win(fld([rc(v,"sam"),rc(v,"bad")],caret,{})));
+ return `<div class="grid">${c1}${c2}${c3}${c4}${c5}${c6}${c7}${c8}</div>`;
+}
+const intro=`<div class="intro"><h1>Recipients as contacts</h1>
+<p>You (2026-12-23): recipients in To, Cc and Bcc should look like contacts, photo and all, as in Outlook. Today a field is plain comma-separated text; a taken completion becomes <code>Name &lt;addr&gt;</code>; only groups are chips (the existing group chip, drawn here too, unchanged).</p>
+<p>Each variant shows the same eight states in a compose window's To field at real scale. The field's rounded rectangle (radiusNormal) replaces the pill because chips wrap onto several lines; the lead icon stays. What is stored in a draft stays the plain text of the field (see the decision).</p></div>
+<div class="decide"><b>To pick</b><span><b>RC1</b> avatar and name (address on hover), <b>RC2</b> avatar, name and a small address, <b>RC3</b> compact, the focused chip grows. Recommended: <b>RC1</b>.</span></div>`;
+document.getElementById("board").innerHTML=intro+
+ `<div class="var">${head("RC1","Avatar and name; the address on hover",true)}${note("<b>The Outlook look, the least width.</b> 32 px chip, a 24 px avatar (photo or initials, the same as everywhere else) and the display name; a header name or the typed address when there is no contact. The address is a tooltip, which is also where a stranger offers Add to contacts. A stranger is a dashed outline (not a contact, still valid); an invalid address is red with an error mark and stops Send.")}${variant(1)}</div>`+
+ `<div class="var">${head("RC2","Avatar, name and a small address")}${note("<b>Nothing hidden, at the price of width.</b> 44 px chip: the avatar, the name, the address in caption type below. Nothing to hover, so a wrong address among two Marcos is seen at once; but each chip is about 80 px wider than RC1 and the line is taller, so a long list folds to +N sooner.")}${variant(2)}</div>`+
+ `<div class="var">${head("RC3","Compact, name only; the focused chip grows")}${note("<b>The most on one line.</b> 28 px chips, a 20 px avatar. The chip under the pointer, the selection or the one next to the caret grows by its address and the x; a stranger's grows by Add to contacts. Rest and focus differ in width, so the line reflows while you move along it; the compromise between RC1 and RC2.")}${variant(3)}</div>`+
+ `<div class="var"><div class="note"><b>The same in all three:</b> the group chip is the existing GroupChip (tertiary container, group icon, name, sending count, where it goes, unfolds to its members); an avatar of a known contact is the photo or initials Mail already draws (M19); the completion popup is unchanged; pasting a list of addresses makes chips; a comma, semicolon, Enter, Tab or leaving the field closes a chip; double-click edits a chip back into text.</div></div>`;
+</script>
+</body>
+</html>
