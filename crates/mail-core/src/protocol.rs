@@ -310,7 +310,7 @@ pub enum ClientMsg {
         sender: String,
         on: bool,
     },
-    /// A remembered setting (`sidebar`, `spellcheck:<account>`, …).
+    /// A remembered setting (`sidebar`, `spellcheck`, …).
     SetPref {
         #[serde(default)]
         seq: u64,
@@ -465,7 +465,8 @@ pub struct State {
     pub unread: u32,
     /// A screen is shared: hide senders and subjects.
     pub sharing: bool,
-    /// Remembered settings (`sidebar`, `spellcheck:<account>`, …).
+    /// Remembered settings (`sidebar`, `spellcheck`: the language a draft
+    /// switched to, …).
     pub prefs: serde_json::Map<String, serde_json::Value>,
     /// The config's window and HTML settings the window needs.
     pub window: crate::config::Window,

@@ -16,7 +16,6 @@ pub struct Account {
     pub identities: Vec<String>,
     pub colour: String,
     pub signature: String,
-    pub spellcheck: String,
     pub notify: Option<bool>,
     /// The settings its provider reads.
     pub config: AccountConfig,
@@ -48,7 +47,6 @@ impl Account {
                 .filter(|c| !c.is_empty())
                 .unwrap_or_else(|| COLOURS[index % COLOURS.len()].into()),
             signature: c.signature.clone().unwrap_or_default(),
-            spellcheck: c.spellcheck.clone().unwrap_or_default(),
             notify: c.notify,
             config: c.clone(),
             managed,

@@ -91,9 +91,6 @@ pub struct AccountInfo {
     /// Messages waiting in the outbox (changes and sends not yet done).
     #[serde(default)]
     pub pending: u32,
-    /// The spellcheck language its drafts use (remembered).
-    #[serde(default)]
-    pub spellcheck: String,
     #[serde(default)]
     pub signature: String,
     /// How it signs in: `password` (the keyring) or `file` (a password file

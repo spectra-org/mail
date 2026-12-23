@@ -69,10 +69,6 @@ pub struct AccountConfig {
     /// Appended to mail you write.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub signature: Option<String>,
-    /// The spellcheck language of drafts from this account (`en_GB`);
-    /// empty: the system's. The window remembers what you pick.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub spellcheck: Option<String>,
     /// Notify about new mail of this account (`[notifications]` decides
     /// where unset).
     #[serde(skip_serializing_if = "Option::is_none")]

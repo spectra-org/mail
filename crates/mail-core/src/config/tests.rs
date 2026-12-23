@@ -42,3 +42,21 @@ fn bad_values_are_refused() {
     assert!(e("[[views]]\nname = \"x\"\n").contains("query"));
     assert!(e("nope = 1\n").starts_with("mail: "));
 }
+
+#[test]
+fn spellcheck_one_language_or_a_list() {
+    let c = file::parse_mail_toml("[compose]\nspellcheck = \"de_DE\"\n").unwrap();
+    assert_eq!(c.compose.spellcheck, ["de_DE"]);
+    let c =
+        file::parse_mail_toml("[compose]\nspellcheck = [\"de_DE\", \" en_US \", \"\"]\n").unwrap();
+    assert_eq!(c.compose.spellcheck, ["de_DE", "en_US"]);
+    let c = file::parse_mail_toml("").unwrap();
+    assert!(c.compose.spellcheck.is_empty(), "the system's");
+    assert!(
+        file::parse_mail_toml(
+            "[[accounts]]\nname = \"w\"\naddress = \"a@b.example\"\nspellcheck = \"de_DE\"\n"
+        )
+        .is_err(),
+        "no spellcheck per account"
+    );
+}

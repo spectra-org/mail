@@ -1,5 +1,5 @@
 //! What the window remembers (`prefs.json` in the state dir): the sidebar,
-//! each account's spellcheck language, the senders whose remote content
+//! the spellcheck language a draft switched to, the senders whose remote content
 //! is allowed, those shown as sent ("show original") and those whose
 //! designed mail is recoloured to the theme.
 
@@ -22,14 +22,18 @@ pub struct Prefs {
     path: Option<PathBuf>,
 }
 
-/// Keys the window may set: a short name, `spellcheck:<account>`.
+/// Keys the window may set.
 pub fn key_ok(k: &str) -> bool {
     matches!(
         k,
-        "sidebar" | "list_width" | "reader_width" | "view" | "compose_width" | "compose_height"
-    ) || k
-        .strip_prefix("spellcheck:")
-        .is_some_and(spectra_accounts::store::valid_name)
+        "sidebar"
+            | "list_width"
+            | "reader_width"
+            | "view"
+            | "compose_width"
+            | "compose_height"
+            | "spellcheck"
+    )
 }
 
 impl Prefs {
@@ -39,6 +43,8 @@ impl Prefs {
             .and_then(|p| std::fs::read_to_string(p).ok())
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default();
+        // Keys no longer known (the old per-account `spellcheck:<account>`).
+        p.prefs.retain(|k, _| key_ok(k));
         p.version = 1;
         p.path = path;
         p
@@ -93,13 +99,6 @@ impl Prefs {
             set.remove(&s);
         }
     }
-
-    pub fn spellcheck(&self, account: &str) -> Option<String> {
-        self.prefs
-            .get(&format!("spellcheck:{account}"))
-            .and_then(Value::as_str)
-            .map(String::from)
-    }
 }
 
 #[cfg(test)]
@@ -112,13 +111,28 @@ mod tests {
         let path = d.path().join("prefs.json");
         let mut p = Prefs::load(Some(path.clone()));
         p.set("sidebar", "rail".into()).unwrap();
-        p.set("spellcheck:work", "de_DE".into()).unwrap();
+        p.set("spellcheck", "de_DE".into()).unwrap();
         assert!(p.set("../x", 1.into()).is_err());
+        assert!(p.set("spellcheck:work", "de_DE".into()).is_err());
         Prefs::toggle(&mut p.remote, "News@Shop.example", true);
         p.save();
         let q = Prefs::load(Some(path));
         assert_eq!(q.prefs["sidebar"], "rail");
-        assert_eq!(q.spellcheck("work").as_deref(), Some("de_DE"));
+        assert_eq!(q.prefs["spellcheck"], "de_DE");
         assert!(q.remote.contains("news@shop.example"));
+    }
+
+    #[test]
+    fn old_per_account_spellcheck_is_dropped() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("prefs.json");
+        std::fs::write(
+            &path,
+            r#"{"version":1,"prefs":{"sidebar":"rail","spellcheck:work":"de_DE"}}"#,
+        )
+        .unwrap();
+        let p = Prefs::load(Some(path));
+        assert_eq!(p.prefs.len(), 1);
+        assert_eq!(p.prefs["sidebar"], "rail");
     }
 }

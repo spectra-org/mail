@@ -178,12 +178,40 @@ pub struct Compose {
     /// don't see each other); false: where it is typed. Each mail can
     /// change it in the group's menu.
     pub group_bcc: bool,
+    /// The spellcheck language of every draft (`en_GB`), or a list
+    /// (`["de_DE", "en_US"]`, the first one first); empty: the system's.
+    /// One for all accounts; the language a draft switches to is
+    /// remembered for the next ones.
+    #[serde(deserialize_with = "one_or_many")]
+    pub spellcheck: Vec<String>,
 }
 
 impl Default for Compose {
     fn default() -> Self {
-        Self { group_bcc: true }
+        Self {
+            group_bcc: true,
+            spellcheck: Vec::new(),
+        }
     }
+}
+
+/// `"en_GB"` or `["de_DE", "en_US"]`.
+fn one_or_many<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum OneOrMany {
+        One(String),
+        Many(Vec<String>),
+    }
+    let all = match OneOrMany::deserialize(d)? {
+        OneOrMany::One(s) => vec![s],
+        OneOrMany::Many(v) => v,
+    };
+    Ok(all
+        .into_iter()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect())
 }
 
 /// `[[views]]`: a smart view.

@@ -17,7 +17,6 @@ const accounts = [
         unread: 2,
         pending: 0,
         managed: true,
-        spellcheck: "en_GB",
         signature: "",
         auth: "file",
         host: "127.0.0.1"
@@ -32,7 +31,6 @@ const accounts = [
         unread: 2,
         pending: 0,
         managed: false,
-        spellcheck: "de_DE",
         signature: "",
         auth: "password",
         host: "imap.northwind.example"
@@ -47,7 +45,6 @@ const accounts = [
         unread: 1,
         pending: 0,
         managed: false,
-        spellcheck: "",
         signature: "",
         auth: "password",
         host: "mail.home.example"

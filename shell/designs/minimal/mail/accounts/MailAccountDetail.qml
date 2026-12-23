@@ -11,8 +11,8 @@ import ".."
 // The selected mail account on the accounts kit's frame: its problem first
 // with the fix (Sign in, Try again), Sync now, the facts (address and
 // aliases, server, sign-in, where it comes from; a config account's are
-// locked: change them there), its settings (the spellcheck language,
-// remembered here, M7), Test connection, then Sign in, Sign out or Remove.
+// locked: change them there), Test connection, then Sign in, Sign out or
+// Remove.
 //   account: a MailAccounts.list entry
 //   signInAgain(): the sign-in steps for it
 Item {
@@ -62,20 +62,6 @@ Item {
             width: parent.width
             keyWidth: MailLook.accountKey
             facts: [["Address", root.hidden ? "hidden while sharing" : (root.e.identities ?? [root.e.address]).join(", "), root.managed], ["Server", root.hidden ? "hidden while sharing" : root.e.kind === "proton" ? "Proton Mail Bridge on this computer" : (root.e.host || "none"), root.managed], ["Sign-in", MailAccounts.authText(root.e), root.managed && root.e.auth === "file"], ["From", root.managed ? "Managed by the config (change it there)" : "Added in the app", root.managed]]
-        }
-
-        AccountFormField {
-            width: Math.min(parent.width, 320)
-            label: "Spellcheck language"
-            hint: "Remembered for this account's drafts (e.g. en_GB, de_DE)."
-            Field {
-                width: parent.width
-                fill: Theme.surfaceContainerHighest
-                icon: "spellcheck"
-                placeholder: "en_GB"
-                text: root.e.spellcheck ?? ""
-                onAccepted: Mail.setPref("spellcheck:" + root.e.name, text.trim() === "" ? null : text.trim())
-            }
         }
     }
 }
