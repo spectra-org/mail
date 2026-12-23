@@ -17,7 +17,8 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 | M11 | [Mail without Spectra: for friends on any desktop](M11-without-spectra.md) | proposed (3 built) |
 | M12 | [Proton sign-in in Mail: Mail drives Bridge over its gRPC (PA1b)](M12-proton-sign-in.md) | accepted |
 | M13 | [Contacts in compose: completion and groups from the Contacts app (CG3)](M13-contacts.md) | accepted |
-| M14 | [HTML colours and boxes: designed mail on its paper (HR1a), plain mail themed, never unreadable; Load this time (RC1a)](M14-html-colours.md) | accepted |
+| M14 | [HTML colours and boxes: designed mail on its paper (HR1a) or adapted on demand (HR1c), plain mail themed, never unreadable; Load this time (RC1a); centred fixed columns](M14-html-colours.md) | accepted |
+| M15 | [An engine for HTML mail: litehtml in a QML plugin of our own (a spike)](M15-html-engine.md) | proposed |
 
 Accepted (you, 2026-12-22: "build it. as a separate repo ofc"): the picked variants only; what is parked stays parked, PA2 stays `researching`.
 
