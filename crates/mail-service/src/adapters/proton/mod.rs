@@ -116,6 +116,10 @@ impl Provider for ProtonProvider {
     fn sender(&self, a: &AccountConfig, secret: &str) -> Box<dyn Sender> {
         Box::new(crate::adapters::smtp::Smtp::new(a, secret))
     }
+
+    fn refusal_may_pass(&self) -> bool {
+        true
+    }
 }
 
 /// Bridge refused the Bridge password (not the Proton one).

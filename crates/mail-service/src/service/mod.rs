@@ -63,6 +63,9 @@ pub struct Opts {
     pub opener: Option<Arc<dyn Fn() + Send + Sync>>,
     /// How long a move waits for an undo before it is sent; None: `HOLD`.
     pub hold: Option<Duration>,
+    /// How long a refused login is taken for a server still starting
+    /// (Bridge before it loaded its users); None: `SETTLE`.
+    pub settle: Option<Duration>,
     /// Where the spellcheck dictionaries are, in order (`spectra_spell::search_path`).
     pub dicts: Vec<PathBuf>,
 }
@@ -84,6 +87,7 @@ impl Opts {
             chooser: None,
             opener: None,
             hold: None,
+            settle: None,
             dicts: spectra_spell::search_path("SPECTRA_MAIL_DICTS"),
         }
     }
@@ -112,6 +116,7 @@ pub struct Hub {
     pub chooser: Arc<dyn Chooser>,
     pub opener: Arc<dyn Fn() + Send + Sync>,
     pub hold: Duration,
+    pub settle: Duration,
     /// The last move, while it can be undone.
     pub last_move: Mutex<Option<moves::Held>>,
     pub actions: mpsc::UnboundedSender<Action>,
@@ -135,6 +140,10 @@ pub struct Hub {
 
 /// A move waits this long for an undo (the window's snackbar shows as long).
 pub const HOLD: Duration = Duration::from_secs(6);
+
+/// Bridge refuses every login until its users are loaded (about a second
+/// after its port opens; longer on a slow start): tried again this long.
+pub const SETTLE: Duration = Duration::from_secs(120);
 
 impl Hub {
     /// The config now: a change applies to the next use.
@@ -199,6 +208,7 @@ pub async fn serve(o: Opts) -> anyhow::Result<()> {
             .opener
             .unwrap_or_else(|| Arc::new(crate::cli::app::open_window)),
         hold: o.hold.unwrap_or(HOLD),
+        settle: o.settle.unwrap_or(SETTLE),
         last_move: Mutex::new(None),
         actions,
         sharing: AtomicBool::new(false),

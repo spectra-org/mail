@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use spectra_mail_core::model::Status;
 use spectra_rt::sync::mpsc;
+use spectra_rt::time::Instant;
 
 use super::accounts::{Ask, Live};
 use super::{Hub, notify, outbox};
@@ -22,6 +23,9 @@ use crate::ports::store::MailStore;
 /// Between tries while offline (doubling up to `MAX_BACKOFF`).
 const BACKOFF: Duration = Duration::from_secs(5);
 const MAX_BACKOFF: Duration = Duration::from_secs(300);
+/// Between tries of a refused password that may pass (`Hub::settle`).
+const RETRY: Duration = Duration::from_secs(1);
+const MAX_RETRY: Duration = Duration::from_secs(15);
 
 fn now() -> i64 {
     std::time::SystemTime::now()
@@ -42,15 +46,28 @@ pub async fn run(hub: Arc<Hub>, live: Arc<Live>, mut asks: mpsc::UnboundedReceiv
         return;
     };
     let mut backoff = BACKOFF;
+    let mut retry = RETRY;
+    // Since the server first refused the password; cleared by a login.
+    let mut refused: Option<Instant> = None;
     loop {
-        match session(&hub, &live, p, &mut asks).await {
+        let why = match session(&hub, &live, p, &mut asks, &mut refused).await {
             Ok(()) => return,
-            Err(Stop::SignIn(why)) => {
-                status(&hub, &live, Status::SignIn, &why);
-                eprintln!("mail: {}: sign in needed", live.name);
-                // A new password (the window's sign-in) restarts the worker.
-                wait(&live, &mut asks, MAX_BACKOFF).await;
+            Err(Stop::Refused(why)) => {
+                let left = hub
+                    .settle
+                    .saturating_sub(refused.get_or_insert_with(Instant::now).elapsed());
+                if p.refusal_may_pass() && !left.is_zero() {
+                    eprintln!(
+                        "mail: {}: password refused, trying again (the server may still be starting)",
+                        live.name
+                    );
+                    wait(&live, &mut asks, retry.min(left)).await;
+                    retry = (retry * 2).min(MAX_RETRY);
+                    continue;
+                }
+                why
             }
+            Err(Stop::SignIn(why)) => why,
             Err(Stop::Offline(why)) => {
                 status(&hub, &live, Status::Offline, &why);
                 eprintln!("mail: {}: offline ({why})", live.name);
@@ -58,14 +75,19 @@ pub async fn run(hub: Arc<Hub>, live: Arc<Live>, mut asks: mpsc::UnboundedReceiv
                 backoff = (backoff * 2).min(MAX_BACKOFF);
                 continue;
             }
-        }
+        };
+        status(&hub, &live, Status::SignIn, &why);
+        eprintln!("mail: {}: sign in needed", live.name);
+        // A new password (the window's sign-in) restarts the worker.
+        wait(&live, &mut asks, MAX_BACKOFF).await;
         backoff = BACKOFF;
+        retry = RETRY;
     }
 }
 
 /// Waits `d` or for a wake; questions meanwhile get "not now".
 async fn wait(live: &Live, asks: &mut mpsc::UnboundedReceiver<Ask>, d: Duration) {
-    let until = spectra_rt::time::Instant::now() + d;
+    let until = Instant::now() + d;
     loop {
         spectra_rt::select! {
             _ = spectra_rt::time::sleep_until(until) => return,
@@ -79,13 +101,15 @@ async fn wait(live: &Live, asks: &mut mpsc::UnboundedReceiver<Ask>, d: Duration)
 
 enum Stop {
     SignIn(String),
+    /// The server refused the password (Bridge also while it starts).
+    Refused(String),
     Offline(String),
 }
 
 impl From<RemoteError> for Stop {
     fn from(e: RemoteError) -> Stop {
         match e {
-            RemoteError::Auth => Stop::SignIn("the server refused the password".into()),
+            RemoteError::Auth => Stop::Refused("the server refused the password".into()),
             e => Stop::Offline(e.to_string()),
         }
     }
@@ -96,6 +120,7 @@ async fn session(
     live: &Arc<Live>,
     p: &'static dyn Provider,
     asks: &mut mpsc::UnboundedReceiver<Ask>,
+    refused: &mut Option<Instant>,
 ) -> Result<(), Stop> {
     let cfg = hub.config();
     let settled = p.settle(&live.account.config, &cfg);
@@ -107,6 +132,7 @@ async fn session(
         .map_err(|e| Stop::SignIn(e.to_string()))?;
     status(hub, live, Status::Connecting, "");
     let mut remote = p.connect(&settled, &secret).await?;
+    *refused = None;
     let mut push: Option<Box<dyn Push>> = None;
     let mut first = true;
     loop {

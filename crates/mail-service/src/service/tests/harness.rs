@@ -24,6 +24,8 @@ use crate::service::{Opts, serve};
 pub const WAIT: Duration = Duration::from_secs(10);
 /// The undo window in tests.
 pub const HOLD: Duration = Duration::from_millis(1500);
+/// How long a refused login may be Bridge still starting, in tests.
+pub const SETTLE: Duration = Duration::from_secs(3);
 
 /// The notifications shown; with `click` on, each is clicked (Open).
 #[derive(Default)]
@@ -239,6 +241,7 @@ pub async fn start(dir: &Path, config: Config, secrets: Arc<FakeStore>) -> Runni
         notifier: Some(notes.clone()),
         chooser: Some(chooser.clone()),
         hold: Some(HOLD),
+        settle: Some(SETTLE),
         dicts: vec![spell_dir(dir)],
         opener: Some(Arc::new(move || {
             count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

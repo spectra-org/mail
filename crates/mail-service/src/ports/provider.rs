@@ -43,6 +43,13 @@ pub trait Provider: Send + Sync {
 
     fn sender(&self, account: &AccountConfig, secret: &str) -> Box<dyn Sender>;
 
+    /// Its server may refuse a good password for a while after it starts
+    /// (Bridge before it has loaded its users): a refusal is tried again
+    /// for `Hub::settle` before the account asks to sign in.
+    fn refusal_may_pass(&self) -> bool {
+        false
+    }
+
     /// An interactive sign-in (M12) that ends with the login the servers
     /// take; None: the servers' own password is asked for.
     fn sign_in(&self) -> Option<&dyn SignIn> {

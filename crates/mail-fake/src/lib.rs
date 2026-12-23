@@ -44,6 +44,9 @@ pub struct Fake {
     pub log: Arc<Mutex<Vec<String>>>,
     /// Woken on every change: IDLE sessions tell their client.
     pub changed: Arc<spectra_rt::sync::Notify>,
+    /// Refuses this many LOGINs whatever the password (Bridge answers
+    /// "no such user" until it has loaded its users).
+    pub refuse_logins: Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl Fake {
@@ -59,6 +62,7 @@ impl Fake {
             sent_log: None,
             log: Arc::default(),
             changed: Arc::new(spectra_rt::sync::Notify::new()),
+            refuse_logins: Arc::default(),
         }
     }
 

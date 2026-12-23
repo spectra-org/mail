@@ -8,6 +8,8 @@ use spectra_rt::io::{
 };
 use spectra_rt::tcp::{TcpListener, TcpStream};
 
+use std::sync::atomic::Ordering::SeqCst;
+
 use crate::{Fake, Security};
 
 pub async fn serve(fake: Fake, listener: TcpListener) {
@@ -237,7 +239,14 @@ impl Session {
                     args.first().map(String::as_str),
                     args.get(1).map(String::as_str),
                 );
-                if u == Some(&self.fake.user) && p == Some(&self.fake.password) {
+                let refused = self
+                    .fake
+                    .refuse_logins
+                    .try_update(SeqCst, SeqCst, |n| n.checked_sub(1))
+                    .is_ok();
+                if refused {
+                    no("no such user")
+                } else if u == Some(&self.fake.user) && p == Some(&self.fake.password) {
                     self.authed = true;
                     ok("[CAPABILITY IMAP4rev1 IDLE MOVE] logged in")
                 } else {
