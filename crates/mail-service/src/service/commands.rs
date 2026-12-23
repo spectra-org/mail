@@ -136,6 +136,10 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             seq,
             person: super::people::person(hub, &address).await,
         }],
+        ClientMsg::Whom { seq, addresses } => vec![ServerMsg::Whom {
+            seq,
+            items: super::people::whom(hub, &addresses).await,
+        }],
         ClientMsg::PersonAdd { seq, name, address } => one(
             seq,
             super::people::add(hub, &name, &address)

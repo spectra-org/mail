@@ -96,6 +96,11 @@ pub enum ServerMsg {
         seq: u64,
         person: crate::people::Person,
     },
+    /// The addresses asked that Contacts answered (none without it).
+    Whom {
+        seq: u64,
+        items: Vec<crate::people::Who>,
+    },
     /// Added to Contacts: `created` a new contact, else the address added
     /// to contact `id` (Undo takes both back).
     PersonAdded {

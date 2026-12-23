@@ -177,6 +177,12 @@ pub enum ClientMsg {
         seq: u64,
         address: String,
     },
+    /// Who the compose window's recipients are (M22): `whom`.
+    Whom {
+        #[serde(default)]
+        seq: u64,
+        addresses: Vec<String>,
+    },
     /// A new contact from the header's name and the address, in Contacts'
     /// default book: `person_added`.
     PersonAdd {

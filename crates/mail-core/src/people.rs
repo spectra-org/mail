@@ -16,6 +16,15 @@ pub struct ContactRef {
     pub photo: String,
 }
 
+/// Who a recipient is (`whom`, M22): a contact, or `None` a stranger.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Who {
+    /// Lower case.
+    pub address: String,
+    pub contact: Option<ContactRef>,
+}
+
 /// One address of a contact on the card.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]

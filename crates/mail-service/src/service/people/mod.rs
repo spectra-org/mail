@@ -12,7 +12,7 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use spectra_mail_core::model::{Message, Row};
-use spectra_mail_core::people::{Person, address_of, split_name};
+use spectra_mail_core::people::{Person, Who, address_of, split_name};
 use spectra_mail_core::recipients::Completion;
 
 pub use cache::{Cache, MAX};
@@ -73,6 +73,26 @@ pub async fn messages(hub: &Hub, msgs: &mut [Message]) {
             }
         }
     }
+}
+
+/// The compose window's recipients (M22): each one Contacts answered.
+pub async fn whom(hub: &Hub, mailboxes: &[String]) -> Vec<Who> {
+    let addrs: Vec<String> = mailboxes.iter().map(|m| address_of(m)).collect();
+    ask(hub, addrs.iter().map(String::as_str)).await;
+    let c = hub.people.lock().unwrap();
+    let mut out: Vec<Who> = Vec::new();
+    for a in addrs {
+        if out.iter().any(|w| w.address == a) {
+            continue;
+        }
+        if let Some(k) = c.get(&a) {
+            out.push(Who {
+                contact: k.cloned(),
+                address: a,
+            });
+        }
+    }
+    out
 }
 
 /// The card of one address: the contact whole, else the address alone.

@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::{Value, json};
 use spectra_mail_core::model::{Row, Status};
+use spectra_mail_core::people::Who;
 use spectra_mail_core::protocol::{ClientMsg, Role, ServerMsg};
 use spectra_rt::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, NextLine};
 use spectra_rt::net::UnixListener;
@@ -130,6 +131,14 @@ async fn list(app: &mut Link, seq: u64) -> Vec<Row> {
     .await
 }
 
+async fn whom(app: &mut Link, seq: u64, addresses: Vec<String>) -> Vec<Who> {
+    ask(app, ClientMsg::Whom { seq, addresses }, |m| match m {
+        ServerMsg::Whom { seq: s, items } if s == seq => Some(items),
+        _ => None,
+    })
+    .await
+}
+
 async fn changed(app: &mut Link) {
     app.within(WAIT, |m| {
         matches!(m, ServerMsg::Changed { .. }).then_some(())
@@ -241,6 +250,30 @@ async fn senders_become_contacts_and_back() {
         Some("me/contacts/x.vcf")
     );
 
+    // The compose window's chips (M22): who each recipient is, in one ask,
+    // from the same cache (no second lookup for an address seen already).
+    let asked = book.lock().unwrap().asked;
+    let who_is = whom(
+        &mut app,
+        11,
+        vec![
+            format!("Elena <{}>", who.to_uppercase()),
+            "nobody@x.example".into(),
+        ],
+    )
+    .await;
+    assert_eq!(who_is.len(), 2);
+    assert_eq!(who_is[0].address, who.to_lowercase());
+    assert_eq!(
+        who_is[0].contact.as_ref().map(|c| c.name.as_str()),
+        Some("Elena Rossi")
+    );
+    assert_eq!(who_is[1].address, "nobody@x.example");
+    assert!(who_is[1].contact.is_none(), "a stranger");
+    assert_eq!(book.lock().unwrap().asked, asked + 1, "only the new one");
+    whom(&mut app, 12, vec!["nobody@x.example".into()]).await;
+    assert_eq!(book.lock().unwrap().asked, asked + 1, "kept");
+
     // Add to existing, and its Undo.
     let other = rows
         .iter()
@@ -324,6 +357,12 @@ async fn without_contacts_nothing_changes() {
     .await;
     assert!(!p.known);
     assert_eq!(p.address, "ana@x.example");
+    // Unanswered: left out (no stranger hint without Contacts).
+    assert!(
+        whom(&mut app, 4, vec!["ana@x.example".into()])
+            .await
+            .is_empty()
+    );
     assert_ne!(
         done(
             &mut app,
