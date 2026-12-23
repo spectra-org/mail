@@ -75,7 +75,7 @@ fn has_column(db: &Connection, table: &str, column: &str) -> rusqlite::Result<bo
 pub fn init(db: &Connection) -> rusqlite::Result<()> {
     // A second opener (a restart during an update) waits for the first.
     db.busy_timeout(std::time::Duration::from_secs(30))?;
-    db.pragma_update(None, "journal_mode", "WAL")?;
+    wal(db)?;
     db.pragma_update(None, "synchronous", "NORMAL")?;
     if version(db)? == VERSION {
         return Ok(());
@@ -85,6 +85,27 @@ pub fn init(db: &Connection) -> rusqlite::Result<()> {
         in_tx(db, rebuild)?;
     }
     Ok(())
+}
+
+/// Switching the journal mode skips the busy handler and fails at once when
+/// another opener holds the file: retry for as long as the busy timeout waits.
+fn wal(db: &Connection) -> rusqlite::Result<()> {
+    let give_up = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        let mode: rusqlite::Result<String> =
+            db.pragma_update_and_check(None, "journal_mode", "WAL", |r| r.get(0));
+        match mode {
+            Err(rusqlite::Error::SqliteFailure(e, _))
+                if matches!(
+                    e.code,
+                    rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked
+                ) && std::time::Instant::now() < give_up =>
+            {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            other => return other.map(|_| ()),
+        }
+    }
 }
 
 fn version(db: &Connection) -> rusqlite::Result<i64> {

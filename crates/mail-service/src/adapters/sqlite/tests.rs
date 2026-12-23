@@ -532,6 +532,19 @@ fn two_openers_of_a_version_4_file_both_get_the_new_shape() {
 }
 
 #[test]
+fn switching_to_wal_waits_for_a_busy_file() {
+    let path = scratch("walbusy");
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute_batch("CREATE TABLE t(a); BEGIN IMMEDIATE;")
+        .unwrap();
+    let p = path.clone();
+    let h = std::thread::spawn(move || SqliteStore::open(&p).map(|_| ()));
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    db.execute_batch("COMMIT").unwrap();
+    h.join().unwrap().unwrap();
+}
+
+#[test]
 fn a_failing_migration_rebuilds_and_keeps_the_outbox_and_local_drafts() {
     let path = scratch("rebuild");
     let db = rusqlite::Connection::open(&path).unwrap();
