@@ -25,7 +25,7 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 | M20 | [Quick actions on a mail row (RA1): read/unread, trash, archive, star on hover and on the open row after a key move; snooze left out](M20-row-actions.md) | done |
 | M19 | [Senders as contacts: names and photos from Contacts, a contact card (CC1), Add to contacts (CA1); `lookup` and `add_address` on Contacts' socket](M19-contact-card.md) | accepted: CR1, CC1, CA1 (Contacts C3) |
 | M21 | [Easy install: Mail brings Contacts (on by default), a NixOS module in both repos, no follows needed, Mail the mailto: handler](M21-easy-install.md) | accepted |
-| M22 | [Recipients as contacts: chips with avatar and name in To/Cc/Bcc (RC1 recommended, RC2, RC3)](M22-recipient-chips.md) | proposed |
+| M22 | [Recipients as contacts: chips with avatar and name in To/Cc/Bcc (RC1 picked)](M22-recipient-chips.md) | accepted |
 
 Accepted (you, 2026-12-22: "build it. as a separate repo ofc"): the picked variants only; what is parked stays parked, PA2 stays `researching`.
 
