@@ -156,8 +156,7 @@ pub struct State {
     pub unread: u32,
     /// A screen is shared: hide senders and subjects.
     pub sharing: bool,
-    /// Remembered settings (`sidebar`, `spellcheck`: the language a draft
-    /// switched to, …).
+    /// Remembered settings (`sidebar`, `view`, panel sizes).
     pub prefs: serde_json::Map<String, serde_json::Value>,
     /// The config's window and HTML settings the window needs.
     pub window: crate::config::Window,
@@ -175,9 +174,8 @@ pub struct State {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Spelling {
-    /// The one drafts use: the one picked last, else the config's first.
-    pub language: String,
-    /// What the switch offers: the config's, then every installed one.
+    /// The languages checked at once (a word is fine in any of them):
+    /// `[compose] spellcheck`, else the system's.
     pub languages: Vec<String>,
     /// The ones with a dictionary installed.
     pub installed: Vec<String>,

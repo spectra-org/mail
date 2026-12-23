@@ -1,32 +1,21 @@
 import QtQuick
 import "../../blocks"
 
-// The spellcheck language of a text, a chip: a press takes the next one.
-//   language, languages, installed; picked(language)
+// The spellcheck languages of a text, a chip (all are checked at once; the
+// config picks them): "en_US + de_DE", a missing dictionary marked.
+//   languages, installed
 Chip {
     id: root
 
-    property string language: ""
     property var languages: []
     property var installed: []
-    signal picked(string language)
 
-    readonly property bool missing: language !== "" && !installed.includes(language)
+    readonly property var missing: languages.filter(l => !installed.includes(l))
 
     visible: languages.length > 0
     kind: "surface"
     icon: "spellcheck"
-    text: language + (missing ? " · no dictionary" : "")
-    Accessible.role: Accessible.Button
-    Accessible.name: "Spellcheck language " + language
-
-    MouseArea {
-        anchors.fill: parent
-        enabled: root.languages.length > 1
-        cursorShape: Qt.PointingHandCursor
-        onClicked: {
-            const i = root.languages.indexOf(root.language);
-            root.picked(root.languages[(i + 1) % root.languages.length]);
-        }
-    }
+    text: languages.join(" + ") + (missing.length > 0 ? " · no dictionary: " + missing.join(", ") : "")
+    Accessible.role: Accessible.StaticText
+    Accessible.name: "Spellcheck languages " + languages.join(", ")
 }

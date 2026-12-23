@@ -46,7 +46,6 @@ ShellRoot {
             views: [],
             keys: ({}),
             spell: ({
-                    language: "en_US",
                     languages: ["en_US", "de_DE"],
                     installed: ["de_DE", "en_US"]
                 })
@@ -546,7 +545,6 @@ ShellRoot {
                     }
                     SpellLanguage {
                         id: lang
-                        language: MailSpell.language
                         languages: MailSpell.languages
                         installed: MailSpell.installed
                     }

@@ -180,18 +180,18 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             done(seq, r)
         }
         // Off the runtime's thread: the first use loads a dictionary.
-        ClientMsg::Spell { seq, lang, text } => {
+        ClientMsg::Spell { seq, text } => {
             let h = hub.clone();
             one(
                 seq,
-                blocking(move || super::spelling::spell(&h, seq, &lang, &text)).await,
+                blocking(move || super::spelling::spell(&h, seq, &text)).await,
             )
         }
-        ClientMsg::Suggest { seq, lang, word } => {
+        ClientMsg::Suggest { seq, word } => {
             let h = hub.clone();
             one(
                 seq,
-                blocking(move || super::spelling::suggest(&h, seq, &lang, &word)).await,
+                blocking(move || super::spelling::suggest(&h, seq, &word)).await,
             )
         }
         ClientMsg::LearnWord { seq, word } => {

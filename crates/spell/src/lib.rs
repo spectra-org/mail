@@ -50,20 +50,50 @@ impl Checker {
         self.dicts.lock().unwrap().get(lang, personal.words())
     }
 
-    /// The misspelled words of `text`: `[start, end)` in UTF-16 units.
-    pub fn misspelled(&self, lang: &str, text: &str) -> Result<Vec<[u32; 2]>, String> {
-        let s = self.speller(lang)?;
-        let s = s.lock().unwrap();
+    /// The dictionaries of `langs` that load; an error only when none does.
+    fn spellers(&self, langs: &[String]) -> Result<Vec<Arc<Mutex<dyn Speller>>>, String> {
+        let mut out = Vec::new();
+        let mut err = None;
+        for l in langs {
+            match self.speller(l) {
+                Ok(s) => out.push(s),
+                Err(e) => err = err.or(Some(e)),
+            }
+        }
+        if out.is_empty() {
+            return Err(err.unwrap_or_else(|| "no language".into()));
+        }
+        Ok(out)
+    }
+
+    /// The misspelled words of `text`: `[start, end)` in UTF-16 units. A
+    /// word is fine when any of the `langs` accepts it.
+    pub fn misspelled(&self, langs: &[String], text: &str) -> Result<Vec<[u32; 2]>, String> {
+        let spellers = self.spellers(langs)?;
+        let guards: Vec<_> = spellers.iter().map(|s| s.lock().unwrap()).collect();
         Ok(text::words(text)
             .into_iter()
-            .filter(|w| !s.check(w.text))
+            .filter(|w| !guards.iter().any(|s| s.check(w.text)))
             .map(|w| [w.start, w.end])
             .collect())
     }
 
-    pub fn suggest(&self, lang: &str, word: &str) -> Result<Vec<String>, String> {
-        let s = self.speller(lang)?;
-        let mut out = s.lock().unwrap().suggest(word.trim());
+    /// Suggestions of every language, best first: the languages take turns
+    /// (each one's first, then each one's second, ...), duplicates once.
+    pub fn suggest(&self, langs: &[String], word: &str) -> Result<Vec<String>, String> {
+        let lists: Vec<Vec<String>> = self
+            .spellers(langs)?
+            .iter()
+            .map(|s| s.lock().unwrap().suggest(word.trim()))
+            .collect();
+        let mut out: Vec<String> = Vec::new();
+        for i in 0..lists.iter().map(Vec::len).max().unwrap_or(0) {
+            for w in lists.iter().filter_map(|l| l.get(i)) {
+                if !out.contains(w) {
+                    out.push(w.clone());
+                }
+            }
+        }
         out.truncate(SUGGESTIONS);
         Ok(out)
     }

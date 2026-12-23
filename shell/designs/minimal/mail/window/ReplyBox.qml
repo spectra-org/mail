@@ -256,10 +256,8 @@ Rectangle {
             }
             SpellLanguage {
                 anchors.verticalCenter: parent.verticalCenter
-                language: MailSpell.language
                 languages: MailSpell.languages
                 installed: MailSpell.installed
-                onPicked: l => MailSpell.use(l)
             }
             Label {
                 anchors.verticalCenter: parent.verticalCenter

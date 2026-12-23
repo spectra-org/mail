@@ -30,13 +30,7 @@ pub struct Prefs {
 pub fn key_ok(k: &str) -> bool {
     matches!(
         k,
-        "sidebar"
-            | "list_width"
-            | "reader_width"
-            | "view"
-            | "compose_width"
-            | "compose_height"
-            | "spellcheck"
+        "sidebar" | "list_width" | "reader_width" | "view" | "compose_width" | "compose_height"
     )
 }
 
@@ -47,7 +41,7 @@ impl Prefs {
             .and_then(|p| std::fs::read_to_string(p).ok())
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default();
-        // Keys no longer known (the old per-account `spellcheck:<account>`).
+        // Keys no longer known (the old `spellcheck` pick, per-account ones).
         p.prefs.retain(|k, _| key_ok(k));
         p.version = 1;
         p.path = path;
@@ -134,14 +128,17 @@ mod tests {
         let path = d.path().join("prefs.json");
         let mut p = Prefs::load(Some(path.clone()));
         p.set("sidebar", "rail".into()).unwrap();
-        p.set("spellcheck", "de_DE".into()).unwrap();
+        p.set("view", "unread".into()).unwrap();
         assert!(p.set("../x", 1.into()).is_err());
-        assert!(p.set("spellcheck:work", "de_DE".into()).is_err());
+        assert!(
+            p.set("spellcheck", "de_DE".into()).is_err(),
+            "languages come from the config"
+        );
         Prefs::toggle(&mut p.remote, "News@Shop.example", true);
         p.save();
         let q = Prefs::load(Some(path));
         assert_eq!(q.prefs["sidebar"], "rail");
-        assert_eq!(q.prefs["spellcheck"], "de_DE");
+        assert_eq!(q.prefs["view"], "unread");
         assert!(q.remote.contains("news@shop.example"));
     }
 

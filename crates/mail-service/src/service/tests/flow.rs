@@ -266,10 +266,7 @@ async fn settings_outlive_a_restart_and_accounts_are_added() {
         done(&mut app, set(1, "sidebar", "rail".into()), 1).await,
         ""
     );
-    assert_eq!(
-        done(&mut app, set(2, "spellcheck", "de_DE".into()), 2).await,
-        ""
-    );
+    assert_eq!(done(&mut app, set(2, "view", "unread".into()), 2).await, "");
     assert_ne!(done(&mut app, set(3, "../evil", 1.into()), 3).await, "");
     let found = ask(
         &mut app,
@@ -315,7 +312,7 @@ async fn settings_outlive_a_restart_and_accounts_are_added() {
     let (mut app, st) = client(dir.path(), Role::App).await;
     assert_eq!(st.prefs["sidebar"], "rail");
     let st = state_where(&mut app, |st| st.accounts.len() == 2).await;
-    assert_eq!(st.prefs["spellcheck"], "de_DE");
+    assert_eq!(st.prefs["view"], "unread");
     assert!(!st.accounts.iter().find(|a| a.name == "me").unwrap().managed);
     assert_eq!(
         done(

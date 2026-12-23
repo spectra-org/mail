@@ -318,25 +318,23 @@ pub enum ClientMsg {
         sender: String,
         on: bool,
     },
-    /// A remembered setting (`sidebar`, `spellcheck`, …).
+    /// A remembered setting (`sidebar`, `view`, …).
     SetPref {
         #[serde(default)]
         seq: u64,
         key: String,
         value: serde_json::Value,
     },
-    /// The misspelled words of a draft's text in `lang` (`spelled`).
+    /// The misspelled words of a draft's text in the configured languages (`spelled`).
     Spell {
         #[serde(default)]
         seq: u64,
-        lang: String,
         text: String,
     },
-    /// Suggestions for one word in `lang` (`suggestions`).
+    /// Suggestions for one word from the configured languages (`suggestions`).
     Suggest {
         #[serde(default)]
         seq: u64,
-        lang: String,
         word: String,
     },
     /// Adds a word to the personal dictionary (kept, every language).

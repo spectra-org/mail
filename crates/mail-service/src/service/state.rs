@@ -71,11 +71,7 @@ impl Hub {
             views: cfg.views.clone(),
             keys: cfg.keys.clone(),
             compose: cfg.compose.clone(),
-            spell: super::spelling::state(
-                &cfg.compose.spellcheck,
-                prefs.prefs.get("spellcheck").and_then(|v| v.as_str()),
-                &self.languages,
-            ),
+            spell: super::spelling::state(&cfg.compose.spellcheck, &self.languages),
             contacts: self.contacts_card.load(Ordering::Relaxed),
         };
         self.state.send_if_modified(|old| {

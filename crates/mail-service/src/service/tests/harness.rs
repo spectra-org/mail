@@ -375,7 +375,7 @@ pub async fn stop(mut l: Link, r: Running) {
     panic!("the service did not stop");
 }
 
-/// A tiny Hunspell dictionary `xx_XX` for the spellcheck tests.
+/// Tiny Hunspell dictionaries `xx_XX` and `yy_YY` for the spellcheck tests.
 fn spell_dir(dir: &Path) -> std::path::PathBuf {
     let d = dir.join("dicts");
     std::fs::create_dir_all(&d).unwrap();
@@ -385,5 +385,7 @@ fn spell_dir(dir: &Path) -> std::path::PathBuf {
     )
     .unwrap();
     std::fs::write(d.join("xx_XX.dic"), "3\nhello\nworld\ndocuments\n").unwrap();
+    std::fs::write(d.join("yy_YY.aff"), "SET UTF-8\nTRY esianrtolcd\n").unwrap();
+    std::fs::write(d.join("yy_YY.dic"), "2\nWelt\nhallo\n").unwrap();
     d
 }

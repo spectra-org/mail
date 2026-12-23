@@ -206,10 +206,10 @@ pub struct Compose {
     /// don't see each other); false: where it is typed. Each mail can
     /// change it in the group's menu.
     pub group_bcc: bool,
-    /// The spellcheck language of every draft (`en_GB`), or a list
-    /// (`["de_DE", "en_US"]`, the first one first); empty: the system's.
-    /// One for all accounts; the language a draft switches to is
-    /// remembered for the next ones.
+    /// The spellcheck languages of every draft (`en_GB`), or a list
+    /// (`["de_DE", "en_US"]`), all checked at once: a word is fine when any
+    /// of them accepts it. Empty: the system's.
+    /// One for all accounts.
     #[serde(deserialize_with = "one_or_many")]
     pub spellcheck: Vec<String>,
 }
