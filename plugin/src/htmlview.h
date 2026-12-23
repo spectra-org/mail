@@ -73,6 +73,8 @@ signals:
 
 protected:
     void geometryChange(const QRectF &n, const QRectF &o) override;
+    void componentComplete() override;
+    void updatePolish() override;
     void mousePressEvent(QMouseEvent *e) override;
     void mouseMoveEvent(QMouseEvent *e) override;
     void mouseReleaseEvent(QMouseEvent *e) override;
@@ -91,7 +93,12 @@ private:
     int m_width = 0, m_height = 0, m_laidOut = -1;
     QPointF m_press;
     bool m_dragging = false;
+    // A property changed: the mail is parsed again once, before the next
+    // frame (or when read), not once per property.
+    bool m_pending = false;
 
+    void reload();
+    void flush();
     void load();
     void layout();
     QPointF toDoc(const QPointF &p) const { return p / m_scale; }

@@ -28,7 +28,7 @@ void HtmlView::setHtml(const QString &h)
         return;
     m_html = h;
     emit htmlChanged();
-    load();
+    reload();
 }
 
 void HtmlView::setFontFamily(const QString &f)
@@ -37,7 +37,7 @@ void HtmlView::setFontFamily(const QString &f)
         return;
     m_c.family = f;
     emit fontChanged();
-    load();
+    reload();
 }
 
 void HtmlView::setBaseFontSize(int s)
@@ -46,7 +46,7 @@ void HtmlView::setBaseFontSize(int s)
         return;
     m_c.fontSize = s;
     emit fontChanged();
-    load();
+    reload();
 }
 
 void HtmlView::setTextColor(const QColor &c)
@@ -55,7 +55,7 @@ void HtmlView::setTextColor(const QColor &c)
         return;
     m_textColor = c;
     emit fontChanged();
-    load();
+    reload();
 }
 
 void HtmlView::setSelectionColor(const QColor &c)
@@ -72,8 +72,34 @@ void HtmlView::setSelectedTextColor(const QColor &c)
     update();
 }
 
+// Several properties change together (a new mail: its HTML and its ink):
+// one parse for all, before the next frame or when something reads it.
+void HtmlView::reload()
+{
+    m_pending = true;
+    polish();
+}
+
+void HtmlView::flush()
+{
+    if (m_pending && isComponentComplete())
+        load();
+}
+
+void HtmlView::componentComplete()
+{
+    QQuickPaintedItem::componentComplete();
+    flush();
+}
+
+void HtmlView::updatePolish()
+{
+    flush();
+}
+
 void HtmlView::load()
 {
+    m_pending = false;
     m_doc.reset();
     m_c.images.clear();
     m_c.selection.clear();
@@ -92,7 +118,9 @@ void HtmlView::load()
 void HtmlView::geometryChange(const QRectF &n, const QRectF &o)
 {
     QQuickPaintedItem::geometryChange(n, o);
-    if (n.width() != o.width())
+    if (m_pending)
+        flush();
+    else if (n.width() != o.width())
         layout();
 }
 
@@ -137,6 +165,7 @@ void HtmlView::paint(QPainter *p)
 
 void HtmlView::selectAll()
 {
+    flush();
     m_c.selection.all();
     emit selectionChanged();
     update();
@@ -153,6 +182,7 @@ void HtmlView::clearSelection()
 
 void HtmlView::copy()
 {
+    flush();
     const QString t = m_c.selection.text();
     if (!t.isEmpty())
         QGuiApplication::clipboard()->setText(t);

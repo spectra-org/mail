@@ -35,6 +35,7 @@ static bool isBlock(const element::ptr &el)
 
 QVariantMap HtmlView::report() const
 {
+    const_cast<HtmlView *>(this)->flush();
     QVariantMap r;
     r[QStringLiteral("width")] = width();
     r[QStringLiteral("contentWidth")] = m_width;
