@@ -176,6 +176,14 @@ pub struct Row {
     /// Its labels (M16): the ids of the tag mailboxes holding a mail of it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub labels: Vec<String>,
+    /// The first recipient's address (for `to`'s contact).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub to_addr: String,
+    /// The sender as one of Contacts' people (M19), and the first recipient.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contact: Option<crate::people::ContactRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_contact: Option<crate::people::ContactRef>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -251,6 +259,10 @@ pub struct Message {
     /// The body when asked (the newest and unread ones of a thread).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<Body>,
+    /// Its sender and recipients who are Contacts' people (M19), by lower
+    /// case address.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub contacts: std::collections::BTreeMap<String, crate::people::ContactRef>,
 }
 
 /// What a new mail or a reply carries to `send`.

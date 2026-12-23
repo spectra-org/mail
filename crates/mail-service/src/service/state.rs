@@ -76,6 +76,7 @@ impl Hub {
                 prefs.prefs.get("spellcheck").and_then(|v| v.as_str()),
                 &self.languages,
             ),
+            contacts: self.contacts_card.load(Ordering::Relaxed),
         };
         self.state.send_if_modified(|old| {
             let changed = *old != s;

@@ -233,6 +233,16 @@ pub struct Running {
 
 /// The service with `config` on `dir` (its socket `s`, its state `state/`).
 pub async fn start(dir: &Path, config: Config, secrets: Arc<FakeStore>) -> Running {
+    start_with(dir, config, secrets, Arc::new(FakeContacts)).await
+}
+
+/// As `start`, with another address book.
+pub async fn start_with(
+    dir: &Path,
+    config: Config,
+    secrets: Arc<FakeStore>,
+    directory: Arc<dyn Directory>,
+) -> Running {
     for (name, pass) in [("work", "work-pass"), ("proton", "bridge-pass")] {
         secrets.set(&format!("mail/{name}"), pass).await.unwrap();
     }
@@ -248,7 +258,7 @@ pub async fn start(dir: &Path, config: Config, secrets: Arc<FakeStore>) -> Runni
         secrets: secrets.clone(),
         lookup: Arc::new(NoNet),
         pictures: Arc::new(FakePictures),
-        directory: Arc::new(FakeContacts),
+        directory,
         notifier: Some(notes.clone()),
         chooser: Some(chooser.clone()),
         hold: Some(HOLD),

@@ -139,6 +139,11 @@ fn search_finds_words_in_bodies_and_headers() {
         "prefix, one conversation"
     );
     assert_eq!(s.rows(&all, &q("from:priya"), 0, 50).1, 1);
+    assert_eq!(
+        s.rows(&all, &q("from:priya from:nobody@x"), 0, 50).1,
+        1,
+        "several from: are any of them"
+    );
     assert_eq!(s.rows(&all, &q("account:proton is:flagged"), 0, 50).1, 1);
     assert_eq!(s.rows(&all, &q("nothing-like-this"), 0, 50).1, 0);
     // A body fetched later is searchable.

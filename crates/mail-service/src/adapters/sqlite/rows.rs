@@ -85,9 +85,14 @@ fn query(q: &Query) -> (Vec<String>, Vec<Value>) {
     let mut w = Vec::new();
     let mut p: Vec<Value> = Vec::new();
     let like = |s: &String| Value::from(format!("%{s}%"));
-    for f in &q.from {
-        w.push("(lower(m.from_name) LIKE ? OR lower(m.from_addr) LIKE ?)".to_string());
-        p.extend([like(f), like(f)]);
+    // A mail has one sender: several `from:` are any of them (M19's Search
+    // from a contact's every address).
+    if !q.from.is_empty() {
+        let one = "(lower(m.from_name) LIKE ? OR lower(m.from_addr) LIKE ?)";
+        w.push(format!("({})", vec![one; q.from.len()].join(" OR ")));
+        for f in &q.from {
+            p.extend([like(f), like(f)]);
+        }
     }
     for t in &q.to {
         w.push("(lower(m.to_json) LIKE ? OR lower(m.cc_json) LIKE ?)".to_string());
@@ -199,6 +204,9 @@ impl SqliteStore {
                     },
                     count: r.get("cnt")?,
                     draft: r.get::<_, bool>("anydraft")?,
+                    to_addr: e.to.first().map(|a| a.addr.clone()).unwrap_or_default(),
+                    contact: None,
+                    to_contact: None,
                 })
             })
             .expect("rows")

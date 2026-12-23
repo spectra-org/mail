@@ -47,11 +47,16 @@ async fn client(s: UnixStream, hub: Arc<Hub>) {
     // The state comes after `hello`: a host never sees the full one.
     state.borrow_and_update();
     let mut said = false;
+    // Counted while connected (M19: Contacts is held only for windows).
+    let mut window: Option<Window> = None;
     loop {
         let out: Vec<ServerMsg> = spectra_rt::select! {
             l = lines.next_line() => match l {
                 Ok(Some(l)) => match serde_json::from_str::<ClientMsg>(&l) {
                     Ok(ClientMsg::Hello { role: r, .. }) => {
+                        if r == Role::App && window.is_none() {
+                            window = Some(Window::new(&hub));
+                        }
                         role = r;
                         said = true;
                         let mut out = vec![state_for(&hub, role)];
@@ -110,4 +115,23 @@ async fn client(s: UnixStream, hub: Arc<Hub>) {
 
 async fn send(w: &mut UnixStream, m: &ServerMsg) -> std::io::Result<()> {
     w.write_all(line(m).as_bytes()).await
+}
+
+/// One open window, counted until its connection ends.
+struct Window(Arc<Hub>);
+
+impl Window {
+    fn new(hub: &Arc<Hub>) -> Self {
+        hub.windows
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Window(hub.clone())
+    }
+}
+
+impl Drop for Window {
+    fn drop(&mut self) {
+        self.0
+            .windows
+            .fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
+    }
 }

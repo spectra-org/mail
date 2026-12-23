@@ -15,7 +15,8 @@ use spectra_rt::BoxFuture;
 use spectra_rt::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, NextLine};
 use spectra_rt::net::UnixStream;
 
-use crate::ports::directory::Directory;
+use crate::ports::directory::{Directory, Heard, Looked};
+use spectra_mail_core::people::Person;
 
 const VERSION: u64 = 1;
 /// How long one question may take (Mail's completion waits for it).
@@ -49,12 +50,13 @@ impl ContactsSocket {
         }
     }
 
-    async fn connect(&self) -> Option<UnixStream> {
+    /// A connection; `start`: start the app when nobody answers (once per run).
+    async fn connect(&self, may_start: bool) -> Option<UnixStream> {
         let path = self.socket.as_deref()?;
         if let Ok(s) = UnixStream::connect(path).await {
             return Some(s);
         }
-        if !self.start || self.started.swap(true, Ordering::Relaxed) || !start(&env) {
+        if !may_start || !self.start || self.started.swap(true, Ordering::Relaxed) || !start(&env) {
             return None;
         }
         let deadline = spectra_rt::time::Instant::now() + START;
@@ -69,8 +71,19 @@ impl ContactsSocket {
 
     /// Sends `msg` (after the hellos) and returns the answer to it.
     async fn ask(&self, msg: Value) -> Option<Value> {
-        let s = self.connect().await?;
-        spectra_rt::time::timeout(WAIT, talk(s, msg))
+        let s = self.connect(true).await?;
+        spectra_rt::time::timeout(WAIT, talk(s, msg, None))
+            .await
+            .ok()
+            .flatten()
+            .map(|(_, v)| v)
+    }
+
+    /// As `ask`, for a Contacts that lists `feature` in its hello (C3);
+    /// also its hello. `start`: start the app when nobody answers.
+    async fn ask_for(&self, feature: &str, msg: Value, start: bool) -> Option<(Value, Value)> {
+        let s = self.connect(start).await?;
+        spectra_rt::time::timeout(WAIT, talk(s, msg, Some(feature)))
             .await
             .ok()
             .flatten()
@@ -95,12 +108,19 @@ fn start(env: Env) -> bool {
     }
 }
 
-async fn talk(s: UnixStream, mut msg: Value) -> Option<Value> {
+/// The hello and the answer to `msg`; `None` when the hello is of another
+/// version or lacks `feature`.
+async fn talk(s: UnixStream, mut msg: Value, feature: Option<&str>) -> Option<(Value, Value)> {
     let mut lines = BufReader::new(s.clone()).lines();
     let mut w = s;
     let hello: Value = serde_json::from_str(&lines.next_line().await.ok()??).ok()?;
     if hello["type"] != "hello" || hello["version"].as_u64() != Some(VERSION) {
         eprintln!("mail: Contacts speaks another protocol; not asked");
+        return None;
+    }
+    if let Some(f) = feature
+        && !has(&hello, f)
+    {
         return None;
     }
     let ask = msg["type"] != "used";
@@ -112,17 +132,24 @@ async fn talk(s: UnixStream, mut msg: Value) -> Option<Value> {
     if !ask {
         // Used has no answer; give it a moment to be read before closing.
         let _ = w.flush().await;
-        return Some(Value::Null);
+        return Some((hello, Value::Null));
     }
     while let Ok(Some(l)) = lines.next_line().await {
         let Ok(v) = serde_json::from_str::<Value>(&l) else {
             continue;
         };
         if v["req"] == "mail" || v["type"] == "error" {
-            return Some(v);
+            return Some((hello, v));
         }
     }
     None
+}
+
+/// Whether a Contacts hello lists `feature` (C3).
+fn has(hello: &Value, feature: &str) -> bool {
+    hello["features"]
+        .as_array()
+        .is_some_and(|f| f.iter().any(|x| x == feature))
 }
 
 fn text(v: &Value, k: &str) -> String {
@@ -141,6 +168,7 @@ fn completion(v: &Value) -> Option<Completion> {
         }),
         "contact" => Some(Completion {
             kind: "contact".into(),
+            id: text(v, "id"),
             name: text(v, "name"),
             address: text(v, "email"),
             ..Default::default()
@@ -164,6 +192,59 @@ fn expanded(v: &Value) -> Expanded {
 }
 
 impl Directory for ContactsSocket {
+    fn lookup<'a>(&'a self, addresses: &'a [String]) -> BoxFuture<'a, Option<Looked>> {
+        Box::pin(self.lookup_all(addresses))
+    }
+    fn person<'a>(&'a self, id: &'a str) -> BoxFuture<'a, Option<Person>> {
+        Box::pin(self.get(id))
+    }
+    fn create<'a>(
+        &'a self,
+        given: &'a str,
+        family: &'a str,
+        address: &'a str,
+    ) -> BoxFuture<'a, Result<String, String>> {
+        Box::pin(self.new_contact(given, family, address))
+    }
+    fn delete<'a>(&'a self, id: &'a str) -> BoxFuture<'a, Result<(), String>> {
+        Box::pin(async move {
+            self.write("add_address", json!({"type": "delete", "id": id}))
+                .await
+                .map(|_| ())
+        })
+    }
+    fn add_address<'a>(
+        &'a self,
+        id: &'a str,
+        address: &'a str,
+    ) -> BoxFuture<'a, Result<(), String>> {
+        Box::pin(async move {
+            self.write(
+                "add_address",
+                json!({"type": "add_address", "id": id, "address": address}),
+            )
+            .await
+            .map(|_| ())
+        })
+    }
+    fn remove_address<'a>(
+        &'a self,
+        id: &'a str,
+        address: &'a str,
+    ) -> BoxFuture<'a, Result<(), String>> {
+        Box::pin(async move {
+            self.write(
+                "remove_address",
+                json!({"type": "remove_address", "id": id, "address": address}),
+            )
+            .await
+            .map(|_| ())
+        })
+    }
+    fn listen<'a>(&'a self, heard: &'a (dyn Fn(Heard) + Send + Sync)) -> BoxFuture<'a, ()> {
+        Box::pin(self.hold(heard))
+    }
+
     fn complete<'a>(
         &'a self,
         query: &'a str,
@@ -204,6 +285,8 @@ impl Directory for ContactsSocket {
         })
     }
 }
+
+mod card;
 
 #[cfg(test)]
 mod tests;

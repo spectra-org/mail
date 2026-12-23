@@ -8,6 +8,7 @@ mod groups;
 mod harness;
 mod labels;
 mod moves;
+mod people;
 mod pick;
 mod proton_signin;
 mod spell;

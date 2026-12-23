@@ -13,6 +13,7 @@ mod mail;
 mod moves;
 mod notify;
 mod outbox;
+mod people;
 mod pick;
 pub mod prefs;
 mod recipients;
@@ -139,6 +140,12 @@ pub struct Hub {
     /// The compose window's spellchecker; its dictionaries load on first use.
     pub spell: spectra_spell::Checker,
     /// The languages with a dictionary, found at the start.
+    /// Who senders are, as Contacts answered (M19).
+    pub people: Mutex<people::Cache>,
+    /// Windows connected (the held Contacts connection only while one is).
+    pub windows: std::sync::atomic::AtomicUsize,
+    /// Contacts answers the contact card.
+    pub contacts_card: AtomicBool,
     pub languages: Vec<String>,
     config: Option<Config>,
 }
@@ -238,6 +245,9 @@ pub async fn serve(o: Opts) -> anyhow::Result<()> {
             o.state_dir.as_ref().map(|d| d.join("words.txt")),
         ),
         languages: spectra_spell::Dictionaries::new(o.dicts).languages(),
+        people: Mutex::new(people::Cache::new(people::MAX)),
+        windows: Default::default(),
+        contacts_card: AtomicBool::new(false),
         config: o.config,
     });
     eprintln!(
@@ -247,6 +257,7 @@ pub async fn serve(o: Opts) -> anyhow::Result<()> {
     );
     accounts::reload(&hub);
     let acting = spectra_rt::spawn(notify::actions(hub.clone(), action_rx));
+    let listening = spectra_rt::spawn(people::listen(hub.clone()));
     let (listener, release) = bound.into_parts();
     let server = spectra_rt::spawn(client::accept(listener, hub.clone()));
     let shutdown = spectra_servicekit::signal::shutdown()?;
@@ -256,6 +267,7 @@ pub async fn serve(o: Opts) -> anyhow::Result<()> {
     release.release();
     server.abort();
     acting.abort();
+    listening.abort();
     for l in hub.accounts.lock().unwrap().drain(..) {
         l.stop();
     }

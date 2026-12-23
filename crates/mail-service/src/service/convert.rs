@@ -45,5 +45,6 @@ pub fn message(s: &Stored, parsed: Option<&Parsed>) -> Message {
         attachments: parsed.map(|p| p.attachments.clone()).unwrap_or_default(),
         labels: Vec::new(),
         body: None,
+        contacts: Default::default(),
     }
 }

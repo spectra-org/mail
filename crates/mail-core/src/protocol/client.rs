@@ -171,6 +171,43 @@ pub enum ClientMsg {
         seq: u64,
         group: String,
     },
+    /// The contact card of an address (M19): `person`.
+    Person {
+        #[serde(default)]
+        seq: u64,
+        address: String,
+    },
+    /// A new contact from the header's name and the address, in Contacts'
+    /// default book: `person_added`.
+    PersonAdd {
+        #[serde(default)]
+        seq: u64,
+        #[serde(default)]
+        name: String,
+        address: String,
+    },
+    /// The address as one more of contact `id`: `person_added`.
+    PersonAddTo {
+        #[serde(default)]
+        seq: u64,
+        id: String,
+        address: String,
+    },
+    /// Takes an add back: the new contact deleted (`created`), else the
+    /// address removed from `id`: `done`.
+    PersonUndo {
+        #[serde(default)]
+        seq: u64,
+        id: String,
+        address: String,
+        created: bool,
+    },
+    /// Contacts' people matching `query` (Add to existing): `people`.
+    PersonSearch {
+        #[serde(default)]
+        seq: u64,
+        query: String,
+    },
     /// Fetches now (one account, or all).
     Sync {
         #[serde(default)]

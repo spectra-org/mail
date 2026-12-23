@@ -91,6 +91,23 @@ pub enum ServerMsg {
         seq: u64,
         expanded: crate::recipients::Expanded,
     },
+    /// The contact card of one address (M19).
+    Person {
+        seq: u64,
+        person: crate::people::Person,
+    },
+    /// Added to Contacts: `created` a new contact, else the address added
+    /// to contact `id` (Undo takes both back).
+    PersonAdded {
+        seq: u64,
+        id: String,
+        created: bool,
+    },
+    /// Contacts' people for Add to existing (`kind` `contact`, with `id`).
+    People {
+        seq: u64,
+        items: Vec<crate::recipients::Completion>,
+    },
     /// Where an attachment is now (the cache, or where it was saved).
     File {
         seq: u64,
@@ -146,6 +163,9 @@ pub struct State {
     pub keys: std::collections::BTreeMap<String, String>,
     pub compose: crate::config::Compose,
     pub spell: Spelling,
+    /// Contacts answers the contact card (M19: its hello lists `lookup`):
+    /// else initials, header names and a card with Write, Copy and Search.
+    pub contacts: bool,
 }
 
 /// The compose window's spellcheck languages.

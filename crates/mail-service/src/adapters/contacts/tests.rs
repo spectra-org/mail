@@ -97,3 +97,26 @@ async fn nobody_there_or_another_version_is_no_answer() {
     assert!(c.complete("fa", 8).await.is_none());
     assert!(c.expand("cat:me/contacts:Family").await.is_err());
 }
+
+/// A Contacts without C3's features: no lookups, no card, completion as before.
+#[spectra_rt::test]
+async fn an_older_contacts_is_not_asked_for_the_card() {
+    let dir = tempfile::tempdir().unwrap();
+    let (c, mut seen) = fake(dir.path(), 1).await;
+    assert!(c.lookup(&["ana@example.org".into()]).await.is_none());
+    assert!(c.person("me/contacts/ana.vcf").await.is_none());
+    assert!(c.add_address("a", "b@c.d").await.is_err());
+    assert!(c.create("Ana", "", "ana@example.org").await.is_err());
+    assert!(seen.try_recv().is_err(), "nothing was sent");
+    assert!(c.complete("fa", 8).await.is_some());
+    let heard = std::sync::Mutex::new(Vec::new());
+    c.listen(&|h| heard.lock().unwrap().push(h)).await;
+    let h = heard.lock().unwrap().clone();
+    assert_eq!(
+        h.first(),
+        Some(&crate::ports::directory::Heard::Hello {
+            pid: 1,
+            card: false
+        })
+    );
+}

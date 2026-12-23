@@ -60,13 +60,16 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             offset,
             limit,
         } => match mail::list(hub, &view, &query, offset, limit) {
-            Ok((rows, total)) => vec![ServerMsg::List {
-                seq,
-                view,
-                query,
-                rows,
-                total,
-            }],
+            Ok((mut rows, total)) => {
+                super::people::rows(hub, &mut rows).await;
+                vec![ServerMsg::List {
+                    seq,
+                    view,
+                    query,
+                    rows,
+                    total,
+                }]
+            }
             Err(e) => done(seq, Err(e)),
         },
         ClientMsg::Thread {
@@ -74,7 +77,8 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             account,
             thread,
         } => {
-            let messages = mail::thread(hub, &account, &thread).await;
+            let mut messages = mail::thread(hub, &account, &thread).await;
+            super::people::messages(hub, &mut messages).await;
             vec![ServerMsg::Thread {
                 seq,
                 account,
@@ -128,6 +132,40 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             seq,
             super::labels::label(hub, &super::moves::expand(hub, ids, whole), &label, on),
         ),
+        ClientMsg::Person { seq, address } => vec![ServerMsg::Person {
+            seq,
+            person: super::people::person(hub, &address).await,
+        }],
+        ClientMsg::PersonAdd { seq, name, address } => one(
+            seq,
+            super::people::add(hub, &name, &address)
+                .await
+                .map(|id| ServerMsg::PersonAdded {
+                    seq,
+                    id,
+                    created: true,
+                }),
+        ),
+        ClientMsg::PersonAddTo { seq, id, address } => one(
+            seq,
+            super::people::add_to(hub, &id, &address)
+                .await
+                .map(|()| ServerMsg::PersonAdded {
+                    seq,
+                    id,
+                    created: false,
+                }),
+        ),
+        ClientMsg::PersonUndo {
+            seq,
+            id,
+            address,
+            created,
+        } => done(seq, super::people::undo(hub, &id, &address, created).await),
+        ClientMsg::PersonSearch { seq, query } => vec![ServerMsg::People {
+            seq,
+            items: super::people::search(hub, &query).await,
+        }],
         ClientMsg::Undo { seq } => done(seq, super::moves::undo(hub)),
         ClientMsg::Send { seq, draft } => {
             let d = super::recipients::resolve(hub, &draft).await;
