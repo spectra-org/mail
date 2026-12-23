@@ -25,11 +25,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798035143,
-        "narHash": "sha256-L8IkKweFANAgVhndUwyFyrXsUoiqeMQpkGQylaidOPA=",
+        "lastModified": 1798044690,
+        "narHash": "sha256-DoIDjVxDe3j/AREHPS0nIN3EPK/07NLWSUNoV4TCV1U=",
         "ref": "master",
-        "rev": "134392ee2fcf7866bd1579fb9378e3077019d57d",
-        "revCount": 17,
+        "rev": "df0f7142bfdcdd501c52515349468b96570ced29",
+        "revCount": 19,
         "type": "git",
         "url": "https://github.com/spectra-org/contacts"
       },
