@@ -1,4 +1,4 @@
-//! Inbox categories (M15): Primary, Social, Promotions, Newsletters,
+//! Inbox categories (M16): Primary, Social, Promotions, Newsletters,
 //! Transactions, guessed once per mail from its header, for every
 //! account. Proton has its own, but Bridge exposes none, so these are ours.
 

@@ -1,4 +1,4 @@
-# M15 Inbox categories and labels
+# M16 Inbox categories and labels
 Status: proposed (CT1a, LB1a built as the recommendation; the user picks) · Source: you (2026-12-23: "inbox is missing the categories from protonmail"; "for feature completeness proton has a tags system that is missing too") + inferred (the research, the rules, the variants). Board: `../designs/mockups/MailCategories.dc.html`. Answers M10's Open line on Proton's categories (QF3).
 
 **What Bridge exposes (inferred, from source; Bridge v3.27.0 and go-proton-api at its pin `8a62023d3e38`, its master of 2026-12-11 too):**

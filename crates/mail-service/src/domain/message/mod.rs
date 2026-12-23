@@ -53,7 +53,7 @@ pub struct Envelope {
     pub attachments: bool,
     /// From a list or a machine (`is:person` leaves it out).
     pub bulk: bool,
-    /// Its inbox category (M15).
+    /// Its inbox category (M16).
     pub category: crate::domain::category::Category,
     /// The start of the text (when the body is known).
     pub snippet: String,

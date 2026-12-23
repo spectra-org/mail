@@ -4,7 +4,7 @@ import Quickshell
 import QtQuick
 import "../../core"
 
-// Labels (M15, LB1a): an account's labels (its tag mailboxes), a label's
+// Labels (M16, LB1a): an account's labels (its tag mailboxes), a label's
 // name, on or off for a conversation, the picker's open state (`l`). Data
 // only; the chips and the picker are the design's.
 Singleton {

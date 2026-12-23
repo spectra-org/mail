@@ -1,4 +1,4 @@
-//! Labels and categories in the cache (M15): a label is a tag mailbox
+//! Labels and categories in the cache (M16): a label is a tag mailbox
 //! holding a copy of the mail (same Message-ID); categories are a column.
 
 use rusqlite::params;

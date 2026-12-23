@@ -72,6 +72,11 @@ const keymap = [
     },
     {
         group: "mail",
+        keys: ["l"],
+        text: "Labels"
+    },
+    {
+        group: "mail",
         keys: ["u"],
         text: "Mark unread"
     },

@@ -7,7 +7,7 @@ import "../.."
 import "../../blocks"
 import ".."
 
-// The inbox's categories as tabs over the list (M15 CT1a): Primary first,
+// The inbox's categories as tabs over the list (M16 CT1a): Primary first,
 // the others with their unread count; in a narrow list only the picked
 // tab keeps its name. Only in an inbox, not in a search.
 Item {

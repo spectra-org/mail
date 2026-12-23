@@ -145,7 +145,7 @@ pub enum ClientMsg {
         #[serde(default)]
         whole: bool,
     },
-    /// Labels on or off (M15): `label` is a tag mailbox's id of the mails'
+    /// Labels on or off (M16): `label` is a tag mailbox's id of the mails'
     /// account; each id stands for its conversation in its mailbox with `whole`.
     Label {
         #[serde(default)]
@@ -370,8 +370,7 @@ pub enum ServerMsg {
         query: String,
         rows: Vec<Row>,
         total: u32,
-        /// An inbox view's categories with their counts (M15), on the first
-        /// page only; empty elsewhere.
+        /// An inbox view's categories with counts (M16), first page only; empty elsewhere.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         categories: Vec<CategoryInfo>,
     },

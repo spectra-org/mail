@@ -69,7 +69,7 @@ pub struct Window {
     /// Below this window width (px) the sidebar starts as the rail.
     #[schemars(range(min = 400, max = 4000))]
     pub rail_below: u32,
-    /// Inbox categories as tabs over the list (M15): Primary, Social,
+    /// Inbox categories as tabs over the list (M16): Primary, Social,
     /// Promotions, Newsletters, Transactions, guessed from each mail's header.
     pub categories: bool,
 }

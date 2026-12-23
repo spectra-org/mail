@@ -7,7 +7,7 @@ import "../.."
 import "../../blocks"
 import ".."
 
-// Labels as small chips in their colour (M15 LB1a): at most `max`, then
+// Labels as small chips in their colour (M16 LB1a): at most `max`, then
 // "+n"; with `removable` each has an × that takes it off.
 //   labels (label ids); max (0: all); removable
 Row {

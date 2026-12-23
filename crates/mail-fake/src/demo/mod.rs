@@ -93,7 +93,7 @@ impl Seeder<'_> {
         self.put(b, (from, to), subject, ago, body, flags)
     }
 
-    /// A Bridge label on a mail (M15): its copy in `Labels/<name>`.
+    /// A Bridge label on a mail (M16): its copy in `Labels/<name>`.
     fn label(&mut self, id: &str, name: &str) {
         let raw = self
             .store
@@ -146,7 +146,7 @@ const NEW: &[&str] = &[];
 /// Fills `store` for `me` (`bridge`: the Proton account's folder names).
 /// Work: a conversation of five over Inbox and Sent with a file, a
 /// newsletter, a receipt. Proton: one started in Sent, a dark HTML mail,
-/// a plain one, a sale, two Bridge labels (M15). Both: drafts, Archive,
+/// a plain one, a sale, two Bridge labels (M16). Both: drafts, Archive,
 /// Trash, the user's folders.
 // A table of mail: one line each reads better than rustfmt's columns.
 #[rustfmt::skip]

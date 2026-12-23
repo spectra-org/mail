@@ -271,7 +271,7 @@ var completions = [
     }
 ];
 
-// An inbox's categories (M15) as the service counts them.
+// An inbox's categories (M16) as the service counts them.
 const categories = [
     {
         id: "primary",
@@ -310,7 +310,7 @@ const categories = [
     }
 ];
 
-// A labelled conversation of the Proton account (M15 LB1a).
+// A labelled conversation of the Proton account (M16 LB1a).
 const labelled = [msg(30, "Maya Lindqvist", "maya@example.org", ["Sam Example <sam.example@proton.me>"], t(9, 42), "I booked the 9:12 one, seats 41 and 42. Can you bring the snacks? I'll bring the cards.", {
         id: "Personal:1",
         account: "Personal",

@@ -174,7 +174,7 @@ Item {
                     account: Mail.account(Mail.current?.account ?? "")
                 }
             }
-            // Its labels and the picker's button (M15 LB1a), where the
+            // Its labels and the picker's button (M16 LB1a), where the
             // account has labels; names are private while sharing.
             Flow {
                 visible: !Mail.sharing && MailLabels.of(Mail.current?.account ?? "").length > 0
@@ -268,7 +268,7 @@ Item {
         }
     }
 
-    // The label picker (M15 LB1a, `l`).
+    // The label picker (M16 LB1a, `l`).
     LabelPicker {
         z: 2
         // Under its button (the reads keep it there as the layout moves).

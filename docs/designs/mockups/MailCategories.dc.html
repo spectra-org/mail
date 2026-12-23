@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Inbox categories (CT1a tabs, CT1b chips, CT1c sidebar) and labels (LB1a chips + picker, LB1b dots, LB1c drop)</title>
-<!-- Static HTML: open it in any browser. Mail decision M15 (proposed).
+<!-- Static HTML: open it in any browser. Mail decision M16 (proposed).
      Real scale; sizes from the kit's Look.qml only. Catppuccin Macchiato. Every name, address and mail is made up. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;family=Rubik:wght@300;400;500&amp;display=block">
 <style>
@@ -145,7 +145,7 @@ code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);b
 <div class="intro"><h1>Inbox categories and labels</h1>
 <p>You (2026-12-23): <b>&ldquo;inbox is missing the categories from protonmail&rdquo;</b> and <b>&ldquo;for feature completeness proton has a tags system that is missing too&rdquo;</b>. Bridge 3.27 (source read, never the real one) exposes <b>no categories</b>: only the system boxes it lists (<code>WantLabel</code>), and go-proton-api has no category at all. Labels it does expose, as <code>Labels/&lt;name&gt;</code> folders holding a copy of each labelled mail; COPY there labels, an expunge there unlabels; colours never reach IMAP.</p>
 <p>So the categories are Mail&rsquo;s own, from the headers, for every account (Social: social networks&rsquo; senders; Transactions: orders, receipts, bookings; Promotions: marketing senders; Newsletters: other lists; else Primary). Labels come from the tag mailboxes (Proton, later Gmail), in our own stable colours.</p></div>
-<div class="decide"><b>To pick (M15)</b><span>Recommended and built: <b>CT1a</b> tabs above the list (Primary first, unread counts on the others) and <b>LB1a</b> label chips on rows and in the conversation, a picker on <code>l</code>. On by default (<code>[window] categories</code>).</span></div>
+<div class="decide"><b>To pick (M16)</b><span>Recommended and built: <b>CT1a</b> tabs above the list (Primary first, unread counts on the others) and <b>LB1a</b> label chips on rows and in the conversation, a picker on <code>l</code>. On by default (<code>[window] categories</code>).</span></div>
 
 <div class="var"><div class="vt"><span class="tag rec">CT1a</span><h2>Category tabs above the list, like Proton</h2><span class="recl">recommended, built</span></div>
 <div class="row">

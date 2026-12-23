@@ -1,4 +1,4 @@
-//! Labels and categories (M15): a label on or off at once in the store,
+//! Labels and categories (M16): a label on or off at once in the store,
 //! to the server through the outbox; an inbox view's category counts.
 
 use std::sync::Arc;

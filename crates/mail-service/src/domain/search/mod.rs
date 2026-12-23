@@ -1,6 +1,6 @@
 //! The search language (M5): `from:`, `to:`, `subject:`, `is:unread`,
 //! `is:read`, `is:flagged`, `is:person`, `has:attachment` (`has:file`), `in:<role or mailbox>`,
-//! `account:`, `category:` (M15), `after:`/`before:` (YYYY-MM-DD) and plain words (all
+//! `account:`, `category:` (M16), `after:`/`before:` (YYYY-MM-DD) and plain words (all
 //! must match: sender, recipients, subject, text).
 
 #[derive(Clone, Debug, Default, PartialEq)]

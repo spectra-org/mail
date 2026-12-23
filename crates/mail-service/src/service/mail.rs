@@ -56,7 +56,7 @@ pub fn tree(hub: &Hub) -> (Vec<ViewInfo>, Vec<spectra_mail_core::model::MailboxI
     (views, boxes)
 }
 
-/// Rows, their total, an inbox's categories (M15).
+/// Rows, their total, an inbox's categories (M16).
 type List = (
     Vec<spectra_mail_core::model::Row>,
     u32,

@@ -54,7 +54,7 @@ Singleton {
             query: "is:person"
         }
     ]
-    // Inbox categories (M15, CT1a): the tab picked and the last list's counts.
+    // Inbox categories (M16, CT1a): the tab picked and the last list's counts.
     property string category: "primary"
     property var categories: []
     readonly property bool inboxView: view === "unified:inbox" || mailboxes.some(b => b.id === view && b.role === "inbox")

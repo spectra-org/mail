@@ -27,7 +27,7 @@ pub enum Op {
         to: String,
     },
     /// A label on (`uids` of `mailbox` copied into the tag mailbox) or off
-    /// (the tag's copies of `message_ids` deleted), M15.
+    /// (the tag's copies of `message_ids` deleted), M16.
     Label {
         mailbox: String,
         uids: Vec<u32>,

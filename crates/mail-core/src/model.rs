@@ -151,7 +151,7 @@ pub struct ViewInfo {
     pub unread: u32,
 }
 
-/// An inbox category (M15) with its counts in the view.
+/// An inbox category (M16) with its counts in the view.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CategoryInfo {
     /// `primary`, `social`, `promotions`, `newsletters`, `transactions`.
@@ -188,7 +188,7 @@ pub struct Row {
     /// Has a draft (a reply being written).
     #[serde(default)]
     pub draft: bool,
-    /// Its labels (M15): the ids of the tag mailboxes holding a mail of it.
+    /// Its labels (M16): the ids of the tag mailboxes holding a mail of it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub labels: Vec<String>,
 }
@@ -260,7 +260,7 @@ pub struct Message {
     pub draft: bool,
     #[serde(default)]
     pub attachments: Vec<Attachment>,
-    /// Its labels (M15): tag mailbox ids.
+    /// Its labels (M16): tag mailbox ids.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub labels: Vec<String>,
     /// The body when asked (the newest and unread ones of a thread).

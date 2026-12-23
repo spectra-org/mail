@@ -92,7 +92,7 @@ ListRow {
                 elide: Text.ElideRight
                 text: root.hidden ? "" : (root.row.subject || "(no subject)")
             }
-            // Its labels (M15 LB1a); names are private while sharing.
+            // Its labels (M16 LB1a); names are private while sharing.
             LabelChips {
                 id: labs
                 anchors.right: marks.left

@@ -115,7 +115,7 @@ ShellRoot {
         case "MailKeys":
             view.item.sheetOpen = true;
             return big;
-        // Inbox categories and labels (M15): CT1a tabs, LB1a chips, the picker open.
+        // Inbox categories and labels (M16): CT1a tabs, LB1a chips, the picker open.
         case "MailCategories":
             MailLink.state = state({
                 accounts: Fake.accounts.filter(a => a.name === "Personal"),

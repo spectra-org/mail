@@ -7,7 +7,7 @@ import "../.."
 import "../../blocks"
 import ".."
 
-// The label picker over the conversation (M15 LB1a, `l`): the account's
+// The label picker over the conversation (M16 LB1a, `l`): the account's
 // labels, checked when on, a click turns one on or off; typing filters;
 // Esc or a click elsewhere closes it.
 //   account; on (the conversation's label ids)

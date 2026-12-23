@@ -25,7 +25,7 @@ pub struct Parsed {
     pub inline: Vec<(String, String, Vec<u8>)>,
     /// From a list or a machine, not a person (a newsletter, a receipt).
     pub bulk: bool,
-    /// The inbox category its header suggests (M15).
+    /// The inbox category its header suggests (M16).
     pub category: Category,
 }
 

@@ -1,4 +1,4 @@
-//! Labels and categories (M15) against the fake Bridge: a label on and off
+//! Labels and categories (M16) against the fake Bridge: a label on and off
 //! at once here and on the server after, an inbox's category counts.
 
 use std::sync::Arc;
