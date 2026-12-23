@@ -1,17 +1,15 @@
-//! The painter (M14): turns sanitised HTML into what Qt's rich text draws
-//! well. The mail's `<style>` rules are inlined; boxes Qt draws badly
-//! (cell and div backgrounds with padding, `<a>` buttons) become tables
-//! with the background on the table; a fixed column is centred at its
-//! width (`layout`), other wide widths reflow to the pane; small held-back
-//! pictures vanish, larger ones leave their alt text (`images`);
-//! hidden preheaders go. Every element that
-//! sets a colour or a background, and every link, gets a text colour that
-//! reads on the background it is actually drawn on (`contrast::MIN`).
+//! The painter (M14, M15): sanitised HTML made ready for the window's
+//! litehtml view. The mail's `<style>` rules are inlined (litehtml would
+//! read them, but the colours must be checked per element); fixed widths
+//! become maxima so a narrow pane narrows the layout; small held-back
+//! pictures vanish, larger ones leave their alt text (`images`); hidden
+//! preheaders go. Every element that sets a colour or a background, and
+//! every link, gets a text colour that reads on the background it is
+//! drawn on (`contrast::MIN`).
 
-mod boxes;
+mod columns;
 mod element;
 mod images;
-mod layout;
 
 use super::adapt::Theme;
 use super::colour::{Rgb, oklch, parse};
@@ -32,11 +30,8 @@ pub(super) struct Frame {
     el: El,
     bg: Rgb,
     fg: Rgb,
+    /// Tables inside are centred (`align="center"` around them).
     center: bool,
-    /// Inside a mail's fixed column (`layout`): nested fixed widths fill it.
-    fixed: bool,
-    /// A table's `cellpadding`, which Qt leaves unpainted in coloured cells.
-    cellpad: f32,
     close: String,
 }
 
@@ -176,12 +171,10 @@ pub fn paint(html: &str, sheet: &Sheet, look: &Look) -> String {
         bg: look.bg,
         fg: look.fg,
         center: false,
-        fixed: false,
-        cellpad: 0.0,
         close: String::new(),
     }];
     let tokens = markup::tokens(html);
-    let spacers = layout::spacers(&tokens);
+    let shares = columns::shares(&tokens);
     // Depth inside a hidden element.
     let mut skip = 0usize;
     for (i, t) in tokens.into_iter().enumerate() {
@@ -203,8 +196,11 @@ pub fn paint(html: &str, sheet: &Sheet, look: &Look) -> String {
                 }
                 let el = el_of(&name, &attrs);
                 let ancestors: Vec<&El> = stack[1..].iter().map(|f| &f.el).collect();
-                let d = decls_of(sheet, &ancestors, &el, &attrs);
-                if hidden(&d) || spacers.contains(&i) {
+                let mut d = decls_of(sheet, &ancestors, &el, &attrs);
+                if let Some(w) = shares.get(&i) {
+                    css::set(&mut d, "width", w);
+                }
+                if hidden(&d) {
                     skip = usize::from(!void);
                     continue;
                 }

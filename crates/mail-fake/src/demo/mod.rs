@@ -20,6 +20,7 @@ const CINEMA: Who = ("Harbour Cinema", "news@harbourcinema.example.org");
 const NIGHT: Who = ("Nightjar Radio", "hello@nightjar.example.org");
 const STAY: Who = ("Gästehaus Lindenhof", "buchung@lindenhof.example.org");
 const FORUM: Who = ("Example Forum", "summary@forum.example.org");
+const TRACKER: Who = ("Tracker", "notifications@tracker.example.org");
 
 const H: i64 = 3600;
 
@@ -182,6 +183,7 @@ pub fn fill(store: &mut Store, me: Who, now: i64, bridge: bool, tag: &str) {
         s.say(JONAS, me, 2 * H, text("Room is fine. One more thing: can we keep Friday free for fixes?"), NEW);
         s.one("INBOX", CINEMA, "This week at the cinema", 3 * H, Body::Html(html::NEWS_TEXT.into(), html::news()), NEW);
         s.one("INBOX", FORUM, "[Example Forum] Summary", 7 * H, Body::Html(html::DIGEST_TEXT.into(), html::digest()), NEW);
+        s.one("INBOX", TRACKER, "Re: [os/installer] Installer loses the disk on the second try (#4211)", 10 * H, Body::Html(html::NOTIFICATION_TEXT.into(), html::notification()), READ);
         s.one("INBOX", STAY, "Deine Buchung ist bestätigt", 6 * H, Body::Html(html::BOOKING_TEXT.into(), html::booking()), NEW);
         s.one("INBOX", NIGHT, "Tonight: the long night mix", 8 * H, Body::Html(html::DARK_TEXT.into(), html::dark()), READ);
         s.one("INBOX", SHOP, "Your order 20417 has shipped", 20 * H, Body::Html(html::RECEIPT_TEXT.into(), html::receipt()), READ);

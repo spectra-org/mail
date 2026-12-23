@@ -5,7 +5,8 @@
 # MailAccounts with the accounts kit, MailHtml).
 #   tools/gallery/render.sh <outdir> [filled|outlined|flat|all] [Page,Page]
 # Pages: Mail{Window,Rail,One,OneRail,OneFolders,Keys,Narrow,Reply,Sharing,Empty,Add,Settings,From,Categories},
-# Html{Adapted,Original,Booking,News,Dark,Narrow,Digest,DigestAdapted,DigestNarrow}: the demo's HTML mail through
+# Html{Adapted,Original,Booking,BookingAdapted,News,NewsAdapted,Dark,Narrow,Digest,DigestAdapted,DigestNarrow,
+# Notification,NotificationAdapted,NotificationNarrow}: the demo's HTML mail through
 # the service's real pipeline (cargo writes them first, GALLERY_HTML).
 # Isolated as the shell's gallery: a private
 # Xvfb (-nolisten unix, tools/lib/xvfb.sh), temporary XDG dirs, no D-Bus, no
@@ -37,6 +38,15 @@ if [ -z "$fonts" ]; then
         exit 1
     }
 fi
+# The HTML view (Spectra.Mail.Html, M15): SPECTRA_MAIL_HTML_QML, else this
+# flake's package.
+html_qml=${SPECTRA_MAIL_HTML_QML:-}
+if [ -z "$html_qml" ]; then
+    html_qml=$(nix build --no-link --print-out-paths "$repo#spectra-mail-html" 2>/dev/null)/lib/qt-6/qml || {
+        echo "render.sh: no HTML view (set SPECTRA_MAIL_HTML_QML)" >&2
+        exit 1
+    }
+fi
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 html=${GALLERY_HTML:-}
@@ -61,6 +71,7 @@ for s in $styles; do
         GALLERY_OUT="$out" GALLERY_STYLE="$s" GALLERY_PAGES="$pages" GALLERY_TMP="$rt" \
         GALLERY_DATA="${GALLERY_DATA:-}" \
         GALLERY_HTML="$html" \
+        QML_IMPORT_PATH="$html_qml" \
         ${GALLERY_SCALE:+QT_SCALE_FACTOR=$GALLERY_SCALE} \
         ${QT_QUICK_BACKEND:+QT_QUICK_BACKEND=$QT_QUICK_BACKEND} \
         ${FONTCONFIG_FILE:+FONTCONFIG_FILE=$FONTCONFIG_FILE} \

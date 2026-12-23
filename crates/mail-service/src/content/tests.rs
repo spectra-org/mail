@@ -48,6 +48,7 @@ fn every_fixture_reads_in_every_look() {
         html::dark(),
         html::booking(),
         html::digest(),
+        html::notification(),
         plain.into(),
     ] {
         for theme in [DARK, LIGHT] {
@@ -85,34 +86,34 @@ fn designed_mail_on_its_paper_plain_mail_themed() {
 }
 
 #[test]
-fn buttons_become_tables_backgrounds_fill_padding() {
+fn buttons_and_boxes_stay_as_written() {
+    // litehtml draws padding, borders and radii: a button stays a link.
     let b = run(&html::booking(), DARK, false);
-    let pay = b.html.find("Jetzt bezahlen").unwrap();
-    let before = &b.html[..pay];
-    let table = before.rfind("<table").unwrap();
+    let pay = b.html.find(">Jetzt bezahlen").unwrap();
+    let a = b.html[..pay].rfind("<a ").unwrap();
+    let tag = &b.html[a..pay];
     assert!(
-        before[table..].contains("background-color: #006ce4"),
-        "{}",
-        &before[table..]
+        tag.contains("background-color: #006ce4") && tag.contains("border-radius: 4px"),
+        "{tag}"
     );
-    assert!(before[table..].contains("padding-left: 16px"));
-    // The outlined one: a bordered table, no highlight.
-    let details = b.html.find("Zahlungsangaben").unwrap();
-    let t = b.html[..details].rfind("<table").unwrap();
+    assert!(tag.contains("padding-left: 16px"), "{tag}");
+    let details = b.html.find(">Zahlungsangaben").unwrap();
+    let a = b.html[..details].rfind("<a ").unwrap();
     assert!(
-        b.html[t..details].contains("border=\"1\""),
+        b.html[a..details].contains("border-style: solid"),
         "{}",
-        &b.html[t..details]
+        &b.html[a..details]
     );
 }
 
 #[test]
-fn layout_fits_the_pane_and_held_pictures_collapse() {
+fn wide_widths_become_maxima_and_held_pictures_collapse() {
     let b = run(&html::news(), DARK, false);
-    // The column keeps its width, centred; narrower fixed cells go.
+    // The 600 px column narrows with the pane, centred; narrow cells keep theirs.
     assert!(
-        b.html.contains("data-column=\"600\" data-side=\"both\"")
-            && !b.html.contains("width=\"276\""),
+        b.html.contains("width: 100%; max-width: 600px")
+            && b.html.contains("margin-left: auto; margin-right: auto")
+            && b.html.contains("width=\"276\""),
         "{}",
         b.html
     );
@@ -121,8 +122,49 @@ fn layout_fits_the_pane_and_held_pictures_collapse() {
         "a held-back poster keeps no space"
     );
     assert!(b.html.contains("films]"), "the poster's alt text instead");
-    assert!(!b.html.contains("Georgia"), "the window's font");
     assert!(!b.html.contains("<img"), "{}", b.html);
+    assert!(!b.html.contains("class=") && !b.html.contains("<style"));
+}
+
+#[test]
+fn a_digest_keeps_its_layout() {
+    let b = run(&html::digest(), DARK, false);
+    assert_eq!(b.look, "designed");
+    assert!(b.designed);
+    // The excerpt's grey box, the spacers' bands: as written.
+    let ex = b.html.find("The installer could").unwrap();
+    assert!(
+        b.html[..ex].ends_with("background-color: #f8f8f8\">"),
+        "{}",
+        &b.html[ex - 200..ex]
+    );
+    assert!(b.html.contains("height: 400px"));
+    // Avatars and icons vanish; no "[faukah]" next to "faukah".
+    assert!(!b.html.contains("[faukah]") && !b.html.contains("[likes]"));
+    // White on the accent blue: the blue darkens a little, the text stays white.
+    let n = b.html.find("<strong>28</strong>").unwrap();
+    assert!(
+        b.html[..n]
+            .rfind("color: #ffffff")
+            .is_some_and(|i| i > n - 300),
+        "{}",
+        &b.html[n - 300..n]
+    );
+}
+
+#[test]
+fn a_notification_keeps_its_columns() {
+    let b = run(&html::notification(), DARK, false);
+    // The card's two widths become one rule; the avatar column keeps 40 px,
+    // the percentage columns theirs.
+    assert!(
+        b.html.contains("width: 100%; max-width: 600px"),
+        "{}",
+        b.html
+    );
+    assert!(b.html.contains("width=\"40\"") && b.html.contains("width=\"85%\""));
+    assert!(b.html.contains("border-radius: 8px"));
+    assert!(!b.html.contains("[ada]"), "the avatar vanishes");
 }
 
 /// The gallery's HTML pages (tools/gallery/render.sh): the demo's mail as
@@ -142,55 +184,11 @@ fn export_for_the_gallery() {
         "digest": run(&html::digest(), DARK, false),
         "digestAdapted": run_as(&html::digest(), DARK, false, true),
         "bookingAdapted": run_as(&html::booking(), DARK, false, true),
+        "notification": run(&html::notification(), DARK, false),
+        "newsAdapted": run_as(&html::news(), DARK, false, true),
+        "notificationAdapted": run_as(&html::notification(), DARK, false, true),
     });
     std::fs::write(path, out.to_string()).unwrap();
-}
-
-#[test]
-fn a_digest_column_is_centred_and_its_spacers_go() {
-    let b = run(&html::digest(), DARK, false);
-    assert_eq!(b.look, "designed");
-    assert!(b.designed);
-    // The 650 px content cell: one centred table of its width; nothing
-    // inside it is fixed again, the spacers' 400 px bands are gone.
-    assert_eq!(
-        b.html
-            .matches("data-column=\"650\" data-side=\"both\"")
-            .count(),
-        2,
-        "the header's and the body's column: {}",
-        b.html
-    );
-    assert!(
-        !b.html.contains("400px") && !b.html.contains("height=\"400"),
-        "{}",
-        b.html
-    );
-    // Links painted the band's own blue are text, not buttons.
-    assert!(
-        !b.html
-            .contains("padding-left: 18px\"><a href=\"https://forum.example.org/latest")
-    );
-    // The excerpt's grey box fills its card: a full-width table.
-    let ex = b.html.find("The installer could").unwrap();
-    let t = b.html[..ex].rfind("<table").unwrap();
-    assert!(
-        b.html[t..ex].contains("width=\"100%\""),
-        "{}",
-        &b.html[t..ex]
-    );
-    // Avatars and icons vanish; no "[faukah]" next to "faukah".
-    assert!(!b.html.contains("[faukah]") && !b.html.contains("[likes]"));
-    assert!(!b.html.contains("line-height"));
-    // White on the accent blue: the blue darkens a little, the text stays white.
-    let n = b.html.find("<strong>28</strong>").unwrap();
-    assert!(
-        b.html[..n]
-            .rfind("color: #ffffff")
-            .is_some_and(|i| i > n - 300),
-        "{}",
-        &b.html[n - 300..n]
-    );
 }
 
 #[test]

@@ -204,3 +204,39 @@ pub fn digest() -> String {
         ),
     )
 }
+
+pub const NOTIFICATION_TEXT: &str =
+    "ada commented on #4211: the installer loses the disk on the second try.";
+
+/// A tracker's notification, built like GitHub's and forum reply mails
+/// (made-up tracker and text): a fixed 600 px card that is also 100 %
+/// wide, a header row of an avatar column 40 px wide beside percentage
+/// columns, a quote bar of 4 px beside a 100 % cell. Qt's rich text drew
+/// this text in a column a few pixels wide (M15).
+pub fn notification() -> String {
+    let para = |t: &str| format!("<p style=\"margin:0 0 12px 0;line-height:1.5\">{t}</p>");
+    format!(
+        "<html><head><style>.muted{{color:#57606a;font-size:12px}} .card{{background:#ffffff;border:1px solid #d0d7de;border-radius:8px}}</style></head>\
+<body style=\"margin:0;background:#f6f8fa\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" bgcolor=\"#f6f8fa\"><tr><td align=\"center\" style=\"padding:24px 12px\">\
+<table class=\"card\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:600px;text-align:left\">\
+<tr><td style=\"padding:16px 20px;border-bottom:1px solid #d0d7de\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>\
+<td width=\"40\" valign=\"top\"><img src=\"https://avatars.tracker.example.org/u/ada.png\" width=\"32\" height=\"32\" alt=\"ada\" style=\"border-radius:16px\"></td>\
+<td width=\"85%\" valign=\"top\" style=\"padding-left:12px;font-size:14px;color:#24292f\"><b>ada</b> commented on \
+<a href=\"https://tracker.example.org/os/installer/issues/4211\" style=\"color:#0969da;text-decoration:none\">#4211 Installer loses the disk on the second try</a></td>\
+<td width=\"15%\" valign=\"top\" align=\"right\" class=\"muted\" style=\"white-space:nowrap\">2 hours ago</td></tr></table></td></tr>\
+<tr><td style=\"padding:16px 20px\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>\
+<td width=\"4\" style=\"background:#d0d7de\"></td><td width=\"100%\" style=\"padding:0 0 0 12px;font-size:14px;color:#24292f\">{}{}{}</td></tr></table>\
+<p style=\"margin:16px 0 0 0\"><a href=\"https://tracker.example.org/os/installer/issues/4211#c7\" style=\"display:inline-block;background:#1f883d;color:#ffffff;padding:6px 14px;border-radius:6px;text-decoration:none;font-size:14px\">View it on the tracker</a></p></td></tr>\
+<tr><td class=\"muted\" style=\"padding:12px 20px;border-top:1px solid #d0d7de\">You are receiving this because you were mentioned. \
+Reply to this mail directly, <a href=\"https://tracker.example.org/os/installer/issues/4211\" style=\"color:#57606a\">view it on the tracker</a> or \
+<a href=\"https://tracker.example.org/notifications/unsubscribe\" style=\"color:#57606a\">unsubscribe</a>.</td></tr>\
+</table></td></tr></table></body></html>",
+        para(
+            "I can reproduce this on two machines: the first run of the installer finds the disk, but after going back to the partitioning step it is gone from the list until the installer restarts."
+        ),
+        para(
+            "It looks like the device list is read once and cached; going back never refreshes it. A refresh when the step is shown again would fix it, and a button to rescan would help with USB disks that come up late."
+        ),
+        para("Logs from both runs are attached to the issue. Happy to test a build with a fix."),
+    )
+}

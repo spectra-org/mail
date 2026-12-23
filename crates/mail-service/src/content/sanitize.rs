@@ -105,7 +105,11 @@ fn filter(cids: Vec<(String, String)>, remote: bool, blocked: Arc<AtomicU32>) ->
             // window's own file as the image).
             Some(Cow::Borrowed(HELD))
         }
-        "style" => Some(Cow::Owned(style(v))),
+        "style" => {
+            let (s, held) = style(v);
+            blocked.fetch_add(held, Ordering::Relaxed);
+            Some(Cow::Owned(s))
+        }
         _ => Some(Cow::Borrowed(v)),
     })
 }
@@ -147,15 +151,23 @@ pub fn sanitize(html: &str, inline: &[(String, String, Vec<u8>)], remote: bool) 
     }
 }
 
-/// A style attribute without URLs (Qt draws no background pictures, so
-/// they are dropped, not held back) and without behaviours or positioning.
-fn style(v: &str) -> String {
+/// A style attribute without behaviours or positioning, and with no URL but
+/// a `data:` picture: a remote background picture is held back (dropped,
+/// counted). Returns the style and how many were held back.
+fn style(v: &str) -> (String, u32) {
     let mut d = super::css::parse(v);
     super::css::remove(&mut d, |k| {
         matches!(k, "position" | "behavior" | "-moz-binding")
     });
-    d.retain(|(_, v)| !v.contains("url(") && !v.contains("expression("));
-    super::css::to_style(&d)
+    let before = d.len();
+    d.retain(|(_, v)| {
+        let url = v
+            .find("url(")
+            .map(|i| v[i + 4..].trim_start_matches(['"', '\'']));
+        !v.contains("expression(") && url.is_none_or(|u| u.starts_with("data:image/"))
+    });
+    let held = (before - d.len()) as u32;
+    (super::css::to_style(&d), held)
 }
 
 #[cfg(test)]
@@ -180,12 +192,12 @@ mod tests {
         assert!(!s.html.contains("t.example"), "{}", s.html);
         assert!(s.html.contains("data:image/png;base64,AQID"));
         assert!(s.html.contains("href=\"https://example.org\""));
-        assert_eq!(
-            s.blocked, 1,
-            "the remote picture; the background is dropped"
-        );
+        assert_eq!(s.blocked, 2, "the remote picture and the remote background");
         let allowed = sanitize(h, &[], true);
         assert!(allowed.html.contains("https://t.example/p.gif"));
-        assert_eq!(allowed.blocked, 1, "the cid without its part");
+        assert_eq!(
+            allowed.blocked, 2,
+            "the cid without its part, the background"
+        );
     }
 }

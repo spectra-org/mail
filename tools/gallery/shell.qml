@@ -17,7 +17,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "ComposeGroup", "ComposeSpell", "MailCategories"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeSpell", "MailCategories"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -188,7 +188,7 @@ ShellRoot {
         case "MailFrom":
             shown = "from";
             return Qt.size(560, 300);
-        // The demo's HTML mail as the service paints it (M14).
+        // The demo's HTML mail as the service paints it (M14), in HtmlView (M15).
         case "HtmlAdapted":
         case "HtmlOriginal":
         case "HtmlBooking":
@@ -198,6 +198,11 @@ ShellRoot {
         case "HtmlDigest":
         case "HtmlDigestAdapted":
         case "HtmlDigestNarrow":
+        case "HtmlNewsAdapted":
+        case "HtmlBookingAdapted":
+        case "HtmlNotification":
+        case "HtmlNotificationAdapted":
+        case "HtmlNotificationNarrow":
             {
                 const l = ({
                         HtmlAdapted: ["receipt", "Orbit Books", "orders@orbitbooks.example.org", "Your order 20417 has shipped"],
@@ -208,7 +213,12 @@ ShellRoot {
                         HtmlNarrow: ["news", "Harbour Cinema", "news@harbourcinema.example.org", "This week at the cinema"],
                         HtmlDigest: ["digest", "Example Forum", "summary@forum.example.org", "[Example Forum] Summary"],
                         HtmlDigestAdapted: ["digestAdapted", "Example Forum", "summary@forum.example.org", "[Example Forum] Summary"],
-                        HtmlDigestNarrow: ["digest", "Example Forum", "summary@forum.example.org", "[Example Forum] Summary"]
+                        HtmlDigestNarrow: ["digest", "Example Forum", "summary@forum.example.org", "[Example Forum] Summary"],
+                        HtmlNewsAdapted: ["newsAdapted", "Harbour Cinema", "news@harbourcinema.example.org", "This week at the cinema"],
+                        HtmlBookingAdapted: ["bookingAdapted", "Gästehaus Lindenhof", "buchung@lindenhof.example.org", "Deine Buchung ist bestätigt"],
+                        HtmlNotification: ["notification", "Tracker", "notifications@tracker.example.org", "Re: [os/installer] Installer loses the disk (#4211)"],
+                        HtmlNotificationAdapted: ["notificationAdapted", "Tracker", "notifications@tracker.example.org", "Re: [os/installer] Installer loses the disk (#4211)"],
+                        HtmlNotificationNarrow: ["notification", "Tracker", "notifications@tracker.example.org", "Re: [os/installer] Installer loses the disk (#4211)"]
                     })[name];
                 const bodies = JSON.parse(htmlFile.text() || "{}");
                 if (!bodies[l[0]])
@@ -218,7 +228,7 @@ ShellRoot {
                 });
                 Mail.messages = Fake.letter(bodies[l[0]] ?? null, l[1], l[2], l[3]);
                 // The digest wide enough to show its column centred.
-                return name === "HtmlNarrow" || name === "HtmlDigestNarrow" ? Qt.size(1000, 800) : name.startsWith("HtmlDigest") ? Qt.size(1680, 1000) : Qt.size(1280, 900);
+                return name.endsWith("Narrow") ? Qt.size(1000, 800) : name.startsWith("HtmlDigest") ? Qt.size(1680, 1000) : Qt.size(1280, 900);
             }
         }
         return big;

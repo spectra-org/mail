@@ -5,8 +5,8 @@ import "../.."
 import "../../blocks"
 import ".."
 
-// A mail's body (M9, M14): the service's painted HTML as Qt rich text,
-// else the plain text. A mail with its own design is drawn on its paper
+// A mail's body (M9, M14, M15): the service's painted HTML in HtmlView
+// (litehtml, HtmlBody), else the plain text. A mail with its own design is drawn on its paper
 // (a card, HR1a); a plain one in the theme's colours. Links open only on
 // a click. Above it: what was held back (load it this time, or always
 // for the sender: RC1a), and the look (`O` switches it).
@@ -22,23 +22,6 @@ Column {
     readonly property bool paper: html && (body?.paper ?? "") !== ""
     readonly property bool designed: body?.designed ?? false
     readonly property bool adapted: look === "themed" || look === "adapted"
-
-    // Pictures wider than the pane shrink to it (Qt reads no percentage
-    // widths on images). The mail's fixed column (`data-column`, from
-    // the service) is padded to its width, centred: Qt keeps a table width
-    // only on a top-level table and reads no max-width.
-    function fit(h: string, w: int): string {
-        return h.replace(/<img([^>]*?) width="([\d.]+)"(?: height="([\d.]+)")?/g, (all, rest, iw, ih) => {
-            if (Number(iw) <= w || w <= 0)
-                return all;
-            const s = w / Number(iw);
-            return "<img" + rest + " width=\"" + Math.floor(w) + "\"" + (ih ? " height=\"" + Math.floor(Number(ih) * s) + "\"" : "");
-        }).replace(/<td data-column="([\d.]+)" data-side="(\w+)"/g, (all, cw, side) => {
-            const pad = Math.max(0, Math.floor(w - Number(cw)));
-            const left = side === "both" ? Math.floor(pad / 2) : 0;
-            return "<td style=\"padding-left: " + left + "px; padding-right: " + (pad - left) + "px\"";
-        });
-    }
 
     spacing: Look.space.sm
 
@@ -112,32 +95,39 @@ Column {
 
     Rectangle {
         width: root.width
-        height: text.height + 2 * pad
+        height: (htmlBody.active ? htmlBody.height : text.height) + 2 * pad
         readonly property int pad: root.paper ? Look.space.lg : 0
         radius: Look.radiusNormal
         color: root.paper ? root.body.paper : "transparent"
 
+        // HTML in HtmlView; the plain text (and, should the HtmlView plugin
+        // be missing, the mail's plain part) in a TextEdit.
+        Loader {
+            id: htmlBody
+            x: parent.pad
+            y: parent.pad
+            width: parent.width - 2 * parent.pad
+            active: root.html && !root.body.missing && status !== Loader.Error
+            source: "HtmlBody.qml"
+            onLoaded: item.body = Qt.binding(() => root.body)
+        }
+
         TextEdit {
             id: text
+            visible: !htmlBody.active
             x: parent.pad
             y: parent.pad
             width: parent.width - 2 * parent.pad
             readOnly: true
             selectByMouse: true
-            textFormat: root.html ? TextEdit.RichText : TextEdit.PlainText
+            textFormat: TextEdit.PlainText
             wrapMode: TextEdit.Wrap
             font.family: Look.fontFamily
             font.pixelSize: Look.type.body.size
             color: root.html && root.body.ink ? root.body.ink : Theme.onSurface
             selectionColor: Theme.primaryContainer
             selectedTextColor: Theme.onPrimaryContainer
-            text: root.body === null ? "" : root.body.missing ? "Not fetched yet: offline." : root.html ? root.fit(root.body.html, width) : root.body.text
-            onLinkActivated: link => AppScope.openUrl(link)
-
-            HoverHandler {
-                enabled: parent.hoveredLink !== ""
-                cursorShape: Qt.PointingHandCursor
-            }
+            text: visible ? (root.body === null ? "" : root.body.missing ? "Not fetched yet: offline." : root.body.text) : ""
         }
     }
 }

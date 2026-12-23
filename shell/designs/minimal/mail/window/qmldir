@@ -24,3 +24,4 @@ TipLayer TipLayer.qml
 CategoryTabs CategoryTabs.qml
 LabelChips LabelChips.qml
 LabelPicker LabelPicker.qml
+HtmlBody HtmlBody.qml
