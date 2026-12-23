@@ -38,6 +38,26 @@ pub enum PickKind {
     Folder,
 }
 
+/// A new mail the window is to open with (`compose --to`, a `mailto:` URL):
+/// the fields of a draft the compose window fills in.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct NewMail {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub to: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cc: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub bcc: Vec<String>,
+    /// A group of Contacts to write to (`compose --group <id>`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub group: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub subject: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub text: String,
+}
+
 mod client;
 mod server;
 #[cfg(test)]

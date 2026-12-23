@@ -73,3 +73,36 @@ fn a_host_sees_no_address() {
     assert!(!t.contains("work.example"), "{t}");
     assert!(t.contains("\"unread\":3"));
 }
+
+#[test]
+fn show_carries_a_new_mail_flat() {
+    let m: ClientMsg = serde_json::from_str(
+        r#"{"type":"show","compose":true,"to":["a@x.example"],"cc":["c@x.example"],"subject":"Hi","text":"Body"}"#,
+    )
+    .unwrap();
+    let ClientMsg::Show { compose, new, .. } = m else {
+        panic!("{m:?}")
+    };
+    assert!(compose);
+    assert_eq!(
+        new,
+        NewMail {
+            to: vec!["a@x.example".into()],
+            cc: vec!["c@x.example".into()],
+            subject: "Hi".into(),
+            text: "Body".into(),
+            ..Default::default()
+        }
+    );
+    let s = serde_json::to_string(&ServerMsg::Show {
+        view: String::new(),
+        compose: true,
+        new: NewMail {
+            group: "g".into(),
+            ..Default::default()
+        },
+        open: None,
+    })
+    .unwrap();
+    assert_eq!(s, r#"{"type":"show","view":"","compose":true,"group":"g"}"#);
+}

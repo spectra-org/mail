@@ -131,10 +131,8 @@ pub enum ServerMsg {
     Show {
         view: String,
         compose: bool,
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        to: Vec<String>,
-        #[serde(default, skip_serializing_if = "String::is_empty")]
-        group: String,
+        #[serde(flatten)]
+        new: super::NewMail,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         open: Option<crate::model::Opened>,
     },

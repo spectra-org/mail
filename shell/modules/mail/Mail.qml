@@ -433,11 +433,19 @@ Singleton {
                     root.pendingOpen = msg.open;
                     root.refreshList();
                 }
-                if (msg.compose)
-                    root.compose((msg.to ?? []).length > 0 || msg.group ? {
+                // compose --to/--group, a mailto: URL: the fields to start with.
+                if (msg.compose) {
+                    const d = {
                         to: msg.to ?? [],
-                        group: msg.group ?? ""
-                    } : null);
+                        cc: msg.cc ?? [],
+                        bcc: msg.bcc ?? [],
+                        group: msg.group ?? "",
+                        subject: msg.subject ?? "",
+                        text: msg.text ?? ""
+                    };
+                    const filled = d.to.length + d.cc.length + d.bcc.length > 0 || d.group !== "" || d.subject !== "" || d.text !== "";
+                    root.compose(filled ? d : null);
+                }
             }
         }
     }

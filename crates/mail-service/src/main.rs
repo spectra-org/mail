@@ -12,10 +12,11 @@ spectra-mail: many mail accounts at once (IMAP/SMTP, Proton through Bridge)
                               is:flagged has:attachment in: account: after: before:
   add <address> [name]        add an account (autodetect, then the password)
   remove <account>            remove an account the window added
-  compose [--to <address>]… [--group <id>]
-                              the window with a new mail (to them, or to a
-                              group of Contacts)
-  app [open|toggle|close|quit]  the window
+  compose [--to <address>]… [--group <id>] [mailto:…]
+                              the window with a new mail (to them, to a
+                              group of Contacts, or what a mailto: URL says)
+  app [open|toggle|close|quit] [mailto:…]
+                              the window (with a mailto: URL: a new mail)
   quit                        stop the service";
 
 fn main() -> anyhow::Result<()> {
@@ -29,14 +30,20 @@ fn main() -> anyhow::Result<()> {
             println!("{USAGE}");
             Ok(())
         }
-        "app" => spectra_qsapp::Args::parse(args[1..].to_vec()).and_then(cli::app::run),
+        // The desktop entry: `app open %u`, the mail handler of mailto: links.
+        "app" => match cli::mailto_in(&args) {
+            Some(url) => run_cli("compose", std::slice::from_ref(url)),
+            None => spectra_qsapp::Args::parse(args[1..].to_vec()).and_then(cli::app::run),
+        },
         "serve" => spectra_rt::block_on(service::serve(service::Opts::session(cli::socket()?))),
-        _ => {
-            if let Err(e) = spectra_rt::block_on(cli::run(cmd, &args[1..])) {
-                eprintln!("spectra-mail: {e:#}");
-                std::process::exit(1);
-            }
-            Ok(())
-        }
+        _ => run_cli(cmd, &args[1..]),
     }
+}
+
+fn run_cli(cmd: &str, args: &[String]) -> anyhow::Result<()> {
+    if let Err(e) = spectra_rt::block_on(cli::run(cmd, args)) {
+        eprintln!("spectra-mail: {e:#}");
+        std::process::exit(1);
+    }
+    Ok(())
 }

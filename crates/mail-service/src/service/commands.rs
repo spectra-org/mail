@@ -316,14 +316,12 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             seq,
             view,
             compose,
-            to,
-            group,
+            new,
         } => {
             hub.show(ServerMsg::Show {
                 view,
                 compose,
-                to,
-                group,
+                new,
                 open: None,
             });
             done(seq, Ok(()))

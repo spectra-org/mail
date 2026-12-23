@@ -2,6 +2,7 @@
 //! starts the service when none runs.
 
 pub mod app;
+pub mod mailto;
 mod print;
 
 use std::path::PathBuf;
@@ -11,7 +12,7 @@ use anyhow::{Context, bail};
 use spectra_mail_core::config::AccountConfig;
 use spectra_mail_core::launch;
 use spectra_mail_core::paths::{self, env};
-use spectra_mail_core::protocol::{ClientMsg, Role, ServerMsg, State};
+use spectra_mail_core::protocol::{ClientMsg, NewMail, Role, ServerMsg, State};
 use spectra_servicekit::link::{Link, connect_or_start};
 
 /// How long a command waits for the service (a sign-in check takes a while).
@@ -136,15 +137,14 @@ pub async fn run(cmd: &str, args: &[String]) -> anyhow::Result<()> {
             .await
         }
         "compose" => {
-            let (to, group) = compose_args(args)?;
+            let new = compose_args(args)?;
             command(
                 &mut link,
                 ClientMsg::Show {
                     seq: 1,
                     view: String::new(),
                     compose: true,
-                    to,
-                    group,
+                    new,
                 },
             )
             .await?;
@@ -296,28 +296,46 @@ async fn sign_in(link: &mut Link, account: AccountConfig, password: String) -> a
     Ok(())
 }
 
-/// `compose [--to <address>]… [--group <id>]` (Contacts' Write).
-fn compose_args(args: &[String]) -> anyhow::Result<(Vec<String>, String)> {
-    let (mut to, mut group) = (Vec::new(), String::new());
+const COMPOSE_USAGE: &str = "compose [--to <address>]… [--group <id>] [mailto:…]";
+
+/// `compose [--to <address>]… [--group <id>] [mailto:…]` (Contacts' Write,
+/// the desktop's mail handler).
+fn compose_args(args: &[String]) -> anyhow::Result<NewMail> {
+    let mut new = NewMail::default();
     let mut it = args.iter();
     while let Some(a) = it.next() {
+        if let Some(m) = mailto::parse(a) {
+            new.to.extend(m.to);
+            new.cc.extend(m.cc);
+            new.bcc.extend(m.bcc);
+            new.subject = m.subject;
+            new.text = m.body;
+            continue;
+        }
         match (a.as_str(), it.next()) {
-            ("--to", Some(v)) => to.push(v.clone()),
-            ("--group", Some(v)) => group = v.clone(),
-            _ => bail!("compose [--to <address>]… [--group <id>]"),
+            ("--to", Some(v)) => new.to.push(v.clone()),
+            ("--group", Some(v)) => new.group = v.clone(),
+            _ => bail!(COMPOSE_USAGE),
         }
     }
-    Ok((to, group))
+    Ok(new)
 }
 
+/// The `mailto:` URL in `app open <url>` (the desktop entry's `%u`), if any.
+pub fn mailto_in(args: &[String]) -> Option<&String> {
+    args.iter().find(|a| mailto::parse(a).is_some())
+}
 #[cfg(test)]
 mod compose_tests {
-    use super::compose_args;
+    use super::{compose_args, mailto_in};
+
+    fn a(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
 
     #[test]
     fn compose_takes_addresses_and_a_group() {
-        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        let (to, g) = compose_args(&a(&[
+        let new = compose_args(&a(&[
             "--to",
             "Ana <a@x.example>",
             "--to",
@@ -326,8 +344,34 @@ mod compose_tests {
             "cat:me/c:Family",
         ]))
         .unwrap();
-        assert_eq!(to, vec!["Ana <a@x.example>", "b@x.example"]);
-        assert_eq!(g, "cat:me/c:Family");
+        assert_eq!(new.to, vec!["Ana <a@x.example>", "b@x.example"]);
+        assert_eq!(new.group, "cat:me/c:Family");
         assert!(compose_args(&a(&["--to"])).is_err());
+    }
+
+    #[test]
+    fn compose_takes_a_mailto_url() {
+        let new = compose_args(&a(&[
+            "--to",
+            "b@x.example",
+            "mailto:a@x.example?cc=c@x.example&subject=Hi%20there&body=Hello",
+        ]))
+        .unwrap();
+        assert_eq!(new.to, vec!["b@x.example", "a@x.example"]);
+        assert_eq!(new.cc, vec!["c@x.example"]);
+        assert_eq!(
+            (new.subject.as_str(), new.text.as_str()),
+            ("Hi there", "Hello")
+        );
+        assert!(compose_args(&a(&["https://x.example"])).is_err());
+    }
+
+    #[test]
+    fn app_open_finds_the_desktop_entrys_url() {
+        assert_eq!(
+            mailto_in(&a(&["open", "mailto:a@x.example"])).map(String::as_str),
+            Some("mailto:a@x.example")
+        );
+        assert_eq!(mailto_in(&a(&["open"])), None);
     }
 }

@@ -347,12 +347,9 @@ pub enum ClientMsg {
         view: String,
         #[serde(default)]
         compose: bool,
-        /// The new mail's recipients (`compose --to`).
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        to: Vec<String>,
-        /// A group of Contacts to write to (`compose --group <id>`).
-        #[serde(default, skip_serializing_if = "String::is_empty")]
-        group: String,
+        /// What the new mail starts with (`compose`).
+        #[serde(flatten)]
+        new: super::NewMail,
     },
     Status {
         #[serde(default)]
