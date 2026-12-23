@@ -19,7 +19,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeContacts", "ComposeChips", "ComposeChipsTyping", "ComposeChipsSelected", "ComposeChipsTip", "ComposeChipsTipStranger", "ComposeChipsWrap", "ComposeChipsFolded", "ComposeChipsSharing", "ComposeSpell", "MailLabels", "MailRowActions", "MailRowActionsStarred", "MailRowActionsKeys", "MailContacts", "MailContactStranger", "MailContactExisting", "MailContactAdded", "MailContactNone", "MailContactsSharing"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeContacts", "ComposeChips", "ComposeChipsTyping", "ComposeChipsSelected", "ComposeChipsTip", "ComposeChipsTipStranger", "ComposeChipsWrap", "ComposeChipsFolded", "ComposeChipsSharing", "ComposeSpell", "MailLabels", "MailRowActions", "MailRowActionsStarred", "MailRowActionsKeys", "MailContacts", "MailContactStranger", "MailContactExisting", "MailContactAdded", "MailContactNone", "MailContactsSharing", "MailWindowControls", "MailWindowControlsNarrow", "MailWindowControlsMax", "ComposeWindowControls"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -55,6 +55,10 @@ ShellRoot {
 
     function reset(): void {
         MailLink.live = false;
+        host.ownControls = false;
+        host.frameless = false;
+        host.maximized = false;
+        Mail.composing = false;
         if (view.item)
             view.item.sheetOpen = false;
         MailLink.state = state();
@@ -134,6 +138,24 @@ ShellRoot {
                 status: "offline",
                 error: "connection"
             }) : a);
+        // The window without the desktop's title bar (179 WC1): its own
+        // buttons at the header's end; maximized: the restore icon.
+        if (name.startsWith("MailWindowControls") || name === "ComposeWindowControls") {
+            const size = name === "MailWindowControlsNarrow" ? setUp("MailNarrowList") : name === "ComposeWindowControls" ? Qt.size(720, 640) : setUp("MailOne");
+            host.ownControls = true;
+            host.frameless = true;
+            host.maximized = name === "MailWindowControlsMax";
+            if (name === "ComposeWindowControls") {
+                shown = "composewin";
+                Mail.draft = ({
+                        to: ["sam@northwind.example"],
+                        subject: "Dinner on Friday",
+                        text: "Hi Sam,\n\nthe table is booked for seven."
+                    });
+                Mail.composing = true;
+            }
+            return size;
+        }
         switch (name) {
         case "MailWindow":
             MailLink.state = state({
@@ -408,7 +430,17 @@ ShellRoot {
         Qt.callLater(root.next);
     }
 
+    // The real compose window (its header, the controls), a window of its own.
+    LazyLoader {
+        id: composeWin
+        active: Mail.composing && root.shown === "composewin"
+        ComposeWindow {}
+    }
+
     FloatingWindow {
+        id: host
+        property bool ownControls: false
+        property bool frameless: false
         implicitWidth: 1300
         implicitHeight: 860
         color: Theme.surface
@@ -534,7 +566,7 @@ ShellRoot {
             interval: 900
             onTriggered: {
                 const path = root.out + "/" + root.pages[root.index] + "-" + root.style + ".png";
-                win.grabToImage(r => {
+                (root.shown === "composewin" ? composeWin.item.contentItem.children[0] : win).grabToImage(r => {
                     r.saveToFile(path);
                     console.log("GALLERY WROTE " + path);
                     root.next();

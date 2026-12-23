@@ -59,6 +59,21 @@ pub enum Sidebar {
     Rail,
 }
 
+#[derive(Deserialize, Serialize, Debug, Clone, Copy, PartialEq, Eq, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Decorations {
+    /// The window's own minimize, maximize and close in its header on a
+    /// floating desktop (KDE, GNOME) and nothing on a tiling one
+    /// (Hyprland, sway, niri, river).
+    Auto,
+    /// Always the window's own buttons (no desktop title bar).
+    App,
+    /// The desktop's title bar.
+    System,
+    /// Neither (the header still moves the window, the edges resize).
+    None,
+}
+
 /// `[window]`: the Mail window.
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, schemars::JsonSchema)]
 #[serde(default, deny_unknown_fields)]
@@ -69,6 +84,8 @@ pub struct Window {
     /// Below this window width (px) the sidebar starts as the rail.
     #[schemars(range(min = 400, max = 4000))]
     pub rail_below: u32,
+    /// The title bar and buttons of the Mail and compose windows.
+    pub decorations: Decorations,
 }
 
 impl Default for Window {
@@ -76,6 +93,7 @@ impl Default for Window {
         Self {
             sidebar: Sidebar::Open,
             rail_below: 1100,
+            decorations: Decorations::Auto,
         }
     }
 }

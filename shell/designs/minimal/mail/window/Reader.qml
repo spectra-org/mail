@@ -17,6 +17,8 @@ Item {
     id: root
 
     property bool back: false
+    // Room kept at the right of the actions (the window's own buttons).
+    property real inset: 0
     property var opened: ({})
     property string replying: ""
     // The newest mail that is not a draft: what Reply answers.
@@ -80,7 +82,7 @@ Item {
         visible: Mail.current !== null
         x: MailLook.pad
         y: Look.space.md
-        width: root.width - 2 * MailLook.pad
+        width: root.width - 2 * MailLook.pad - root.inset
         height: Look.control.md
 
         IconButton {

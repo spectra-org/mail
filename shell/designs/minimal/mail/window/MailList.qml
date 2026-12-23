@@ -16,6 +16,8 @@ Item {
 
     property var now: new Date()
     property alias searchField: search
+    // Room kept at the right of the title row (the window's own buttons).
+    property real inset: 0
     // The keys button: MailView opens the sheet.
     signal keysAsked
     readonly property int index: Mail.rows.findIndex(r => Mail.current && r.id === Mail.current.id)
@@ -54,7 +56,7 @@ Item {
 
         Item {
             x: Look.space.md
-            width: parent.width - 2 * Look.space.md
+            width: parent.width - 2 * Look.space.md - root.inset
             height: Math.max(names.height, keys.height)
             Row {
                 id: names

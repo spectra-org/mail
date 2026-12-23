@@ -15,6 +15,8 @@ AppWindowState {
     name: "mail"
     shortcut: "mail"
     description: "Toggle the Mail window"
+    // `[window] decorations` (the other keys there are the view's).
+    conf: Mail.state.window ?? ({})
 
     signal composeAsked
 

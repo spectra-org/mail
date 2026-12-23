@@ -24,6 +24,8 @@ FocusScope {
     // The sidebar: what `b` left, else the config's start (rail below its width).
     readonly property string sidebarPref: Mail.prefs.sidebar ?? ""
     readonly property bool rail: sidebarPref !== "" ? sidebarPref === "rail" : (Mail.state.window?.sidebar === "rail" || width < (Mail.state.window?.rail_below ?? 1100))
+    // What the window's own buttons take at the top right (0 without them).
+    readonly property real controlsInset: controls.shown ? controls.width + Look.space.md : 0
     property bool reading: false
     property bool sheetOpen: false
     readonly property alias reader: reader
@@ -104,6 +106,13 @@ FocusScope {
         onTriggered: root.now = new Date()
     }
 
+    // The header's empty space moves the window when the desktop draws no
+    // title bar; the buttons end it.
+    WindowDragArea {
+        width: root.width
+        height: Look.space.md + Look.control.md
+    }
+
     // The full sidebar or its rail (b).
     Loader {
         id: side
@@ -135,6 +144,7 @@ FocusScope {
             id: list
             visible: !root.accountsShown && (!root.narrow || !root.reading)
             width: root.narrow ? panes.width : (root.rail ? MailLook.listRail : MailLook.list)
+            inset: root.narrow ? root.controlsInset : 0
             height: parent.height
             now: root.now
             onKeysAsked: root.sheetOpen = true
@@ -153,6 +163,7 @@ FocusScope {
             width: panes.width - x
             height: parent.height
             back: root.narrow
+            inset: root.controlsInset
             onBacked: root.reading = false
         }
         Loader {
@@ -161,6 +172,17 @@ FocusScope {
             anchors.fill: parent
             anchors.margins: Look.space.md
             sourceComponent: MailAccountsPage {}
+        }
+    }
+
+    Item {
+        x: root.width - MailLook.pad - controls.width
+        y: Look.space.md
+        height: Look.control.md
+        width: controls.width
+        WindowControls {
+            id: controls
+            anchors.verticalCenter: parent.verticalCenter
         }
     }
 

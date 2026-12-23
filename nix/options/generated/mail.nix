@@ -46,7 +46,8 @@ in
     query = o.opt { type = t.str; description = "Its search query."; rust = ""; };
   }; })); description = "Your own smart views under the unified ones."; rust = [ ]; };
   window = o.opt { type = t.submodule { options = {
+    decorations = o.opt { type = t.enum [ "auto" "app" "system" "none" ]; description = "The title bar and buttons of the Mail and compose windows."; rust = "auto"; };
     rail_below = o.opt { type = (t.ints.between 400 4000); description = "Below this window width (px) the sidebar starts as the rail."; rust = 1100; };
     sidebar = o.opt { type = t.enum [ "open" "rail" ]; description = "How the sidebar starts the first time; after that the window keeps what you left it at (`b`)."; rust = "open"; };
-  }; }; description = "`[window]`: the Mail window."; rust = { rail_below = 1100; sidebar = "open"; }; };
+  }; }; description = "`[window]`: the Mail window."; rust = { decorations = "auto"; rail_below = 1100; sidebar = "open"; }; };
 }

@@ -14,6 +14,7 @@ AppWindow {
 
     title: "Mail"
     mode: MailApp.windowMode
+    decorations: MailApp.decorations
     memory: Paths.stateDir + "/mail/window.json"
     preferred: Qt.size(Math.round(Math.min(MailLook.floatSize.width, (screen?.width ?? MailLook.floatSize.width) * MailLook.floatShare)), Math.round(Math.min(MailLook.floatSize.height, (screen?.height ?? MailLook.floatSize.height) * MailLook.floatShare)))
     minimum: MailLook.windowMin

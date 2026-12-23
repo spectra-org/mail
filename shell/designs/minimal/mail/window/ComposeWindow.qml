@@ -35,6 +35,7 @@ AppWindow {
 
     title: "New mail"
     mode: "float"
+    decorations: MailApp.decorations
     preferred: MailLook.composeSize
     minimum: Qt.size(480, 460)
     onCloseRequested: win.leave()
@@ -138,6 +139,13 @@ AppWindow {
             }
         }
 
+        // The header's empty space moves the window when the desktop draws no
+        // title bar (the buttons end it).
+        WindowDragArea {
+            width: parent.width
+            height: MailLook.pad + head.height
+        }
+
         Column {
             id: col
             x: MailLook.pad
@@ -146,7 +154,8 @@ AppWindow {
             spacing: Look.space.sm
 
             Row {
-                width: parent.width
+                id: head
+                width: parent.width - (controls.shown ? controls.width + Look.space.md : 0)
                 bottomPadding: Look.space.sm
                 Label {
                     width: parent.width - saved.width
@@ -295,6 +304,18 @@ AppWindow {
     ChipTip {
         anchors.fill: parent
         place: "compose"
+    }
+
+    // The window's own buttons at the header's right end.
+    Item {
+        x: win.width - MailLook.pad - controls.width
+        y: MailLook.pad
+        width: controls.width
+        height: head.height - head.bottomPadding
+        WindowControls {
+            id: controls
+            anchors.verticalCenter: parent.verticalCenter
+        }
     }
 
     // The fields filled from a draft are not changes.

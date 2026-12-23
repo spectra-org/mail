@@ -60,3 +60,11 @@ fn spellcheck_one_language_or_a_list() {
         "no spellcheck per account"
     );
 }
+
+#[test]
+fn the_window_decorations_default_to_auto() {
+    assert_eq!(Config::default().window.decorations, Decorations::Auto);
+    let c = file::parse_mail_toml("[window]\ndecorations = \"system\"\n").unwrap();
+    assert_eq!(c.window.decorations, Decorations::System);
+    assert!(file::parse_mail_toml("[window]\ndecorations = \"both\"\n").is_err());
+}
