@@ -11,7 +11,10 @@
         rustEnv = import ../rust-env.nix {inherit pkgs;};
         fonts = config.packages.fonts or inputs'.kit.packages.fonts;
         # The editor's qmlls runs outside this shell: .qmlls.ini (git-ignored) gives it Qt's and Quickshell's QML.
-        qmlImports = "${pkgs.qt6.qtdeclarative}/lib/qt-6/qml:${pkgs.quickshell}/lib/qt-6/qml";
+        # The HTML view (M15): built from plugin/ on entry; the gallery, the
+        # probes and a window started from here import it.
+        htmlQml = "${config.packages.spectra-mail-html}/lib/qt-6/qml";
+        qmlImports = "${pkgs.qt6.qtdeclarative}/lib/qt-6/qml:${pkgs.quickshell}/lib/qt-6/qml:${htmlQml}";
     in {
         devShells.default = pkgs.mkShell (rustEnv.env
             // {
@@ -29,6 +32,8 @@
                     ++ import ./_dev-packages.nix pkgs
                     ++ builtins.attrValues config.treefmt.build.programs;
                 QS_QML_DIR = "${pkgs.quickshell}/lib/qt-6/qml";
+                QML_IMPORT_PATH = htmlQml;
+                SPECTRA_MAIL_HTML_QML = htmlQml;
                 # Fonts at the path the packages use; the QML from other repos: tools/kit-link.
                 shellHook = ''
                     if [ -d qml ]; then mkdir -p qml/assets && ln -sfn ${fonts} qml/assets/fonts; fi
