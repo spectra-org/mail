@@ -87,6 +87,24 @@ async fn two_accounts_read_reply_send_and_notify() {
             .as_ref()
             .is_some_and(|b| !b.text.is_empty() && !b.missing)
     );
+    // Remote content this time only: nothing remembered for the sender.
+    for (seq, remote, allowed) in [(40, Some(true), true), (41, None, false)] {
+        let b = ask(
+            &mut app,
+            ClientMsg::Body {
+                seq,
+                id: last.id.clone(),
+                original: None,
+                remote,
+            },
+            |m| match m {
+                ServerMsg::Body { seq: s, body, .. } if s == seq => Some(body),
+                _ => None,
+            },
+        )
+        .await;
+        assert_eq!(b.allowed, allowed);
+    }
     // Marked read here, then on the server.
     assert_eq!(
         done(

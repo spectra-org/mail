@@ -1,14 +1,31 @@
-//! A message's content for the window (M9): plain text from HTML, the
-//! sanitised HTML with remote content held back, and its themed look.
+//! A message's content for the window (M9, M13): plain text from HTML, the
+//! sanitised HTML with remote content held back, painted for Qt's rich
+//! text with its colours readable.
+//! The colour rule (M13, HR1a): a mail that paints its own backgrounds is
+//! shown as designed on its own paper (a card in the window, like Proton
+//! and Apple Mail); a plain mail takes the theme's colours. Either way no
+//! text reads below `contrast::MIN` on the background it is drawn on.
 
 pub mod adapt;
 pub mod colour;
+pub mod contrast;
+pub mod css;
+pub mod markup;
+pub mod paint;
 pub mod sanitize;
 pub mod text;
+
+#[cfg(test)]
+mod tests;
 
 use spectra_mail_core::model::Body;
 
 use crate::domain::message::Parsed;
+use colour::{Rgb, to_hex};
+
+const WHITE: Rgb = Rgb(1.0, 1.0, 1.0);
+/// Links without a colour of their own, before they are made readable.
+const LINK: Rgb = Rgb(0.10, 0.45, 0.91);
 
 /// What the window draws of a parsed message.
 pub fn body(p: &Parsed, remote: bool, original: bool, theme: adapt::Theme) -> Body {
@@ -19,52 +36,53 @@ pub fn body(p: &Parsed, remote: bool, original: bool, theme: adapt::Theme) -> Bo
             ..Default::default()
         };
     };
-    // Mails with their own dark styles know best: shown as they are.
-    let own_dark = html.contains("prefers-color-scheme") || html.contains("color-scheme");
-    let adapted = !original && theme.dark && !own_dark;
-    let safe = sanitize::sanitize(html, &p.inline, remote, adapted.then_some(theme));
-    let page = if adapted {
-        // Links without a colour of their own: a light blue, not Qt's
-        // default #0000ff, which is unreadable on a dark surface.
-        let link = theme.foreground(colour::Rgb(0.10, 0.45, 0.91));
-        format!(
-            "<html><head><style>a {{ color: {} }}</style></head><body><div style=\"color: {}\">{}</div></body></html>",
-            colour::to_hex(link),
-            colour::to_hex(theme.text),
-            safe.html
-        )
-    } else if theme.dark {
-        // The original in a dark window: its own white page.
-        format!(
-            "<table width=\"100%\" bgcolor=\"#ffffff\" cellpadding=\"12\"><tr><td style=\"color: #000000\">{}</td></tr></table>",
-            safe.html
+    let sheet = css::Sheet::from_html(html);
+    let page = paint::body_decls(html, &sheet);
+    let safe = sanitize::sanitize(html, &p.inline, remote);
+    let designed = paint::designed(&safe.html, &sheet, &page);
+    let (look, name) = if original || designed {
+        let paper = paint::colour_of(css::get(&page, "background-color")).unwrap_or(WHITE);
+        let dark_paper = contrast::luminance(paper) < 0.18;
+        let ink = paint::colour_of(css::get(&page, "color")).unwrap_or(if dark_paper {
+            Rgb(0.94, 0.94, 0.94)
+        } else {
+            Rgb(0.10, 0.10, 0.10)
+        });
+        let look = paint::Look {
+            theme: None,
+            bg: paper,
+            fg: contrast::readable(ink, paper),
+            link: LINK,
+        };
+        (
+            look,
+            if designed && !original {
+                "designed"
+            } else {
+                "original"
+            },
         )
     } else {
-        safe.html
+        let look = paint::Look {
+            theme: Some(theme),
+            bg: theme.surface,
+            fg: contrast::readable(theme.text, theme.surface),
+            link: theme.foreground(LINK),
+        };
+        (look, "themed")
     };
     Body {
         text: p.text.clone(),
-        html: page,
+        html: paint::paint(&safe.html, &sheet, &look),
         blocked: safe.blocked,
         allowed: remote,
-        look: if adapted { "adapted" } else { "original" }.into(),
+        look: name.into(),
+        paper: if look.theme.is_none() {
+            to_hex(look.bg)
+        } else {
+            String::new()
+        },
+        ink: to_hex(look.fg),
         missing: false,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn adapted_links_are_readable() {
-        let p = Parsed {
-            html: Some(r#"<p>x <a href="https://example.org">l</a></p>"#.into()),
-            ..Default::default()
-        };
-        let b = body(&p, false, false, adapt::Theme::new("#24273a", "#cad3f5"));
-        let c = b.html.split("a { color: ").nth(1).unwrap();
-        let l = colour::oklch(colour::parse(&c[..7]).unwrap()).0;
-        assert!(l > 0.65, "{c}");
     }
 }

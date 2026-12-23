@@ -199,9 +199,17 @@ pub struct Body {
     /// This sender's remote content is allowed.
     #[serde(default)]
     pub allowed: bool,
-    /// `adapted` or `original`: the look the HTML is in.
+    /// The look the HTML is in (M13): `themed` (a plain mail in the theme's
+    /// colours), `designed` (its own colours, on its paper) or `original`.
     #[serde(default)]
     pub look: String,
+    /// The paper a designed or original mail is drawn on (`#rrggbb`); empty:
+    /// the window's own surface.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub paper: String,
+    /// The HTML's default text colour (`#rrggbb`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub ink: String,
     /// Not fetched yet (offline and not in the cache).
     #[serde(default)]
     pub missing: bool,

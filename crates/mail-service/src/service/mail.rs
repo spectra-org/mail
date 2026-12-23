@@ -105,12 +105,17 @@ pub(super) async fn raw(hub: &Hub, s: &Stored) -> Option<Vec<u8>> {
     Some(r)
 }
 
-pub async fn body(hub: &Hub, wire: &str, original: Option<bool>) -> Result<Body, String> {
+pub async fn body(
+    hub: &Hub,
+    wire: &str,
+    original: Option<bool>,
+    remote: Option<bool>,
+) -> Result<Body, String> {
     let s = stored(hub, wire).ok_or("no such message")?;
-    Ok(body_of(hub, &s, original).await)
+    Ok(body_of(hub, &s, original, remote).await)
 }
 
-async fn body_of(hub: &Hub, s: &Stored, original: Option<bool>) -> Body {
+async fn body_of(hub: &Hub, s: &Stored, original: Option<bool>, remote: Option<bool>) -> Body {
     let Some(r) = raw(hub, s).await else {
         return Body {
             missing: true,
@@ -124,10 +129,11 @@ async fn body_of(hub: &Hub, s: &Stored, original: Option<bool>) -> Body {
         };
     };
     let sender = s.envelope.from.addr.to_lowercase();
-    let (remote, orig) = {
+    let (always, orig) = {
         let pr = hub.prefs.lock().unwrap();
         (pr.remote.contains(&sender), pr.original.contains(&sender))
     };
+    let remote = remote.unwrap_or(always);
     let cfg = hub.config();
     let original =
         original.unwrap_or(orig || cfg.html.look == spectra_mail_core::config::HtmlLook::Original);
@@ -163,7 +169,7 @@ pub async fn thread(hub: &Hub, account: &str, thread: &str) -> Vec<Message> {
         let mut m = convert::message(s, parsed.as_ref());
         m.draft = draft(s);
         if want {
-            m.body = Some(body_of(hub, s, None).await);
+            m.body = Some(body_of(hub, s, None, None).await);
         }
         out.push(m);
     }

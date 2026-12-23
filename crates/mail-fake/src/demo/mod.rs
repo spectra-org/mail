@@ -1,9 +1,9 @@
 //! The demo's mailboxes: conversations over Inbox and Sent, drafts, HTML
-//! mail (a newsletter with remote images, a receipt, a dark one), files,
+//! mail (a newsletter with remote images, a receipt, a booking, a dark one), files,
 //! Archive, Trash and a few folders of the user's. Every name, address,
 //! shop and text is invented (example.org).
 
-mod html;
+pub mod html;
 pub mod mime;
 
 use mime::{Body, Mail, Who};
@@ -18,6 +18,7 @@ const LENA: Who = ("Lena Vogel", "lena@vogel.example.org");
 const SHOP: Who = ("Orbit Books", "orders@orbitbooks.example.org");
 const CINEMA: Who = ("Harbour Cinema", "news@harbourcinema.example.org");
 const NIGHT: Who = ("Nightjar Radio", "hello@nightjar.example.org");
+const STAY: Who = ("Gästehaus Lindenhof", "buchung@lindenhof.example.org");
 
 const H: i64 = 3600;
 
@@ -66,7 +67,7 @@ impl Seeder<'_> {
             date: self.now - ago,
             refs: self.refs.clone(),
             body,
-            bulk: [SHOP, CINEMA, NIGHT].contains(&from),
+            bulk: [SHOP, CINEMA, NIGHT, STAY].contains(&from),
         };
         self.store.append(b, &m.raw(), flags);
         id
@@ -132,6 +133,7 @@ pub fn fill(store: &mut Store, me: Who, now: i64, bridge: bool, tag: &str) {
         let photo = Body::File("Found the photo from last time, thought you'd like it.".into(), "river.png", "image/png", mime::png());
         s.say(TOMAS, me, 5 * H, photo, NEW);
         s.one("INBOX", NIGHT, "Tonight: the long night mix", 8 * H, Body::Html(html::DARK_TEXT.into(), html::dark()), NEW);
+        s.one("INBOX", STAY, "Deine Buchung ist bestätigt", 6 * H, Body::Html(html::BOOKING_TEXT.into(), html::booking()), NEW);
         s.thread("Notes from the reading group");
         s.say(LENA, me, 70 * H, text("We stopped at chapter 9. Next time at mine, bring tea.\n\nLena"), READ);
         s.draft(LENA, 60 * H, text("Chapter 9 was the best so far. About next time:"));
@@ -147,6 +149,8 @@ pub fn fill(store: &mut Store, me: Who, now: i64, bridge: bool, tag: &str) {
         s.say(me, PRIYA, 25 * H, text("Thanks, that works. I'll book the room for the dry run."), READ);
         s.say(JONAS, me, 2 * H, text("Room is fine. One more thing: can we keep Friday free for fixes?"), NEW);
         s.one("INBOX", CINEMA, "This week at the cinema", 3 * H, Body::Html(html::NEWS_TEXT.into(), html::news()), NEW);
+        s.one("INBOX", STAY, "Deine Buchung ist bestätigt", 6 * H, Body::Html(html::BOOKING_TEXT.into(), html::booking()), NEW);
+        s.one("INBOX", NIGHT, "Tonight: the long night mix", 8 * H, Body::Html(html::DARK_TEXT.into(), html::dark()), READ);
         s.one("INBOX", SHOP, "Your order 20417 has shipped", 20 * H, Body::Html(html::RECEIPT_TEXT.into(), html::receipt()), READ);
         s.one("Drafts", me, "Dry run checklist", 4 * H, text("1. Snapshot\n2. Migrate\n3. "), &["\\Seen", "\\Draft"]);
         s.one("Archive", JONAS, "Kick-off notes", 400 * H, text("Notes from the kick-off are in the wiki."), READ);

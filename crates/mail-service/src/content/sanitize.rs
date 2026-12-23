@@ -9,8 +9,6 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use base64::Engine;
 
-use super::adapt::Theme;
-
 const TAGS: &[&str] = &[
     "a",
     "abbr",
@@ -69,6 +67,9 @@ const ATTRS: &[&str] = &[
     "size",
     "colspan",
     "rowspan",
+    // For the painter, which inlines the mail's `<style>` rules and drops them.
+    "class",
+    "id",
 ];
 
 pub struct Safe {
@@ -80,14 +81,10 @@ pub struct Safe {
 type Filter = Box<dyn for<'u> Fn(&str, &str, &'u str) -> Option<Cow<'u, str>> + Send + Sync>;
 
 /// A transparent 1×1 GIF: what a held-back image shows.
-const HELD: &str = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+pub const HELD: &str =
+    "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
-fn filter(
-    cids: Vec<(String, String)>,
-    remote: bool,
-    theme: Option<Theme>,
-    blocked: Arc<AtomicU32>,
-) -> Filter {
+fn filter(cids: Vec<(String, String)>, remote: bool, blocked: Arc<AtomicU32>) -> Filter {
     Box::new(move |el: &str, attr: &str, v: &str| match attr {
         "src" if el == "img" => {
             if let Some(id) = v.strip_prefix("cid:") {
@@ -108,24 +105,13 @@ fn filter(
             // window's own file as the image).
             Some(Cow::Borrowed(HELD))
         }
-        "style" => Some(Cow::Owned(style(v, remote, theme, &blocked))),
-        "bgcolor" => Some(Cow::Owned(
-            theme.map_or(v.to_string(), |t| t.value("bgcolor", v)),
-        )),
-        "color" => Some(Cow::Owned(
-            theme.map_or(v.to_string(), |t| t.value("color", v)),
-        )),
+        "style" => Some(Cow::Owned(style(v))),
         _ => Some(Cow::Borrowed(v)),
     })
 }
 
-/// `inline`: (content id, mime, bytes). `theme`: None for the original look.
-pub fn sanitize(
-    html: &str,
-    inline: &[(String, String, Vec<u8>)],
-    remote: bool,
-    theme: Option<Theme>,
-) -> Safe {
+/// `inline`: (content id, mime, bytes).
+pub fn sanitize(html: &str, inline: &[(String, String, Vec<u8>)], remote: bool) -> Safe {
     let blocked = Arc::new(AtomicU32::new(0));
     let cids: Vec<(String, String)> = inline
         .iter()
@@ -152,7 +138,7 @@ pub fn sanitize(
                 .collect(),
         )
         .link_rel(Some("noopener noreferrer"))
-        .attribute_filter(filter(cids, remote, theme, blocked.clone()))
+        .attribute_filter(filter(cids, remote, blocked.clone()))
         .clean(html)
         .to_string();
     Safe {
@@ -161,28 +147,15 @@ pub fn sanitize(
     }
 }
 
-/// A style attribute: URLs held back, colours adapted, positioning dropped.
-fn style(v: &str, remote: bool, theme: Option<Theme>, blocked: &AtomicU32) -> String {
-    let mut out = Vec::new();
-    for decl in v.split(';') {
-        let Some((p, val)) = decl.split_once(':') else {
-            continue;
-        };
-        let p = p.trim().to_ascii_lowercase();
-        let val = val.trim();
-        if matches!(p.as_str(), "position" | "behavior" | "-moz-binding")
-            || val.contains("expression(")
-        {
-            continue;
-        }
-        if val.contains("url(") && (!remote || !val.contains("https://")) {
-            blocked.fetch_add(1, Ordering::Relaxed);
-            continue;
-        }
-        let val = theme.map_or(val.to_string(), |t| t.value(&p, val));
-        out.push(format!("{p}: {val}"));
-    }
-    out.join("; ")
+/// A style attribute without URLs (Qt draws no background pictures, so
+/// they are dropped, not held back) and without behaviours or positioning.
+fn style(v: &str) -> String {
+    let mut d = super::css::parse(v);
+    super::css::remove(&mut d, |k| {
+        matches!(k, "position" | "behavior" | "-moz-binding")
+    });
+    d.retain(|(_, v)| !v.contains("url(") && !v.contains("expression("));
+    super::css::to_style(&d)
 }
 
 #[cfg(test)]
@@ -197,7 +170,6 @@ mod tests {
             h,
             &[("logo".into(), "image/png".into(), vec![1, 2, 3])],
             false,
-            None,
         );
         assert!(
             !s.html.contains("script")
@@ -208,25 +180,12 @@ mod tests {
         assert!(!s.html.contains("t.example"), "{}", s.html);
         assert!(s.html.contains("data:image/png;base64,AQID"));
         assert!(s.html.contains("href=\"https://example.org\""));
-        assert_eq!(s.blocked, 2);
-        let allowed = sanitize(h, &[], true, None);
+        assert_eq!(
+            s.blocked, 1,
+            "the remote picture; the background is dropped"
+        );
+        let allowed = sanitize(h, &[], true);
         assert!(allowed.html.contains("https://t.example/p.gif"));
         assert_eq!(allowed.blocked, 1, "the cid without its part");
-    }
-
-    #[test]
-    fn adapted_colours() {
-        let t = Theme::new("#24273a", "#cad3f5");
-        let s = sanitize(
-            r##"<table bgcolor="#ffffff"><tr><td style="color:#222222">x</td></tr></table>"##,
-            &[],
-            false,
-            Some(t),
-        );
-        assert!(
-            !s.html.contains("#ffffff") && !s.html.contains("#222222"),
-            "{}",
-            s.html
-        );
     }
 }

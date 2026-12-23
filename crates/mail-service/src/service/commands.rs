@@ -75,7 +75,12 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
                 messages,
             }]
         }
-        ClientMsg::Body { seq, id, original } => match mail::body(hub, &id, original).await {
+        ClientMsg::Body {
+            seq,
+            id,
+            original,
+            remote,
+        } => match mail::body(hub, &id, original, remote).await {
             Ok(body) => vec![ServerMsg::Body { seq, id, body }],
             Err(e) => done(seq, Err(e)),
         },

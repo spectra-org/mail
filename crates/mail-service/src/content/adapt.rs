@@ -1,9 +1,9 @@
-//! The adapted look (M9): in a dark theme light backgrounds become the
-//! theme's surface tones and dark text its text tone, each colour moved
-//! in lightness only (OKLCH, hue kept: brand colours stay recognisable).
-//! In a light theme, and for the original look, colours stay.
+//! The theme a plain mail is recoloured to (M13): in a dark theme dark
+//! text moves to the theme's text tone in lightness only (OKLCH, hue kept:
+//! brand colours stay recognisable). Mails with backgrounds of their own
+//! are not recoloured: they are shown as designed, on their paper.
 
-use super::colour::{Rgb, from_oklch, oklch, parse, to_hex};
+use super::colour::{Rgb, from_oklch, oklch, parse};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Theme {
@@ -24,15 +24,6 @@ impl Theme {
         }
     }
 
-    pub fn background(&self, c: Rgb) -> Rgb {
-        let (l, ch, h) = oklch(c);
-        if !self.dark || l <= 0.5 {
-            return c;
-        }
-        let s = oklch(self.surface).0;
-        from_oklch((s + (1.0 - l) * 0.5).min(0.45), ch * 0.7, h)
-    }
-
     pub fn foreground(&self, c: Rgb) -> Rgb {
         let (l, ch, h) = oklch(c);
         if !self.dark || l >= 0.6 {
@@ -41,17 +32,6 @@ impl Theme {
         let t = oklch(self.text).0;
         from_oklch((t - l * 0.35).max(0.65), ch, h)
     }
-
-    /// A CSS declaration's value for `prop`, adapted.
-    pub fn value(&self, prop: &str, v: &str) -> String {
-        let bg = matches!(prop, "background" | "background-color" | "bgcolor");
-        let fg = matches!(prop, "color" | "border-color");
-        match parse(v) {
-            Some(c) if bg => to_hex(self.background(c)),
-            Some(c) if fg => to_hex(self.foreground(c)),
-            _ => v.to_string(),
-        }
-    }
 }
 
 #[cfg(test)]
@@ -59,19 +39,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn dark_theme_moves_light_backgrounds_and_dark_text() {
+    fn dark_text_lightens_hue_kept() {
         let t = Theme::new("#24273a", "#cad3f5");
         assert!(t.dark);
-        let bg = oklch(parse(&t.value("background-color", "#ffffff")).unwrap()).0;
-        assert!(bg < 0.45, "{bg}");
-        let fg = oklch(parse(&t.value("color", "#222222")).unwrap()).0;
-        assert!(fg > 0.65, "{fg}");
-        // Hue kept: a dark red heading becomes a light red.
-        let (_, c, h) = oklch(parse(&t.value("color", "#8a1c1c")).unwrap());
-        let (_, c0, h0) = oklch(parse("#8a1c1c").unwrap());
+        assert!(oklch(t.foreground(parse("#222222").unwrap())).0 > 0.65);
+        let red = parse("#8a1c1c").unwrap();
+        let (_, c, h) = oklch(t.foreground(red));
+        let (_, c0, h0) = oklch(red);
         assert!((h - h0).abs() < 0.05 && c > c0 * 0.8);
-        assert_eq!(t.value("color", "#eeeeee"), "#eeeeee", "light text stays");
         let light = Theme::new("#eff1f5", "#4c4f69");
-        assert_eq!(light.value("background-color", "#ffffff"), "#ffffff");
+        assert_eq!(light.foreground(red), red);
     }
 }

@@ -84,13 +84,16 @@ pub enum ClientMsg {
         account: String,
         thread: String,
     },
-    /// One message's body (`original`: the HTML as sent).
+    /// One message's body (`original`: the HTML as sent; `remote`: its
+    /// remote content this time, not remembered).
     Body {
         #[serde(default)]
         seq: u64,
         id: String,
         #[serde(default)]
         original: Option<bool>,
+        #[serde(default)]
+        remote: Option<bool>,
     },
     /// An attachment (`index`; None: all of them) into the cache, or saved to
     /// `save` (a file, or a folder for all): answered with `file`.
