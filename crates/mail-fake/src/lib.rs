@@ -40,6 +40,11 @@ pub struct Fake {
     /// Live checks: what SMTP accepted is appended here (the envelope's
     /// recipients, then the headers).
     pub sent_log: Option<std::path::PathBuf>,
+    /// Play Bridge's Gluon: refuse an APPEND with an address lacking `@`
+    /// and keep what it refused in "Recovered Messages" (`imap::gluon`).
+    pub gluon: bool,
+    /// Every APPEND answered NO (a provider refusing a draft).
+    pub refuse_appends: Arc<std::sync::atomic::AtomicBool>,
     /// Every IMAP command line seen (passwords blanked), for the tests.
     pub log: Arc<Mutex<Vec<String>>>,
     /// Woken on every change: IDLE sessions tell their client.
@@ -60,6 +65,8 @@ impl Fake {
             condstore: true,
             saves_sent: false,
             sent_log: None,
+            gluon: false,
+            refuse_appends: Arc::default(),
             log: Arc::default(),
             changed: Arc::new(spectra_rt::sync::Notify::new()),
             refuse_logins: Arc::default(),

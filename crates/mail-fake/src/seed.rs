@@ -149,6 +149,7 @@ pub fn bridge_layout(store: &mut Store) {
         ("Labels/Family", ""),
         ("Starred", "\\Flagged"),
         ("All Mail", "\\All"),
+        ("Recovered Messages", "\\Noinferiors"),
     ] {
         store.add_box(name, attr);
     }

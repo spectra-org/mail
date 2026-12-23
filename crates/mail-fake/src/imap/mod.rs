@@ -2,6 +2,7 @@
 
 pub mod cmd;
 mod fetch;
+pub mod gluon;
 
 use spectra_rt::io::{
     AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader,
@@ -287,12 +288,28 @@ impl Session {
                     return no("[TRYCREATE] no such mailbox");
                 }
                 let raw = lits.first().cloned().unwrap_or_default();
+                if let Some(why) = self.refused(&raw) {
+                    if self.fake.gluon && name != gluon::RECOVERED {
+                        self.fake.deliver(gluon::RECOVERED, &raw, &fl);
+                    }
+                    return no(&why);
+                }
                 self.fake.deliver(&name, &raw, &fl);
                 ok("append done")
             }
             "UID" => self.uid(tag, args),
             _ => format!("{tag} BAD unknown command\r\n").into_bytes(),
         }
+    }
+
+    /// Why an APPEND is refused: the tests' switch, or Gluon's address check.
+    fn refused(&self, raw: &[u8]) -> Option<String> {
+        use std::sync::atomic::Ordering;
+        if self.fake.refuse_appends.load(Ordering::Relaxed) {
+            return Some("append refused".into());
+        }
+        let bad = self.fake.gluon.then(|| gluon::bad_address(raw)).flatten()?;
+        Some(format!("failed to parse addresses: {bad:?}: expected @"))
     }
 
     fn select(&mut self, tag: &str, args: &[String]) -> Vec<u8> {

@@ -5,7 +5,8 @@
 //!     [--sent-log FILE] (what SMTP accepted: recipients and headers)
 //!     [--trickle SECS] [--demo NAME]
 //!     [--bridge-control DIR [--proton-password P] [--tfa CODE] [--mailbox-password P]]
-//! --bridge plays Proton Mail Bridge: its folder tree, STARTTLS, no
+//! --bridge plays Proton Mail Bridge: its folder tree (with Gluon's
+//! Recovered Messages, where a refused APPEND lands), STARTTLS, no
 //! CONDSTORE, sent mail kept in Sent. --trickle delivers a new made-up mail
 //! every SECS seconds. --demo adds the demo's mail for NAME <user>:
 //! conversations over Inbox and Sent, drafts, HTML mail, files, folders.
@@ -89,6 +90,7 @@ fn main() -> anyhow::Result<()> {
     if bridge {
         fake.condstore = false;
         fake.saves_sent = true;
+        fake.gluon = true;
     }
     if let (Some(path), Some(c)) = (cert_out, &fake.cert) {
         std::fs::write(path, &c.pem)?;
