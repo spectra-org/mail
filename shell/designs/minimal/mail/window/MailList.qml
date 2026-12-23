@@ -19,6 +19,9 @@ Item {
     // The keys button: MailView opens the sheet.
     signal keysAsked
     readonly property int index: Mail.rows.findIndex(r => Mail.current && r.id === Mail.current.id)
+    // The last move was a key (j, k): the open row shows its quick
+    // actions (M20) until the pointer moves over the list.
+    property bool keyed: false
 
     function step(d: int): void {
         if (Mail.rows.length === 0)
@@ -26,6 +29,18 @@ Item {
         const i = Math.max(0, Math.min(Mail.rows.length - 1, (index < 0 ? -1 : index) + d));
         Mail.open(Mail.rows[i]);
         list.positionViewAtIndex(i, ListView.Contain);
+        keyed = true;
+    }
+
+    HoverHandler {
+        property point at
+        onPointChanged: {
+            const p = point.scenePosition;
+            if (p.x !== at.x || p.y !== at.y) {
+                at = p;
+                root.keyed = false;
+            }
+        }
     }
 
     // One rhythm with the list below: the field and the chips share the
@@ -146,6 +161,7 @@ Item {
                 now: root.now
                 selected: Mail.current !== null && Mail.current.id === d.modelData.id || MailMove.isSelected(d.modelData.id)
                 opacity: MailMove.dragging && MailMove.dragIds.indexOf(d.modelData.id) >= 0 ? 0.4 : 1
+                actions: !MailMove.dragging && (root.keyed ? Mail.current?.id === d.modelData.id : mr.pointed)
                 onClicked: {
                     MailMove.clear();
                     Mail.open(d.modelData);

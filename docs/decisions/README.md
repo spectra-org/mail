@@ -22,6 +22,7 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 | M16 | [Inbox categories (parked: Bridge has none) and labels (Bridge's `Labels/` folders): LB1a chips and a picker](M16-categories-labels.md) | categories parked (you, 2026-12-23); LB1a built, proposed |
 | M17 | [A refused Bridge login is tried again for 2 min before the sign-in banner (Bridge loads its users after its port opens)](M17-bridge-start.md) | done |
 | M18 | [Drafts Bridge can take (only addresses in To/Cc/Bcc, the half-typed rest in private headers, the APPEND dated), a refused save not retried; Bridge's Recovered Messages hidden, our drafts' copies there removed](M18-draft-addresses.md) | accepted |
+| M20 | [Quick actions on a mail row (RA1): read/unread, trash, archive, star on hover and on the open row after a key move; snooze left out](M20-row-actions.md) | done |
 
 Accepted (you, 2026-12-22: "build it. as a separate repo ofc"): the picked variants only; what is parked stays parked, PA2 stays `researching`.
 

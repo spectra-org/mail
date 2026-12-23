@@ -153,6 +153,14 @@
             "h": 2200,
             "page": "mail",
             "title": "Spellcheck in compose: SP1a wavy underline + menu (recommended, built), SP1b dotted + a strip, SP1c checked at Send; the language chip"
+        },
+        "MailRowActions.dc.html": {
+            "x": 3280,
+            "y": 14980,
+            "w": 1440,
+            "h": 1100,
+            "page": "mail",
+            "title": "Quick actions on a row: RA1 read/unread, trash, archive, star on hover and after j (built); snooze left out"
         }
     },
     "order": [
@@ -174,7 +182,8 @@
         "ContactsCompose.dc.html",
         "MailHtmlColours.dc.html",
         "MailCategories.dc.html",
-        "MailSpell.dc.html"
+        "MailSpell.dc.html",
+        "MailRowActions.dc.html"
     ],
     "pages": [
         {

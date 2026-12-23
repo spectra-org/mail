@@ -6,6 +6,7 @@ import "../../../../modules/mail"
 import "../.."
 import "../../blocks"
 import ".."
+import "../../../../modules/mail/keys.js" as MailKeys
 
 // The conversation pane (MR1): actions on top (back in a narrow window),
 // the subject with its account, the mails oldest first (read ones folded,
@@ -99,27 +100,27 @@ Item {
                 model: [
                     {
                         icon: "archive",
-                        name: "Archive (e)",
+                        name: MailKeys.tip("Archive", "archive", Mail.state.keys),
                         act: () => Mail.moveTo(Mail.threadIds(), "archive")
                     },
                     {
                         icon: "delete",
-                        name: "Delete (#)",
+                        name: MailKeys.tip("Move to trash", "trash", Mail.state.keys),
                         act: () => Mail.moveTo(Mail.threadIds(), "trash")
                     },
                     {
                         icon: "report",
-                        name: "Spam (!)",
+                        name: MailKeys.tip("Spam", "spam", Mail.state.keys),
                         act: () => Mail.moveTo(Mail.threadIds(), "spam")
                     },
                     {
                         icon: "mark_email_unread",
-                        name: "Mark unread (u)",
+                        name: MailKeys.tip("Mark unread", "unread", Mail.state.keys),
                         act: () => Mail.mark([Mail.current.id], false, undefined)
                     },
                     {
                         icon: "star",
-                        name: "Star (s)",
+                        name: MailKeys.tip("Star", "star", Mail.state.keys),
                         act: () => Mail.mark([Mail.current.id], undefined, !Mail.current.flagged)
                     }
                 ]

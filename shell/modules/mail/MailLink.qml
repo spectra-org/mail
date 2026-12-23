@@ -28,6 +28,8 @@ Singleton {
 
     signal message(var msg)
     signal ready
+    // Every request, before it goes (the probes read them).
+    signal requested(var obj)
 
     function send(obj: var): void {
         if (connected)
@@ -35,6 +37,7 @@ Singleton {
     }
 
     function request(obj: var, done: var): void {
+        requested(obj);
         if (!connected) {
             done?.({
                 type: "done",

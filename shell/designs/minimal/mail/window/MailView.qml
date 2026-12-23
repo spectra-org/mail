@@ -35,8 +35,8 @@ FocusScope {
     }
 
     function key(e: var): void {
-        const ids = Mail.current ? Mail.threadIds() : [];
         const t = e.text;
+        const k = a => MailKeys.key(a, Mail.state.keys);
         if (root.accountsShown) {
             if (e.key === Qt.Key_Escape && Mail.page !== "")
                 Mail.page = "";
@@ -60,20 +60,16 @@ FocusScope {
             if (!Mail.current)
                 list.step(1);
             root.reading = true;
-        } else if (t === "e" && ids.length) {
-            Mail.moveTo(ids, "archive");
-        } else if (t === "#" && ids.length) {
-            Mail.moveTo(ids, "trash");
-        } else if (t === "!" && ids.length) {
-            Mail.moveTo(ids, "spam");
+        } else if (Mail.current && (t === k("archive") || t === k("trash") || t === k("spam"))) {
+            Mail.moveRow(Mail.current, t === k("archive") ? "archive" : t === k("trash") ? "trash" : "spam");
         } else if (e.key === Qt.Key_Escape && MailLabels.picking) {
             MailLabels.picking = false;
         } else if (t === "l" && Mail.current && MailLabels.of(Mail.current.account).length > 0) {
             MailLabels.picking = true;
-        } else if (t === "s" && Mail.current) {
-            Mail.mark([Mail.current.id], undefined, !Mail.current.flagged);
-        } else if (t === "u" && Mail.current) {
-            Mail.mark([Mail.current.id], !!Mail.current.unread, undefined);
+        } else if (t === k("star") && Mail.current) {
+            Mail.toggleStar(Mail.current);
+        } else if (t === k("unread") && Mail.current) {
+            Mail.toggleRead(Mail.current);
         } else if ((t === "r" || t === "a" || t === "f") && Mail.current) {
             root.reading = true;
             reader.reply(t === "r" ? "reply" : t === "a" ? "all" : "forward");
@@ -179,7 +175,7 @@ FocusScope {
     KeysOverlay {
         anchors.fill: parent
         visible: root.sheetOpen
-        groups: MailKeys.sheet()
+        groups: MailKeys.sheet(Mail.state.keys)
         onClosed: root.sheetOpen = false
     }
 

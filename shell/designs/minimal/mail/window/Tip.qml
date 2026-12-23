@@ -13,5 +13,8 @@ Item {
     readonly property bool on: text !== "" && (target?.hovered ?? false) && !MailMove.dragging
 
     onOnChanged: on ? Tips.show(target, text, side) : Tips.hide(target)
+    // A label that changes under the pointer (Star, Unstar).
+    onTextChanged: if (on)
+        Tips.show(target, text, side)
     Component.onDestruction: Tips.hide(target)
 }

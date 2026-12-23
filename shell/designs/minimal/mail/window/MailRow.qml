@@ -9,7 +9,8 @@ import ".."
 // unread, a dot), the count, the time; the subject with its marks and the
 // account chip; the snippet. While a screen is shared: no sender, subject
 // or snippet.
-//   row (a `list` row); selected; now; clicked()
+//   row (a `list` row); selected; now; clicked(); actions (M20: the
+//   quick actions over the date, while it fits); pointed (read: hovered)
 ListRow {
     id: root
 
@@ -19,10 +20,29 @@ ListRow {
     // Sent and Drafts show whom it goes to.
     readonly property bool outgoing: !!row.to && Mail.outgoingView
     readonly property string from: outgoing ? row.to : (row.from_name || row.from_addr || "")
+    property bool actions: false
+    readonly property alias pointed: hover.hovered
 
     height: MailLook.row
+    // The hover layer stays while the pointer is on a quick action.
+    lit: hover.hovered
     radius: Look.radiusSmall
     Accessible.name: hidden ? "A mail" : from + ", " + row.subject
+
+    HoverHandler {
+        id: hover
+    }
+    // Over the list's drag area (z), on the right edge; only while 120 px
+    // of the sender and subject stay in view.
+    RowActions {
+        z: 1
+        visible: root.actions && x - av.x - av.width - Look.space.md >= 120
+        anchors.right: parent.right
+        height: parent.height
+        row: root.row
+        selected: root.selected
+        radius: root.radius
+    }
 
     Avatar {
         id: av

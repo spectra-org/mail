@@ -52,23 +52,27 @@ const keymap = [
     },
     {
         group: "mail",
+        action: "archive",
         keys: ["e"],
         text: "Archive"
     },
     {
         group: "mail",
+        action: "trash",
         keys: ["#"],
-        text: "Delete"
+        text: "Move to trash"
     },
     {
         group: "mail",
+        action: "spam",
         keys: ["!"],
         text: "Spam"
     },
     {
         group: "mail",
+        action: "star",
         keys: ["s"],
-        text: "Star"
+        text: "Star or unstar"
     },
     {
         group: "mail",
@@ -77,8 +81,9 @@ const keymap = [
     },
     {
         group: "mail",
+        action: "unread",
         keys: ["u"],
-        text: "Mark unread"
+        text: "Mark read or unread"
     },
     {
         group: "mail",
@@ -127,7 +132,25 @@ const keymap = [
     }
 ];
 
-// The cheat sheet: [{title, rows: [{keys: [caps(k)], text}]}].
-function sheet() {
-    return Km.sheet(groups, keymap);
+// The actions [keys] may rebind (`archive = "e"`, one character each):
+// the key that runs one, the config's or the entry's.
+function key(action, cfg) {
+    const k = cfg ? cfg[action] : undefined;
+    if (typeof k === "string" && k.length === 1)
+        return k;
+    const e = keymap.find(x => x.action === action);
+    return e ? e.keys[0] : "";
+}
+
+// A tooltip with its key: "Archive (e)".
+function tip(text, action, cfg) {
+    return text + " (" + key(action, cfg) + ")";
+}
+
+// The cheat sheet: [{title, rows: [{keys: [caps(k)], text}]}], with
+// [keys]' rebinds.
+function sheet(cfg) {
+    return Km.sheet(groups, keymap.map(e => e.action ? Object.assign({}, e, {
+            keys: [key(e.action, cfg)]
+        }) : e));
 }

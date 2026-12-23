@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import QtTest
 import "shell/core"
 import "shell/modules/mail"
 import "shell/designs/minimal"
@@ -17,7 +18,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeSpell", "MailLabels"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeSpell", "MailLabels", "MailRowActions", "MailRowActionsStarred", "MailRowActionsKeys"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -72,6 +73,7 @@ ShellRoot {
         Mail.category = "primary";
         Mail.categories = [];
         MailLabels.picking = false;
+        MailMove.clear();
         Mail.current = Fake.rows[1];
         Mail.messages = Fake.thread;
         shown = "view";
@@ -117,6 +119,15 @@ ShellRoot {
             Mail.rows = Fake.rows.filter(r => r.account === "Personal");
             Mail.total = Mail.rows.length;
             Mail.current = Mail.rows[0] ?? null;
+            return big;
+        // A row's quick actions (M20) with two rows selected: the pointer
+        // on an unread row, on a selected starred one; after `j`.
+        case "MailRowActions":
+        case "MailRowActionsStarred":
+            MailMove.selected = [Fake.rows[5].id, Fake.rows[6].id];
+            return big;
+        case "MailRowActionsKeys":
+            Mail.current = Fake.rows[0];
             return big;
         // The keys sheet (`?`, MB1a).
         case "MailKeys":
@@ -258,8 +269,23 @@ ShellRoot {
             Qt.quit();
             return;
         }
+        ev.mouseMove(win, 1, 1, -1, Qt.NoButton, Qt.NoModifier);
         win.size = setUp(pages[index]);
         const p = pages[index];
+        if (p.startsWith("MailRowActions"))
+            Qt.callLater(() => {
+                const list = root.find(view.item, "mailList");
+                if (p === "MailRowActionsKeys") {
+                    view.item.key({
+                        text: "j",
+                        key: Qt.Key_J,
+                        accepted: false
+                    });
+                    return;
+                }
+                const row = list.itemAtIndex(p === "MailRowActions" ? 0 : 5);
+                ev.mouseMove(row, row.width - 60, row.height - 30, -1, Qt.NoButton, Qt.NoModifier);
+            });
         if (p === "MailAccountWork" || p === "MailAccountAdd" || p === "MailAccountServers")
             Qt.callLater(() => {
                 const page = view.item.accountsPage;
@@ -280,6 +306,10 @@ ShellRoot {
         if (p === "MailOneFolders")
             Qt.callLater(() => root.find(view.item, "railFolders")?.clicked());
         grab.restart();
+    }
+
+    TestEvent {
+        id: ev
     }
 
     FileView {

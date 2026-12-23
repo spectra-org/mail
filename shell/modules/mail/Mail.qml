@@ -270,6 +270,41 @@ Singleton {
             } : {}));
     }
 
+    // One conversation's actions, for its keys and its row's buttons
+    // (M20): read from the list's row, so a toggle sees the last mark
+    // (`current` keeps the row as it was opened).
+    function live(row: var): var {
+        return rows.find(r => r.id === row.id) ?? row;
+    }
+    function toggleRead(row: var): void {
+        const r = live(row);
+        mark([r.id], !!r.unread, undefined);
+    }
+    function toggleStar(row: var): void {
+        const r = live(row);
+        mark([r.id], undefined, !r.flagged);
+    }
+    // The open one as its keys always did; another leaves the list whole,
+    // the open one and the selection stay.
+    function moveRow(row: var, to: string): void {
+        if (current && row.id === current.id) {
+            moveTo(threadIds(), to);
+            return;
+        }
+        MailLink.request({
+            type: "move",
+            ids: [row.id],
+            to: to,
+            whole: true
+        }, m => {
+            if (m.error)
+                root.error = m.error;
+            else
+                MailMove.moved(1, to.charAt(0).toUpperCase() + to.slice(1));
+        });
+        rows = rows.filter(r => r.id !== row.id);
+    }
+
     // Archive, trash, spam: the conversation leaves the list at once.
     function moveTo(ids: var, to: string): void {
         MailLink.request({

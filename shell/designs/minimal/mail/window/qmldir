@@ -2,6 +2,7 @@ MailWindow MailWindow.qml
 MailView MailView.qml
 MailList MailList.qml
 MailRow MailRow.qml
+RowActions RowActions.qml
 Reader Reader.qml
 MessageCard MessageCard.qml
 MessageBody MessageBody.qml

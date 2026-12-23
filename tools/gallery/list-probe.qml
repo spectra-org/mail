@@ -11,7 +11,9 @@ import "fake.js" as Fake
 // GALLERY_ENTRY=list-probe.qml): 200 made-up conversations; the mouse
 // wheel scrolls the list, `j` keeps the current row in view, a press-drag
 // on a row carries it (DD2) without moving the list. The keys button has
-// its tooltip and opens the sheet (MB1a). Prints
+// its tooltip and opens the sheet (MB1a). A row's quick actions (M20)
+// show on hover and after j, name their keys, send what their keys send,
+// and never open, select or drag the row. Prints
 // "GALLERY OK list" or "GALLERY FAIL list: …".
 ShellRoot {
     id: root
@@ -21,8 +23,21 @@ ShellRoot {
     }, (_, i) => Fake.row(1000 + i, "Personal", "Sender " + i, "s" + i + "@example.org", "Subject " + i, "Snippet " + i, Fake.rows[0].date - i * 3600))
     property var list: null
     property var fails: []
+    // Marks and moves sent to the service (MailLink.requested).
+    property var sent: []
     property real mark: 0
 
+    function same(a: var, b: var): bool {
+        return key(a) === key(b);
+    }
+    // A value as text, its objects' keys sorted (the signal sorts them).
+    function key(v: var): string {
+        if (v && typeof v === "object" && v.length !== undefined)
+            return "[" + Array.from(v, x => key(x)).join(",") + "]";
+        if (v && typeof v === "object")
+            return "{" + Object.keys(v).sort().map(n => n + ":" + key(v[n])).join(",") + "}";
+        return JSON.stringify(v);
+    }
     function check(ok: bool, what: string): void {
         if (!ok)
             fails = fails.concat([what]);
@@ -98,6 +113,119 @@ ShellRoot {
                 accepted: false
             });
             check(!view.sheetOpen, "Esc did not close the sheet");
+            // The quick actions (M20): on a hovered row that isn't open,
+            // with a selection elsewhere.
+            list.contentY = 0;
+            Mail.current = Mail.rows[2];
+            MailMove.selected = [Mail.rows[4].id, Mail.rows[5].id];
+            const d = list.itemAtIndex(6);
+            ev.mouseMove(d, d.width / 2, d.height / 2, -1, Qt.NoButton, Qt.NoModifier);
+        }, () => {
+            const d = list.itemAtIndex(6);
+            const star = find(d, "rowAction-star");
+            check(!!star && star.visible, "no quick actions on the hovered row");
+            check(!find(list.itemAtIndex(3), "rowAction-star")?.visible, "quick actions on a row that isn't hovered");
+            const tips = {
+                read: "Mark unread (u)",
+                trash: "Move to trash (#)",
+                archive: "Archive (e)",
+                star: "Star (s)"
+            };
+            for (const n in tips) {
+                const b = find(d, "rowAction-" + n);
+                ev.mouseMove(b, b.width / 2, b.height / 2, -1, Qt.NoButton, Qt.NoModifier);
+                check(Tips.item === b && Tips.text === tips[n], "the " + n + " tooltip says " + Tips.text);
+            }
+            const id = Mail.rows[6].id;
+            sent = [];
+            ev.mouseClick(star, star.width / 2, star.height / 2, Qt.LeftButton, Qt.NoModifier, -1);
+            check(Mail.current?.id === Mail.rows[2].id, "a click on a quick action opened its row");
+            check(MailMove.selected.length === 2 && !MailMove.isSelected(id), "a click on a quick action changed the selection");
+            check(!MailMove.dragging, "a click on a quick action started a drag");
+            check(Mail.rows[6].flagged === true && same(sent, [
+                {
+                    type: "mark",
+                    ids: [id],
+                    flagged: true
+                }
+            ]), "star sent " + JSON.stringify(sent));
+            sent = [];
+            // The rows came anew with the mark: the pointer's row again.
+            const d2 = list.itemAtIndex(6);
+            const s2 = find(d2, "rowAction-star");
+            ev.mouseMove(d2, 40, d2.height / 2, -1, Qt.NoButton, Qt.NoModifier);
+            ev.mouseMove(s2, s2.width / 2, s2.height / 2, -1, Qt.NoButton, Qt.NoModifier);
+            check(Tips.text === "Unstar (s)" && s2.iconFilled, "a starred row's button is not Unstar, filled");
+            const ar = find(d2, "rowAction-archive");
+            ev.mouseMove(ar, ar.width / 2, ar.height / 2, -1, Qt.NoButton, Qt.NoModifier);
+            ev.mouseClick(ar, ar.width / 2, ar.height / 2, Qt.LeftButton, Qt.NoModifier, -1);
+            check(Mail.rows.every(r => r.id !== id) && same(sent, [
+                {
+                    type: "move",
+                    ids: [id],
+                    to: "archive",
+                    whole: true
+                }
+            ]), "archive sent " + JSON.stringify(sent));
+            check(Mail.current?.id === Mail.rows[2].id && MailMove.selected.length === 2, "archiving a row that isn't open moved the open one or the selection");
+            // Each button on the open row sends what its key sends.
+            const cur = list.itemAtIndex(2);
+            ev.mouseMove(cur, cur.width / 2, cur.height / 2, -1, Qt.NoButton, Qt.NoModifier);
+        }, () => {
+            const pairs = [["read", "u"], ["star", "s"], ["trash", "#"], ["archive", "e"]];
+            for (const [n, k] of pairs) {
+                // A toggle's key runs twice: the button then starts where the key did.
+                const twice = n === "read" || n === "star";
+                const want = n === "read" ? [
+                    {
+                        type: "mark",
+                        ids: [Mail.current.id],
+                        read: !!Mail.live(Mail.current).unread
+                    }
+                ] : n === "star" ? [
+                    {
+                        type: "mark",
+                        ids: [Mail.current.id],
+                        flagged: !Mail.live(Mail.current).flagged
+                    }
+                ] : [
+                    {
+                        type: "move",
+                        ids: Mail.threadIds(),
+                        to: n
+                    }
+                ];
+                sent = [];
+                view.key({
+                    text: k,
+                    key: 0,
+                    accepted: false
+                });
+                check(same(sent, want), "key " + k + " sent " + JSON.stringify(sent) + ", not " + JSON.stringify(want));
+                if (twice)
+                    view.key({
+                        text: k,
+                        key: 0,
+                        accepted: false
+                    });
+                else
+                    want[0].ids = Mail.threadIds();
+                const row = list.itemAtIndex(Mail.rows.findIndex(r => r.id === Mail.current.id));
+                ev.mouseMove(row, row.width / 2, row.height / 2, -1, Qt.NoButton, Qt.NoModifier);
+                const b = find(row, "rowAction-" + n);
+                sent = [];
+                ev.mouseClick(b, b.width / 2, b.height / 2, Qt.LeftButton, Qt.NoModifier, -1);
+                check(same(sent, want), "the " + n + " button sent " + JSON.stringify(sent) + ", not " + JSON.stringify(want));
+            }
+            // A key move shows the open row's actions, the pointer's row none.
+            view.key({
+                text: "j",
+                key: Qt.Key_J,
+                accepted: false
+            });
+            const open = list.itemAtIndex(Mail.rows.findIndex(r => r.id === Mail.current.id));
+            check(find(open, "rowAction-star")?.visible === true, "j did not show the open row's actions");
+            check(Mail.rows.every((r, i) => r.id === Mail.current.id || !find(list.itemAtIndex(i), "rowAction-star")?.visible), "another row shows its actions after j");
             console.log(fails.length === 0 ? "GALLERY OK list" : "GALLERY FAIL list: " + fails.join("; "));
             Qt.quit();
         }]
@@ -139,6 +267,13 @@ ShellRoot {
 
     TestEvent {
         id: ev
+    }
+    Connections {
+        target: MailLink
+        function onRequested(obj) {
+            if (obj.type === "mark" || obj.type === "move")
+                root.sent = root.sent.concat([obj]);
+        }
     }
 
     Timer {

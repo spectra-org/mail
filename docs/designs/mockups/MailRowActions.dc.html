@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quick actions on a mail row: RA1 (hover, keyboard, starred, unread, a selection)</title>
+<!-- Static HTML: open it in any browser. Mail decision M20 (done).
+     Real scale; sizes from the kit's Look.qml only. Catppuccin Macchiato. Every name, address and mail is made up. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;family=Rubik:wght@300;400;500&amp;display=block">
+<style>
+:root{--crust:#181926;--mantle:#1e2030;--cont:#1e2030;--surf:#24273a;--hi:#363a4f;--hi2:#494d64;--tx:#cad3f5;--tx2:#a5adcb;--tx3:#6e738d;
+  --pri:#8aadf4;--pric:#363f5c;--yel:#eed49f;--red:#ed8796;--grn:#a6da95;--pch:#f5a97f;--mve:#c6a0f6;--tea:#8bd5ca;--sky:#91d7e3;--hovrow:#2e3245}
+*{box-sizing:border-box}
+body{margin:0;background:var(--crust);font-family:Rubik,sans-serif;color:var(--tx);font-size:13px}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;line-height:1;font-size:20px;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';display:inline-block;vertical-align:middle}
+.ms.f{font-variation-settings:'FILL' 1}
+code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);border-radius:6px;padding:1px 6px}
+.board{width:1440px;padding:48px 60px 72px;display:flex;flex-direction:column;gap:36px}
+.intro h1{margin:0 0 8px;font-size:28px;font-weight:500}
+.intro p{margin:0 0 6px;font-size:15px;line-height:1.55;color:var(--tx2);max-width:1300px}
+.intro b{font-weight:500;color:var(--tx)}
+.decide{border:2px solid var(--grn);border-radius:17px;padding:16px 22px;background:var(--cont);display:flex;flex-direction:column;gap:6px;max-width:1300px}
+.decide>b{font:500 17px Rubik;color:var(--grn)}
+.decide>span{font:400 15px/1.55 Rubik;color:var(--tx)}
+.vt{display:flex;align-items:baseline;gap:12px}
+.vt .tag{font:500 15px Rubik;color:var(--crust);background:var(--grn);border-radius:8px;padding:3px 10px}
+.vt h2{margin:0;font:500 20px Rubik}
+.grid{display:grid;grid-template-columns:repeat(3,400px);gap:32px 40px}
+.cap{font:500 14px Rubik;color:var(--tx);margin-bottom:4px}
+.note{font:400 13px/1.5 Rubik;color:var(--tx2);margin-top:8px}
+.note b{color:var(--tx);font-weight:500}
+.pane{width:400px;background:var(--surf);border-radius:17px;outline:1px solid var(--hi);padding:8px 8px;display:flex;flex-direction:column;gap:2px;position:relative}
+.mr{height:76px;display:flex;gap:12px;padding:12px;border-radius:12px;position:relative;overflow:hidden}
+.mr.hov{background:var(--hovrow)}
+.mr.sel{background:var(--pric)}
+.av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:500 13px Rubik;color:var(--crust);flex:none}
+.c{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.t1{display:flex;align-items:center;gap:6px;height:20px}
+.from{font:400 14px Rubik;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u .from,.u .subj{font-weight:500}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--pri);flex:none}
+.time{margin-left:auto;font:400 12px Rubik;color:var(--tx3)}
+.u .time{color:var(--pri)}
+.subj{font:400 14px Rubik;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.u .subj{color:var(--tx)}
+.chip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;font:500 11px Rubik;background:var(--hi);flex:none}
+.snip{font:400 12px Rubik;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.star{color:var(--yel);font-size:16px}
+.acts{position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;gap:4px;padding:0 8px 0 24px}
+.hov .acts{background:linear-gradient(90deg,rgba(46,50,69,0) 0,var(--hovrow) 24px)}
+.sel .acts{background:linear-gradient(90deg,rgba(54,63,92,0) 0,var(--pric) 24px)}
+.ib{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--tx2)}
+.ib.on{background:rgba(202,211,245,.08)}
+.ib .ms.f{color:var(--yel)}
+.tip{position:absolute;padding:0 12px;height:28px;display:flex;align-items:center;border-radius:12px;background:var(--hi);font:500 12px Rubik;z-index:3;white-space:nowrap}
+.ann{position:absolute;font:400 12px Rubik;color:var(--pch)}
+</style>
+</head><body><div class="board">
+<div class="intro"><h1>Quick actions on a mail row</h1>
+<p>You (2026-12-23): <b>&ldquo;quick actions on hover over each mail row, like Proton Mail&rsquo;s list&rdquo;</b>: read/unread, trash, archive, snooze, star, at the right edge over the date. Each button runs what its key runs (<code>u</code> <code>#</code> <code>e</code> <code>s</code>), with the same toast and Undo (<code>z</code>); the tooltip names the key (from <code>[keys]</code>). A press on a button never opens, selects or drags the row.</p></div>
+<div class="decide"><b>RA1: built, the default (M20)</b><span>Four buttons, the row&rsquo;s full height, on the row&rsquo;s own colour with a short fade over the subject. <b>Snooze left out</b> (Bridge has none over IMAP; a local snooze is proposed in M20&rsquo;s Open). The rail and the narrow window keep the buttons: a row is never narrower than 384 px, ~150 px of sender and subject stay.</span></div>
+<div class="vt"><span class="tag">RA1</span><h2>The row in its states</h2></div>
+<div class="grid">
+
+<div><div class="cap">1 · Hover (an unread row)</div>
+<div class="pane">
+<div class="mr u hov"><div class="av" style="background:var(--mve)">ML</div><div class="c"><div class="t1"><span class="dot"></span><span class="from">Maya Lindqvist</span><span class="time">09:42</span></div><div class="t1"><span class="subj">Train tickets for Saturday</span><span class="chip" style="color:var(--mve)">Personal</span></div><div class="snip">I booked the 9:12 one, seats 41 and 42.</div></div>
+<div class="acts"><span class="ib"><span class="ms">mail</span></span><span class="ib"><span class="ms">delete</span></span><span class="ib on"><span class="ms">archive</span></span><span class="ib"><span class="ms">star</span></span></div></div>
+<div class="mr"><div class="av" style="background:var(--pch)">OB</div><div class="c"><div class="t1"><span class="from">Orbit Books</span><span class="time">08:30</span></div><div class="t1"><span class="subj">Your order has shipped</span><span class="chip" style="color:var(--pch)">Home</span></div><div class="snip">Order 20417 is on its way.</div></div></div>
+<div class="tip" style="left:262px;top:66px">Archive (e)</div>
+</div>
+<div class="note">An unread row: the plain envelope, <b>Mark read (u)</b>. The hover layer stays while the pointer is on a button.</div></div>
+
+<div><div class="cap">2 · Keyboard focus (after <code>j</code>)</div>
+<div class="pane">
+<div class="mr"><div class="av" style="background:var(--mve)">ML</div><div class="c"><div class="t1"><span class="from">Maya Lindqvist</span><span class="time">09:42</span></div><div class="t1"><span class="subj">Train tickets for Saturday</span><span class="chip" style="color:var(--mve)">Personal</span></div><div class="snip">I booked the 9:12 one, seats 41 and 42.</div></div></div>
+<div class="mr sel"><div class="av" style="background:var(--tea)">JB</div><div class="c"><div class="t1"><span class="from">Jonas Becker</span><span class="time">09:15</span></div><div class="t1"><span class="subj">Re: Q1 roadmap review</span><span class="chip" style="color:var(--tea)">Work</span></div><div class="snip">Agreed on the first two points.</div></div>
+<div class="acts"><span class="ib"><span class="ms">mark_email_unread</span></span><span class="ib"><span class="ms">delete</span></span><span class="ib"><span class="ms">archive</span></span><span class="ib"><span class="ms">star</span></span></div></div>
+</div>
+<div class="note">The open row shows them after <code>j</code>/<code>k</code> until the pointer moves over the list. Read now: the envelope with a dot, <b>Mark unread (u)</b>. <code>e</code>/<code>#</code> or the button open the next one.</div></div>
+
+<div><div class="cap">3 · Starred</div>
+<div class="pane">
+<div class="mr hov"><div class="av" style="background:var(--sky)">CO</div><div class="c"><div class="t1"><span class="from">Clara Ortiz</span><span class="time">Mon</span></div><div class="t1"><span class="subj">Photos from the hike</span><span class="ms f star">star</span><span class="chip" style="color:var(--mve)">Personal</span></div><div class="snip">Here are the ones from the ridge.</div></div>
+<div class="acts"><span class="ib"><span class="ms">mark_email_unread</span></span><span class="ib"><span class="ms">delete</span></span><span class="ib"><span class="ms">archive</span></span><span class="ib on"><span class="ms f">star</span></span></div></div>
+<div class="tip" style="left:300px;top:66px">Unstar (s)</div>
+</div>
+<div class="note">Starred: the star filled yellow, <b>Unstar (s)</b>.</div></div>
+
+<div><div class="cap">4 · Unread toggle</div>
+<div class="pane">
+<div class="mr hov"><div class="av" style="background:var(--pch)">OB</div><div class="c"><div class="t1"><span class="from">Orbit Books</span><span class="time">08:30</span></div><div class="t1"><span class="subj">Your order has shipped</span><span class="chip" style="color:var(--pch)">Home</span></div><div class="snip">Order 20417 is on its way.</div></div>
+<div class="acts"><span class="ib on"><span class="ms">mark_email_unread</span></span><span class="ib"><span class="ms">delete</span></span><span class="ib"><span class="ms">archive</span></span><span class="ib"><span class="ms">star</span></span></div></div>
+<div class="tip" style="left:180px;top:66px">Mark unread (u)</div>
+</div>
+<div class="note">A read row: the dot says it will mark unread. After the press the row turns bold and the button a plain envelope.</div></div>
+
+<div><div class="cap">5 · A selection (Ctrl-click), the pointer on one of it</div>
+<div class="pane">
+<div class="mr sel"><div class="av" style="background:var(--sky)">CO</div><div class="c"><div class="t1"><span class="from">Clara Ortiz</span><span class="time">Mon</span></div><div class="t1"><span class="subj">Photos from the hike</span><span class="ms f star">star</span><span class="chip" style="color:var(--mve)">Personal</span></div><div class="snip">Here are the ones from the ridge.</div></div>
+<div class="acts"><span class="ib"><span class="ms">mark_email_unread</span></span><span class="ib on"><span class="ms">delete</span></span><span class="ib"><span class="ms">archive</span></span><span class="ib"><span class="ms f">star</span></span></div></div>
+<div class="mr sel"><div class="av" style="background:var(--tea)">PN</div><div class="c"><div class="t1"><span class="from">Priya Natarajan</span><span class="time">Mon</span></div><div class="t1"><span class="subj">Design review notes</span><span class="ms f star">star</span><span class="chip" style="color:var(--tea)">Work</span></div><div class="snip">Notes from today attached.</div></div></div>
+<div class="tip" style="left:200px;top:66px">Move to trash (#)</div>
+</div>
+<div class="note">On the selected tint. <b>Only this row</b>, as the keys do (they act on the open conversation; the selection is for dragging); the selection stays.</div></div>
+
+<div><div class="cap">Not built: snooze</div>
+<div class="pane">
+<div class="mr hov" style="opacity:.55"><div class="av" style="background:var(--mve)">ML</div><div class="c"><div class="t1"><span class="from">Maya Lindqvist</span><span class="time">09:42</span></div><div class="t1"><span class="subj">Train tickets for Saturday</span></div><div class="snip">I booked the 9:12 one.</div></div>
+<div class="acts"><span class="ib"><span class="ms">mail</span></span><span class="ib"><span class="ms">delete</span></span><span class="ib"><span class="ms">archive</span></span><span class="ib on"><span class="ms">schedule</span></span><span class="ib"><span class="ms">star</span></span></div></div>
+</div>
+<div class="note">Where a clock would go (between archive and star) if a local snooze is decided (M20 Open: a Snoozed folder per account, woken by the service).</div></div>
+
+</div></div></body></html>
