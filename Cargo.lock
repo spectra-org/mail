@@ -602,7 +602,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1778,7 +1778,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -2064,6 +2064,7 @@ dependencies = [
  "spectra-accounts",
  "spectra-mail-core",
  "spectra-mail-fake",
+ "spectra-portal",
  "spectra-qsapp",
  "spectra-rt",
  "spectra-secret",
@@ -2104,6 +2105,16 @@ dependencies = [
  "serde_json",
  "spectra-rt",
  "tokio-util",
+]
+
+[[package]]
+name = "spectra-portal"
+version = "0.3.0"
+source = "git+https://github.com/spectra-org/kit?branch=master#ac1d9fe511618b3b0431ca36395fb83e90a73925"
+dependencies = [
+ "spectra-rt",
+ "tempfile",
+ "zbus",
 ]
 
 [[package]]
@@ -2266,7 +2277,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
