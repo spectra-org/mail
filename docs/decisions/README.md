@@ -14,7 +14,7 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 | M8 | [The looks: MW1 with a collapsible sidebar, MA1, MR1, MC1 for replies, MS2](M8-looks.md) | accepted |
 | M9 | [HTML mail: as close to the original as possible, themed dark/light](M9-html-mail.md) | accepted (its dark recolouring superseded by M14) |
 | M10 | [Organising mail: drag and drop, folders, inbox filters](M10-organising-mail.md) | accepted (DD2, QF1); folders proposed |
-| M11 | [Mail without Spectra: for friends on any desktop](M11-without-spectra.md) | proposed (3 built) |
+| M11 | [Mail without Spectra: for friends on any desktop](M11-without-spectra.md) | proposed (2 in M21, 3 built) |
 | M12 | [Proton sign-in in Mail: Mail drives Bridge over its gRPC (PA1b)](M12-proton-sign-in.md) | accepted |
 | M13 | [Contacts in compose: completion and groups from the Contacts app (CG3)](M13-contacts.md) | accepted |
 | M14 | [HTML colours and boxes: designed mail on its paper (HR1a) or adapted on demand (HR1c), plain mail themed, never unreadable; Load this time (RC1a); centred fixed columns](M14-html-colours.md) | accepted (its rich-text boxes and columns superseded by M15) |
@@ -24,6 +24,7 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 | M18 | [Drafts Bridge can take (only addresses in To/Cc/Bcc, the half-typed rest in private headers, the APPEND dated), a refused save not retried; Bridge's Recovered Messages hidden, our drafts' copies there removed](M18-draft-addresses.md) | accepted |
 | M20 | [Quick actions on a mail row (RA1): read/unread, trash, archive, star on hover and on the open row after a key move; snooze left out](M20-row-actions.md) | done |
 | M19 | [Senders as contacts: names and photos from Contacts, a contact card (CC1), Add to contacts (CA1); `lookup` and `add_address` on Contacts' socket](M19-contact-card.md) | accepted: CR1, CC1, CA1 (Contacts C3) |
+| M21 | [Easy install: Mail brings Contacts (on by default), a NixOS module in both repos, no follows needed, Mail the mailto: handler](M21-easy-install.md) | accepted |
 
 Accepted (you, 2026-12-22: "build it. as a separate repo ofc"): the picked variants only; what is parked stays parked, PA2 stays `researching`.
 
