@@ -174,7 +174,7 @@ pub fn paint(html: &str, sheet: &Sheet, look: &Look) -> String {
         close: String::new(),
     }];
     let tokens = markup::tokens(html);
-    let shares = columns::shares(&tokens);
+    let cells = columns::cells(&tokens);
     // Depth inside a hidden element.
     let mut skip = 0usize;
     for (i, t) in tokens.into_iter().enumerate() {
@@ -197,16 +197,32 @@ pub fn paint(html: &str, sheet: &Sheet, look: &Look) -> String {
                 let el = el_of(&name, &attrs);
                 let ancestors: Vec<&El> = stack[1..].iter().map(|f| &f.el).collect();
                 let mut d = decls_of(sheet, &ancestors, &el, &attrs);
-                if let Some(w) = shares.get(&i) {
-                    css::set(&mut d, "width", w);
+                let cell = cells.get(&i);
+                let mut attrs = attrs;
+                if let Some(c) = cell {
+                    attrs.retain(|(k, _)| k != "width");
+                    css::set(
+                        &mut d,
+                        "width",
+                        match c {
+                            columns::Cell::Column(_) => "100%",
+                            columns::Cell::Share(s) => s,
+                        },
+                    );
                 }
                 if hidden(&d) {
                     skip = usize::from(!void);
                     continue;
                 }
                 let parent = stack.last().expect("the root frame");
-                let (html, frame) = element::element(&name, attrs, d, el, parent, look);
+                let (html, mut frame) = element::element(&name, attrs, d, el, parent, look);
                 out.push_str(&html);
+                if let Some(columns::Cell::Column(w)) = cell {
+                    out.push_str(&format!(
+                        "<div style=\"max-width: {w}px; margin-left: auto; margin-right: auto\">"
+                    ));
+                    frame.close.insert_str(0, "</div>");
+                }
                 if !void {
                     stack.push(frame);
                 }

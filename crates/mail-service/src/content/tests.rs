@@ -109,11 +109,12 @@ fn buttons_and_boxes_stay_as_written() {
 #[test]
 fn wide_widths_become_maxima_and_held_pictures_collapse() {
     let b = run(&html::news(), DARK, false);
-    // The 600 px column narrows with the pane, centred; narrow cells keep theirs.
+    // The 600 px column narrows with the pane, centred; its two 276 px
+    // halves become halves.
     assert!(
         b.html.contains("width: 100%; max-width: 600px")
             && b.html.contains("margin-left: auto; margin-right: auto")
-            && b.html.contains("width=\"276\""),
+            && b.html.contains("width: 50%"),
         "{}",
         b.html
     );

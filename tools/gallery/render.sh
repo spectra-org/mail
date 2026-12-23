@@ -10,7 +10,8 @@
 # the service's real pipeline (cargo writes them first, GALLERY_HTML).
 # Isolated as the shell's gallery: a private
 # Xvfb (-nolisten unix, tools/lib/xvfb.sh), temporary XDG dirs, no D-Bus, no
-# service (SPECTRA_SOCKET points nowhere). GALLERY_ENTRY=list-probe.qml runs
+# service (SPECTRA_SOCKET points nowhere). GALLERY_ENTRY=html-probe.qml runs the
+# HTML probe (the demo's HTML mail in HtmlView; pages: Html). GALLERY_ENTRY=list-probe.qml runs
 # the list probe instead (input on the list; prints GALLERY OK or FAIL; a
 # build sandbox without GL sets QT_QUICK_BACKEND=software).
 # GALLERY_SCALE=2 renders at that

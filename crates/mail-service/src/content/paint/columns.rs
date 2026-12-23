@@ -1,8 +1,9 @@
-//! Fixed columns (M15): a mail's 600-650 px column between empty side
-//! cells, which a browser stretches alike to centre it. litehtml gives a
-//! table's spare width to its last auto column instead (the column ends
-//! up at the left), so the auto cells beside a wide fixed one get equal
-//! percentage shares.
+//! Fixed cell widths (M15) that would hold the layout wider than a narrow
+//! pane. A row's one wide cell (a mail's 600-650 px column between side
+//! cells) fills the row and holds its content in a centred block of at
+//! most its width; a row of pixel cells that add up to a wide layout
+//! (two 276 px halves) gets their shares in percent. Narrow cells
+//! (avatars, counts) beside text keep their width.
 
 use std::collections::HashMap;
 
@@ -10,6 +11,14 @@ use super::element::WIDE;
 use super::{attr, px};
 use crate::content::css;
 use crate::content::markup::{Tok, VOID};
+
+#[derive(Debug, PartialEq)]
+pub(super) enum Cell {
+    /// The row's column: full width, its content at most this wide.
+    Column(f32),
+    /// A share of its row, in percent.
+    Share(String),
+}
 
 fn width(attrs: &[(String, String)]) -> Option<String> {
     let style = css::parse(attr(attrs, "style"));
@@ -23,8 +32,26 @@ fn width(attrs: &[(String, String)]) -> Option<String> {
 /// inside it the walk is.
 type Row = (Vec<(usize, Option<String>)>, usize);
 
-/// Token index of a cell → the width it gets.
-pub(super) fn shares(tokens: &[Tok]) -> HashMap<usize, String> {
+fn row(cells: &[(usize, Option<String>)], out: &mut HashMap<usize, Cell>) {
+    let pixels: Vec<(usize, f32)> = cells
+        .iter()
+        .filter_map(|(i, w)| w.as_deref().and_then(px).map(|p| (*i, p)))
+        .collect();
+    let wide: Vec<&(usize, f32)> = pixels.iter().filter(|(_, p)| *p >= WIDE).collect();
+    if let [(i, p)] = wide[..] {
+        out.insert(*i, Cell::Column(*p));
+        return;
+    }
+    let sum: f32 = pixels.iter().map(|(_, p)| p).sum();
+    if sum >= WIDE && pixels.len() == cells.len() {
+        for (i, p) in pixels {
+            out.insert(i, Cell::Share(format!("{}%", (p / sum * 100.0).round())));
+        }
+    }
+}
+
+/// Token index of a cell → what its width becomes.
+pub(super) fn cells(tokens: &[Tok]) -> HashMap<usize, Cell> {
     let mut out = HashMap::new();
     let mut rows: Vec<Row> = Vec::new();
     for (i, t) in tokens.iter().enumerate() {
@@ -43,18 +70,7 @@ pub(super) fn shares(tokens: &[Tok]) -> HashMap<usize, String> {
             Tok::End(name) => {
                 if name == "tr" && rows.last().is_some_and(|(_, d)| *d == 0) {
                     let (cells, _) = rows.pop().unwrap_or_default();
-                    let fixed = cells
-                        .iter()
-                        .any(|(_, w)| w.as_deref().and_then(px).is_some_and(|w| w >= WIDE));
-                    let auto: Vec<usize> = cells
-                        .iter()
-                        .filter(|(_, w)| w.is_none())
-                        .map(|(i, _)| *i)
-                        .collect();
-                    if fixed && !auto.is_empty() {
-                        let share = format!("{}%", 100 / auto.len());
-                        out.extend(auto.into_iter().map(|i| (i, share.clone())));
-                    }
+                    row(&cells, &mut out);
                 } else if let Some((_, depth)) = rows.last_mut() {
                     *depth = depth.saturating_sub(1);
                 }
@@ -67,17 +83,24 @@ pub(super) fn shares(tokens: &[Tok]) -> HashMap<usize, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::shares;
+    use super::{Cell, cells};
     use crate::content::markup::tokens;
 
     #[test]
-    fn auto_cells_beside_a_column_share_the_rest() {
+    fn a_column_fills_its_row_pixel_halves_become_shares() {
         let h = r#"<table><tr><td>a</td><td width="650"><table><tr><td>in</td><td width="20">x</td></tr></table></td><td></td></tr></table>"#;
         let t = tokens(h);
-        let s = shares(&t);
-        assert_eq!(s.len(), 2, "{s:?}");
-        assert!(s.values().all(|w| w == "50%"));
-        let narrow = tokens(r#"<table><tr><td>a</td><td width="120">b</td></tr></table>"#);
-        assert!(shares(&narrow).is_empty());
+        let c = cells(&t);
+        assert_eq!(c.len(), 1, "{c:?}");
+        assert!(c.values().all(|w| *w == Cell::Column(650.0)));
+        let halves =
+            tokens(r#"<table><tr><td width="276">a</td><td width="276">b</td></tr></table>"#);
+        let c = cells(&halves);
+        assert!(
+            c.len() == 2 && c.values().all(|w| *w == Cell::Share("50%".into())),
+            "{c:?}"
+        );
+        let avatar = tokens(r#"<table><tr><td width="40">a</td><td>b</td></tr></table>"#);
+        assert!(cells(&avatar).is_empty());
     }
 }
