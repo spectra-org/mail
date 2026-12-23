@@ -129,6 +129,14 @@
             "h": 3900,
             "page": "mail",
             "title": "A group of Contacts in compose (Contacts C1, mirrored): CG1 chips at once, CG2 one chip, CG3 a chip that unfolds (picked); Send as Bcc"
+        },
+        "MailHtmlColours.dc.html": {
+            "x": 13680,
+            "y": 7600,
+            "w": 1880,
+            "h": 1600,
+            "page": "mail",
+            "title": "HTML mail colours, round 2: HR1a paper card (built), HR1b dimmed paper, HR1c recoloured; remote content RC1a (built), RC1b, RC1c"
         }
     },
     "order": [
@@ -147,7 +155,8 @@
         "MailBars.dc.html",
         "MailIcon.dc.html",
         "MailOneAccount.dc.html",
-        "ContactsCompose.dc.html"
+        "ContactsCompose.dc.html",
+        "MailHtmlColours.dc.html"
     ],
     "pages": [
         {

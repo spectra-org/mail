@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HTML mail colours, round 2: HR1a paper card (built), HR1b dimmed paper, HR1c full recolour; remote content RC1a/b/c</title>
+<!-- Static HTML: open it in any browser. Mail decision M13. Real scale; sizes from the kit's Look.qml only.
+     Catppuccin Macchiato. Every name, address and mail is made up (the booking mirrors the demo's fixture). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;family=Rubik:wght@300;400;500&amp;display=block">
+<style>
+:root{--crust:#181926;--mantle:#1e2030;--surf:#24273a;--hi:#363a4f;--hi2:#494d64;--tx:#cad3f5;--tx2:#a5adcb;--tx3:#6e738d;--pri:#8aadf4;--grn:#a6da95;--yel:#eed49f;--sc:#363a4f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--crust);font-family:Rubik,sans-serif;color:var(--tx);font-size:13px}
+.ms{font-family:'Material Symbols Rounded';font-size:20px;line-height:1;vertical-align:middle}
+.board{padding:48px 60px 72px;display:flex;flex-direction:column;gap:40px}
+h1{margin:0 0 8px;font-size:28px;font-weight:500}
+.intro p,.note{margin:0;font-size:15px;line-height:1.55;color:var(--tx2);max-width:1300px}
+.row{display:flex;gap:40px;flex-wrap:wrap}
+.var{display:flex;flex-direction:column;gap:12px}
+.vt{display:flex;gap:12px;align-items:baseline}
+.tag{font:500 15px Rubik;color:var(--crust);background:var(--pri);border-radius:8px;padding:3px 10px}
+.tag.rec{background:var(--grn)}
+.vt h2{margin:0;font:500 20px Rubik}
+.pane{width:560px;background:var(--surf);border-radius:17px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.from{font:500 13px Rubik}.from small{color:var(--tx3);font-weight:400}
+.banner{background:var(--hi);border-radius:12px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--tx2);font-size:12px}
+.btn{height:32px;border-radius:16px;padding:0 12px;display:inline-flex;align-items:center;font:500 13px Rubik;background:var(--pri);color:var(--crust)}
+.btn.t{background:#494d64;color:var(--tx)}
+.lnk{color:var(--pri);font-weight:500}
+.chip{border:1px solid var(--hi2);border-radius:16px;height:32px;padding:0 12px;display:inline-flex;gap:6px;align-items:center;font:500 12px Rubik;width:max-content}
+.paper{border-radius:17px;padding:16px;color:#1a1a1a}
+.mail h3{margin:0 0 8px;font:500 20px Rubik}
+.box{padding:12px 16px;margin:8px 0}
+.box div{display:flex;justify-content:space-between;padding:6px 0}
+.b1{display:inline-block;padding:10px 16px;font-weight:500;margin:4px 0}
+</style>
+</head>
+<body><div class="board">
+<div class="intro"><h1>HTML mail colours, round 2 (M13)</h1>
+<p>You (2026-12-23): "html rendering is broken and needs fixing, theming of the same needs fixing too": in the dark theme a booking mail's payment box was near-black text on the dark window, its buttons looked like a selection. The rule in every variant: no text below WCAG 4.5:1 on the background it is actually drawn on (tested on the demo's mail). Plain mails (no backgrounds of their own) always take the theme's colours. What differs is how a mail with its own design is shown in the dark theme.</p></div>
+
+<div class="row">
+<div class="var"><div class="vt"><span class="tag rec">HR1a</span><h2>Its own paper, as designed</h2><span style="color:var(--grn)">recommended, built</span></div>
+<div class="pane"><div class="chip"><span class="ms">draw</span>As designed</div>
+<div class="paper" style="background:#f5f5f5"><div class="mail" style="background:#fff;padding:16px"><h3>Deine Buchung ist bestätigt</h3>Hallo Sam, vielen Dank für deine Buchung.
+<div class="box" style="background:#f2f2f2"><b>Zahlungsinformationen</b><div><span style="color:#595959">Gesamtkosten</span><b>€ 187,66</b></div><div><span style="color:#595959">Insgesamt bezahlt</span><span>€ 0,00</span></div></div>
+<span class="b1" style="background:#006ce4;color:#fff">Jetzt bezahlen</span><br><span class="b1" style="border:1px solid #006ce4;color:#006ce4">Zahlungsangaben anzeigen</span></div></div></div>
+<p class="note" style="max-width:560px">Like Proton's web app and Apple Mail: the sender's design on its paper (the body's background, else white), a rounded card in the pane. Exactly what the sender tested; a bright card in a dark window.</p></div>
+
+<div class="var"><div class="vt"><span class="tag">HR1b</span><h2>Dimmed paper</h2></div>
+<div class="pane"><div class="chip"><span class="ms">draw</span>As designed, dimmed</div>
+<div class="paper" style="background:#f5f5f5;filter:brightness(.82)"><div class="mail" style="background:#fff;padding:16px"><h3>Deine Buchung ist bestätigt</h3>Hallo Sam, vielen Dank für deine Buchung.
+<div class="box" style="background:#f2f2f2"><b>Zahlungsinformationen</b><div><span style="color:#595959">Gesamtkosten</span><b>€ 187,66</b></div><div><span style="color:#595959">Insgesamt bezahlt</span><span>€ 0,00</span></div></div>
+<span class="b1" style="background:#006ce4;color:#fff">Jetzt bezahlen</span><br><span class="b1" style="border:1px solid #006ce4;color:#006ce4">Zahlungsangaben anzeigen</span></div></div></div>
+<p class="note" style="max-width:560px">HR1a with the whole card a little darker (an overlay in the window), easier on the eyes at night; colours shift slightly, contrast stays.</p></div>
+
+<div class="var"><div class="vt"><span class="tag">HR1c</span><h2>Recoloured to the theme</h2></div>
+<div class="pane"><div class="chip"><span class="ms">palette</span>Adapted to the theme</div>
+<div class="paper" style="background:#24273a;color:#cad3f5;padding:0"><div class="mail" style="background:#2b2f44;padding:16px"><h3>Deine Buchung ist bestätigt</h3>Hallo Sam, vielen Dank für deine Buchung.
+<div class="box" style="background:#363a4f"><b>Zahlungsinformationen</b><div><span style="color:#a5adcb">Gesamtkosten</span><b>€ 187,66</b></div><div><span style="color:#a5adcb">Insgesamt bezahlt</span><span>€ 0,00</span></div></div>
+<span class="b1" style="background:#3d6fd6;color:#fff">Jetzt bezahlen</span><br><span class="b1" style="border:1px solid #8aadf4;color:#8aadf4">Zahlungsangaben anzeigen</span></div></div></div>
+<p class="note" style="max-width:560px">Backgrounds and text inverted together (OKLCH lightness, hue kept), like Gmail's dark mode: fits the window, but a guess at the design (logos, brand colours, pictures with white edges); M9's first build, which broke on this mail.</p></div>
+</div>
+
+<div class="intro"><h1>Remote content (RC1)</h1><p>You: "the held back thing is stupid with 'always' needs a allow this time or something too". Narrow panes wrap the actions below the text.</p></div>
+<div class="row">
+<div class="var"><div class="vt"><span class="tag rec">RC1a</span><h2>Load this time + Always for this sender</h2><span style="color:var(--grn)">recommended, built</span></div>
+<div class="pane" style="width:480px"><div class="banner"><span class="ms">hide_image</span>Pictures held back (2): loading them can tell the sender you read this.<span class="btn">Load this time</span><span class="btn t">Always for this sender</span></div></div>
+<p class="note" style="max-width:480px">This mail only, not remembered (also not after a restart); the second button remembers the sender as before.</p></div>
+<div class="var"><div class="vt"><span class="tag">RC1b</span><h2>One button with a menu</h2></div>
+<div class="pane" style="width:480px"><div class="banner"><span class="ms">hide_image</span>Pictures held back (2).<span class="btn">Load pictures <span class="ms">arrow_drop_down</span></span></div></div>
+<p class="note" style="max-width:480px">The menu: This time / Always from this sender / Always from this domain. Compact, one more click for "always".</p></div>
+<div class="var"><div class="vt"><span class="tag">RC1c</span><h2>A quiet line</h2></div>
+<div class="pane" style="width:480px"><div class="banner" style="background:none;padding:0 4px"><span class="ms">hide_image</span>2 pictures held back · <span class="lnk">Load</span> · <span class="lnk">Always for this sender</span></div></div>
+<p class="note" style="max-width:480px">Links instead of buttons, no box: less weight above every newsletter.</p></div>
+</div>
+</div></body></html>

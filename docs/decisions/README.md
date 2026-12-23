@@ -13,10 +13,11 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 | M6 | [The mailbox model: labels in the core, unified and per-account views](M6-mailbox-model.md) | accepted |
 | M7 | ["Not Thunderbird": the principles](M7-not-thunderbird.md) | accepted |
 | M8 | [The looks: MW1 with a collapsible sidebar, MA1, MR1, MC1 for replies, MS2](M8-looks.md) | accepted |
-| M9 | [HTML mail: as close to the original as possible, themed dark/light](M9-html-mail.md) | accepted |
+| M9 | [HTML mail: as close to the original as possible, themed dark/light](M9-html-mail.md) | accepted (its dark recolouring superseded by M13) |
 | M10 | [Organising mail: drag and drop, folders, inbox filters](M10-organising-mail.md) | accepted (DD2, QF1); folders proposed |
 | M11 | [Mail without Spectra: for friends on any desktop](M11-without-spectra.md) | proposed (3 built) |
 | M12 | [Proton sign-in in Mail: Mail drives Bridge over its gRPC (PA1b)](M12-proton-sign-in.md) | accepted |
+| M13 | [HTML colours and boxes: designed mail on its paper (HR1a), plain mail themed, never unreadable; Load this time (RC1a)](M13-html-colours.md) | accepted |
 
 Accepted (you, 2026-12-22: "build it. as a separate repo ofc"): the picked variants only; what is parked stays parked, PA2 stays `researching`.
 
