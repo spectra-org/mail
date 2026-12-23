@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mail and Contacts: CC1 a contact card popover (recommended), CC2 side panel, CC3 inline; CR1 photo rows (recommended), CR2 a mark; CA1 one-press Add with Undo (recommended), CA2 a form</title>
+<!-- Static HTML: open it in any browser. Decision M19. Real scale; sizes from the kit's Look.qml only. Catppuccin Macchiato. Every name, address and photo is made up (the photos are drawn shapes). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;family=Rubik:wght@300;400;500&amp;display=block">
+<style>
+:root{--crust:#181926;--mantle:#1e2030;--cont:#1e2030;--surf:#24273a;--hi:#363a4f;--hi2:#494d64;--tx:#cad3f5;--tx2:#a5adcb;--tx3:#6e738d;
+  --pri:#8aadf4;--pric:#363f5c;--yel:#eed49f;--red:#ed8796;--grn:#a6da95;--pch:#f5a97f;--mve:#c6a0f6;--tea:#8bd5ca;--sky:#91d7e3;--hov:rgba(202,211,245,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--crust);font-family:Rubik,sans-serif;color:var(--tx);font-size:13px}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';display:inline-block;vertical-align:middle}
+code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);border-radius:6px;padding:1px 6px}
+.board{padding:48px 60px 72px;display:flex;flex-direction:column;gap:40px}
+.intro h1{margin:0 0 8px;font-size:28px;font-weight:500}
+.intro p{margin:0 0 6px;font-size:15px;line-height:1.55;color:var(--tx2);max-width:1300px}
+.intro b{font-weight:500;color:var(--tx)}
+.decide{border:2px solid var(--yel);border-radius:17px;padding:16px 22px;background:var(--cont);display:flex;flex-direction:column;gap:6px;max-width:1300px}
+.decide>b{font:500 17px Rubik;color:var(--yel)}
+.decide>span{font:400 15px/1.55 Rubik;color:var(--tx)}
+.var{display:flex;flex-direction:column;gap:12px}
+.vt{display:flex;align-items:baseline;gap:12px}
+.vt .tag{font:500 15px Rubik;color:var(--crust);background:var(--pri);border-radius:8px;padding:3px 10px}
+.vt .tag.rec{background:var(--grn)}
+.vt .tag.off{background:var(--hi2);color:var(--tx)}
+.vt h2{margin:0;font:500 20px Rubik}
+.vt .recl{font:500 13px Rubik;color:var(--grn)}
+.note{font:400 14px/1.55 Rubik;color:var(--tx2);max-width:1300px}
+.note b{color:var(--tx);font-weight:500}
+.row{display:flex;gap:32px;align-items:flex-start;flex-wrap:nowrap}
+.cap{font:500 13px Rubik;color:var(--tx3);margin-bottom:8px}
+/* window */
+.win{background:var(--surf);border-radius:17px;outline:1px solid var(--hi);overflow:hidden;display:flex;position:relative}
+.pane{display:flex;flex-direction:column;min-width:0;position:relative}
+.side{background:var(--mantle);display:flex;flex-direction:column;padding:16px 12px;gap:2px;flex:none}
+.side .sh{display:flex;align-items:center;gap:8px;padding:4px 8px 12px;font:500 15px Rubik}
+.btnc{display:flex;align-items:center;gap:8px;height:40px;border-radius:12px;background:var(--pric);color:var(--pri);font:500 13px Rubik;padding:0 16px;margin-bottom:12px}
+.btnc small,.kbd{margin-left:auto;font:400 11px Rubik;color:var(--tx3);border:1px solid var(--hi2);border-radius:6px;padding:1px 6px}
+.si{display:flex;align-items:center;gap:12px;height:32px;padding:0 10px;border-radius:12px;color:var(--tx2);font:400 13px Rubik;white-space:nowrap}
+.si.on{background:var(--pric);color:var(--tx)}
+.si .n{margin-left:auto;font:500 12px Rubik;color:var(--tx3)}
+.si.on .n,.si .n.u{color:var(--pri)}
+.grp{font:500 11px Rubik;color:var(--tx3);padding:14px 10px 6px;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.chip{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:10px;font:500 11px Rubik;flex:none;white-space:nowrap}
+/* list */
+.lh{display:flex;align-items:center;gap:8px;padding:16px 16px 8px}
+.lh h3{margin:0;font:500 17px Rubik}
+.lh .sub{font:400 12px Rubik;color:var(--tx3)}
+.search{display:flex;align-items:center;gap:8px;height:40px;margin:0 16px 8px;padding:0 12px;border-radius:12px;background:var(--hi);color:var(--tx3);font:400 13px Rubik}
+.day{font:500 11px Rubik;color:var(--tx3);padding:12px 20px 4px;text-transform:uppercase;letter-spacing:.04em}
+.mr{display:flex;gap:12px;padding:10px 12px 10px 8px;margin:0 8px;border-radius:12px;position:relative}
+.mr.sel{background:var(--pric)}
+.mr .bar{width:3px;border-radius:2px;flex:none;align-self:stretch}
+.mr .av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:500 13px Rubik;color:var(--crust);flex:none}
+.mr .c{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mr .t1{display:flex;align-items:center;gap:6px}
+.mr .from{font:400 13px Rubik;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr.u .from{font-weight:500;color:var(--tx)}
+.mr .time{margin-left:auto;font:400 11px Rubik;color:var(--tx3);white-space:nowrap}
+.mr.u .time{color:var(--pri)}
+.mr .subj{font:400 13px Rubik;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr.u .subj{color:var(--tx)}
+.mr .snip{font:400 12px Rubik;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr .cnt{font:500 11px Rubik;color:var(--tx3);border:1px solid var(--hi2);border-radius:8px;padding:0 5px}
+.mr .ud{width:8px;height:8px;border-radius:50%;background:var(--pri);flex:none}
+/* one-line rows (MW3) */
+.ml{display:flex;align-items:center;gap:12px;height:40px;padding:0 16px;margin:0 8px;border-radius:12px;white-space:nowrap}
+.ml.sel{background:var(--pric)}
+.ml .from{width:180px;flex:none;overflow:hidden;text-overflow:ellipsis;color:var(--tx2)}
+.ml.u .from{color:var(--tx);font-weight:500}
+.ml .s{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--tx3)}
+.ml .s b{font-weight:400;color:var(--tx2)}
+.ml.u .s b{color:var(--tx);font-weight:500}
+.ml .time{width:56px;text-align:right;color:var(--tx3);font-size:12px}
+/* reader */
+.rh{padding:20px 24px 12px;display:flex;flex-direction:column;gap:8px}
+.rh h2{margin:0;font:500 17px/1.3 Rubik}
+.acts{display:flex;gap:4px;align-items:center}
+.ib{width:32px;height:32px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center}
+.ib.on{background:var(--hi)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:16px;background:var(--hi);font:500 13px Rubik;color:var(--tx);white-space:nowrap}
+.btn.p{background:var(--pri);color:var(--crust)}
+.btn.t{background:transparent;color:var(--pri)}
+.msg{margin:0 16px 8px;border-radius:17px;background:var(--cont);padding:14px 16px}
+.msg.col{padding:10px 16px;display:flex;align-items:center;gap:12px}
+.msg .mh{display:flex;align-items:center;gap:12px}
+.msg .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.msg .who b{font:500 13px Rubik}
+.msg .who span{font:400 12px Rubik;color:var(--tx3)}
+.msg .body{font:400 13px/1.6 Rubik;color:var(--tx);padding:12px 0 4px 44px}
+.msg .body p{margin:0 0 10px}
+.att{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:12px;background:var(--hi);font:400 12px Rubik;margin-right:8px}
+.banner{display:flex;align-items:center;gap:8px;margin:0 16px 8px;padding:8px 12px;border-radius:12px;background:var(--hi);font:400 12px Rubik;color:var(--tx2)}
+.foot{position:absolute;left:0;right:0;bottom:0;height:28px;display:flex;align-items:center;gap:16px;padding:0 16px;font:400 11px Rubik;color:var(--tx3);border-top:1px solid var(--hi)}
+.foot b{font-weight:500;color:var(--tx2)}
+.ann{position:absolute;font:500 12px Rubik;color:var(--yel);background:rgba(24,25,38,.92);border:1px dashed var(--yel);border-radius:8px;padding:4px 8px;white-space:nowrap;z-index:5}
+.field{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:12px;background:var(--hi);font:400 13px Rubik;color:var(--tx)}
+.field.ph{color:var(--tx3)}
+.flab{font:500 12px Rubik;color:var(--tx2);margin:12px 0 6px}
+.menu{position:absolute;background:var(--hi);border-radius:17px;padding:8px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:6}
+.menu .mi{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border-radius:12px;font:400 13px Rubik}
+.menu .mi.on{background:var(--hi2)}
+.menu .mi small{display:block;font:400 11px Rubik;color:var(--tx3)}
+.ok{color:var(--grn)}
+.pane>*,.side>*{flex-shrink:0}
+.pane,.side{overflow:hidden}
+.win.hasfoot>.pane,.win.hasfoot>.side{height:calc(100% - 28px)}
+.vt .tag.pick{background:var(--grn)}
+.vt .pickl{font:500 13px Rubik;color:var(--grn)}
+.vt .offl{font:500 13px Rubik;color:var(--tx3)}
+.decide.picked{border-color:var(--grn)}
+.decide.picked>b{color:var(--grn)}
+.board{width:1440px}
+</style>
+<style>
+.ghost{position:absolute;display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:16px;background:var(--pri);color:var(--crust);font:500 13px Rubik;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:7}
+.si.drop{background:var(--pric);outline:2px solid var(--pri);color:var(--tx)}
+.si.dim{opacity:.35}
+.snack{position:absolute;left:50%;transform:translateX(-50%);bottom:44px;display:flex;align-items:center;gap:16px;height:44px;padding:0 8px 0 16px;border-radius:12px;background:var(--hi2);font:400 13px Rubik;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap}
+.selbar{display:flex;align-items:center;gap:6px;height:40px;margin:0 16px 8px;padding:0 6px 0 12px;border-radius:12px;background:var(--pric);font:500 13px Rubik}
+.cb{width:18px;height:18px;border-radius:5px;border:2px solid var(--tx3);flex:none;margin-top:7px}
+.cb.on{background:var(--pri);border-color:var(--pri)}
+.qf{display:flex;gap:6px;padding:0 16px 8px;flex-wrap:nowrap}
+.qf .c{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:14px;border:1px solid var(--hi2);font:400 12px Rubik;color:var(--tx2);white-space:nowrap}
+.qf .c.on{background:var(--pric);border-color:var(--pric);color:var(--tx)}
+.tabs{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--hi);margin-bottom:6px}
+.tabs .t{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;font:500 13px Rubik;color:var(--tx3);border-bottom:2px solid transparent}
+.tabs .t.on{color:var(--pri);border-color:var(--pri)}
+.tabs .t .n{font:500 11px Rubik;color:var(--crust);background:var(--pri);border-radius:8px;padding:0 5px}
+.pal{position:absolute;width:420px;background:var(--hi);border-radius:17px;padding:8px;box-shadow:0 16px 40px rgba(0,0,0,.55);z-index:6}
+.port{font:400 12px/1.5 ui-monospace,monospace;background:var(--mantle);border:1px solid var(--hi);border-radius:12px;padding:12px 16px;white-space:pre;color:var(--tx2)}
+.lock{font-size:14px;color:var(--tx3);margin-left:auto}
+</style>
+<style>
+.lc{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;font:500 11px Rubik;background:var(--hi);white-space:nowrap;flex:none}
+.lc .d{width:8px;height:8px;border-radius:50%}
+.lc .x{font-size:13px;color:var(--tx3);margin-left:2px}
+.ldot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.sub2 .si{padding-left:34px;height:28px}
+.snack{position:absolute;left:50%;transform:translateX(-50%);bottom:20px;display:flex;align-items:center;gap:16px;height:44px;padding:0 8px 0 16px;border-radius:12px;background:var(--hi2);font:400 13px Rubik;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap;z-index:9}
+/* fake photos: soft portraits, no real people */
+.ph{border-radius:50%;flex:none;position:relative;overflow:hidden}
+.ph.a{background:radial-gradient(circle at 50% 38%,#f0c6a8 0 22%,transparent 23%),radial-gradient(ellipse at 50% 100%,#5b6fa8 0 45%,transparent 46%),radial-gradient(circle at 50% 30%,#6b4a3a 0 32%,transparent 33%),linear-gradient(160deg,#8aa6c9,#c7d6e8)}
+.ph.b{background:radial-gradient(circle at 50% 40%,#d9a888 0 22%,transparent 23%),radial-gradient(ellipse at 50% 100%,#3f6b55 0 45%,transparent 46%),radial-gradient(circle at 50% 30%,#2b2b33 0 30%,transparent 31%),linear-gradient(200deg,#e3c98f,#b89d67)}
+.ph.d{background:radial-gradient(circle at 50% 40%,#e8bfa0 0 22%,transparent 23%),radial-gradient(ellipse at 50% 100%,#9a4b5e 0 45%,transparent 46%),radial-gradient(circle at 50% 28%,#c99a4a 0 33%,transparent 34%),linear-gradient(180deg,#9fc4b8,#d7e8de)}
+.mark{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--pric);color:var(--pri);flex:none}
+.mark .ms{font-size:12px}
+.lnk{color:var(--tx);text-decoration:underline;text-decoration-color:var(--hi2);text-underline-offset:3px}
+.lnk.on{background:var(--pric);border-radius:6px;padding:1px 4px;text-decoration:none}
+/* the card */
+.card{width:320px;background:var(--cont);border-radius:17px;outline:1px solid var(--hi2);box-shadow:0 12px 32px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden}
+.card .top{display:flex;gap:14px;align-items:center;padding:18px 18px 12px}
+.card .top .nm{font:500 17px Rubik}
+.card .top .co{font:400 12px Rubik;color:var(--tx3);margin-top:2px}
+.card .addrs{display:flex;flex-direction:column;gap:2px;padding:0 10px 10px}
+.card .ad{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:12px;font:400 13px Rubik;color:var(--tx2)}
+.card .ad.this{background:var(--pric);color:var(--tx)}
+.card .ad .t{margin-left:auto;font:500 11px Rubik;color:var(--pri)}
+.card .ad .k{font:400 11px Rubik;color:var(--tx3);width:40px;flex:none}
+.card .sent{font:400 12px Rubik;color:var(--tx3);padding:0 20px 10px}
+.card .ca{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 14px;border-top:1px solid var(--hi)}
+.card .ca .btn{height:30px;padding:0 12px;font-size:12px}
+.card .ca .btn.t{padding:0 8px}
+.av0{border-radius:50%;display:flex;align-items:center;justify-content:center;font:500 15px Rubik;color:var(--crust);flex:none}
+.pop{position:absolute;z-index:8}
+.pop:before{content:"";position:absolute;left:28px;top:-7px;width:14px;height:14px;background:var(--cont);transform:rotate(45deg);border-left:1px solid var(--hi2);border-top:1px solid var(--hi2)}
+.side2{width:300px;flex:none;background:var(--mantle);border-left:1px solid var(--hi);display:flex;flex-direction:column}
+.inl{margin:4px 0 4px 44px;border-radius:14px;background:var(--hi);padding:12px 14px;display:flex;gap:14px;align-items:flex-start}
+.fl{display:flex;flex-direction:column;gap:4px;padding:0 18px 10px}
+.fl label{font:500 11px Rubik;color:var(--tx3)}
+.fl .in{height:36px;border-radius:12px;background:var(--hi);display:flex;align-items:center;padding:0 12px;font:400 13px Rubik;color:var(--tx)}
+.fl .in.f{outline:2px solid var(--pri)}
+.two{display:flex;gap:8px}.two>.fl{flex:1;padding:0}
+.pk{display:flex;flex-direction:column;gap:2px;padding:0 10px 10px}
+.pk .cr{height:44px}
+.msg .who b .lnk{font:500 13px Rubik;color:var(--tx)}
+.msg .who .ms{font-family:"Material Symbols Rounded";font-size:16px}
+.cr{display:flex;align-items:center;gap:12px;height:48px;padding:0 12px;border-radius:12px}
+.cr.sel{background:var(--pric)}
+.cr .c{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cr .nm{font:400 13px Rubik;color:var(--tx)}
+.cr .em{font:400 12px Rubik;color:var(--tx3)}
+.flaw{color:var(--red);font-weight:500}
+</style>
+</head>
+<body>
+<div class="board">
+<div class="intro">
+<h1>Senders as contacts: names and photos, the contact card, Add to contacts</h1>
+<p>Mail asks the <b>Contacts</b> app (its socket, contacts C1/C2) who a sender or recipient is. A known address shows the contact's name and photo; a click on any sender or recipient opens a <b>contact card</b> with the address this mail came from marked and the actions <b>Write</b>, <b>Copy address</b>, <b>Search mail</b>, <b>Open in Contacts</b>. An unknown address gets the same card with <b>Add to contacts</b> and <b>Add to existing contact</b>. Without Contacts: initials, header names, the card without Add and Open. Decision <b>M19</b>. Window 1280 × 800, list 400 px, rows 76 px, avatars 32 px, sizes from Look.qml.</p>
+</div>
+<div class="decide"><b>To pick</b><span>CC1, CC2 or CC3 (the card) · CR1 or CR2 (the list row) · CA1 or CA2 (adding). Recommended: <b>CC1</b>, <b>CR1</b>, <b>CA1</b>.</span></div>
+
+<!-- ============ CR ============ -->
+<div class="row">
+<div class="var">
+<div class="vt"><span class="tag rec">CR1</span><h2>Photo avatar and the contact's name</h2><span class="recl">recommended</span></div>
+<div class="win" style="width:400px;height:420px"><div class="pane" style="width:400px">
+<div class="lh"><h3>Inbox</h3><span class="sub">Personal · Work</span></div>
+<div class="day">Today</div>
+<div class="mr u sel"><div class="bar" style="background:var(--mve)"></div><div class="ph a" style="width:32px;height:32px"></div><div class="c"><div class="t1"><span class="from">Maya Lindqvist</span><span class="time">10:42</span></div><div class="subj">Studio photos for the flyer</div><div class="snip">Here are the four we liked, the second one maybe cropped…</div></div></div>
+<div class="mr u"><div class="bar" style="background:var(--tea)"></div><div class="av" style="background:var(--yel)">ER</div><div class="c"><div class="t1"><span class="from">Elena Rossi</span><span class="time">09:15</span></div><div class="subj">Choir rehearsal moved to Thursday</div><div class="snip">Dear all, the hall is booked on Wednesday, so…</div></div></div>
+<div class="mr"><div class="bar" style="background:var(--mve)"></div><div class="ph b" style="width:32px;height:32px"></div><div class="c"><div class="t1"><span class="from">Tomás Ferreira</span><span class="time">08:03</span></div><div class="subj">Re: bike trip</div><div class="snip">Saturday works, I'll bring the second helmet</div></div></div>
+<div class="day">Yesterday</div>
+<div class="mr"><div class="bar" style="background:var(--tea)"></div><div class="av" style="background:var(--grn)">JP</div><div class="c"><div class="t1"><span class="from">Jun Park</span><span class="time">Tue</span></div><div class="subj">Invoice 2026-118</div><div class="snip">Attached is the invoice for November</div></div></div>
+</div></div>
+<div class="note" style="max-width:400px"><b>Note:</b> the row is the one built today; only the avatar becomes the photo (C2's thumbnail) and the name the contact's ("M. Lindqvist" in the header reads "Maya Lindqvist"). Jun Park is a contact without a photo: initials from the contact's name. While sharing: initials, no photo.<br><span class="flaw">Flaw:</span> a contact without a photo looks like a stranger; only the card tells them apart.</div>
+</div>
+
+<div class="var">
+<div class="vt"><span class="tag">CR2</span><h2>Initials kept, a small contact mark</h2></div>
+<div class="win" style="width:400px;height:420px"><div class="pane" style="width:400px">
+<div class="lh"><h3>Inbox</h3><span class="sub">Personal · Work</span></div>
+<div class="day">Today</div>
+<div class="mr u sel"><div class="bar" style="background:var(--mve)"></div><div class="av" style="background:var(--mve)">ML</div><div class="c"><div class="t1"><span class="from">Maya Lindqvist</span><span class="mark"><span class="ms">person</span></span><span class="time">10:42</span></div><div class="subj">Studio photos for the flyer</div><div class="snip">Here are the four we liked, the second one maybe cropped…</div></div></div>
+<div class="mr u"><div class="bar" style="background:var(--tea)"></div><div class="av" style="background:var(--yel)">ER</div><div class="c"><div class="t1"><span class="from">Elena Rossi</span><span class="time">09:15</span></div><div class="subj">Choir rehearsal moved to Thursday</div><div class="snip">Dear all, the hall is booked on Wednesday, so…</div></div></div>
+<div class="mr"><div class="bar" style="background:var(--mve)"></div><div class="av" style="background:var(--sky)">TF</div><div class="c"><div class="t1"><span class="from">Tomás Ferreira</span><span class="mark"><span class="ms">person</span></span><span class="time">08:03</span></div><div class="subj">Re: bike trip</div><div class="snip">Saturday works, I'll bring the second helmet</div></div></div>
+<div class="day">Yesterday</div>
+<div class="mr"><div class="bar" style="background:var(--tea)"></div><div class="av" style="background:var(--grn)">JP</div><div class="c"><div class="t1"><span class="from">Jun Park</span><span class="mark"><span class="ms">person</span></span><span class="time">Tue</span></div><div class="subj">Invoice 2026-118</div><div class="snip">Attached is the invoice for November</div></div></div>
+</div></div>
+<div class="note" style="max-width:400px"><b>Note:</b> the list stays as it is, a quiet mark says "in your contacts" for every known sender, photo or not; photos only in the conversation and the card.<br><span class="flaw">Flaw:</span> one more glyph on most rows (most mail you read is from contacts), and the photo you asked for is not in the list.</div>
+</div>
+</div>
+
+<!-- ============ CC ============ -->
+<div class="var">
+<div class="vt"><span class="tag rec">CC1</span><h2>A popover from the sender's name</h2><span class="recl">recommended</span></div>
+<div class="row">
+<div><div class="cap">Known sender: Maya Lindqvist, the mail from her work address</div>
+<div class="win" style="width:760px;height:480px"><div class="pane" style="width:760px">
+<div class="rh"><h2>Studio photos for the flyer</h2><div class="acts"><span class="chip" style="background:rgba(198,160,246,.18);color:var(--mve)"><span class="dot" style="background:var(--mve);width:6px;height:6px"></span>Personal</span></div></div>
+<div class="msg"><div class="mh"><div class="ph a" style="width:32px;height:32px"></div><div class="who"><b><span class="lnk">Maya Lindqvist</span></b><span>to me, <span class="lnk">Tomás Ferreira</span> · 10:42</span></div></div>
+<div class="body"><p>Hi! Here are the four we liked, the second one maybe cropped a bit at the top.</p><p>Can you send them on to the printer by Friday?</p></div></div>
+</div>
+<div class="pop" style="left:70px;top:146px"><div class="card">
+<div class="top"><div class="ph a" style="width:56px;height:56px"></div><div><div class="nm">Maya Lindqvist</div><div class="co">Nordlicht Studio · Photographer</div></div></div>
+<div class="addrs">
+<div class="ad this"><span class="k">work</span>maya@nordlicht.example<span class="t">this mail</span></div>
+<div class="ad"><span class="k">home</span>maya.l@mailbox.example</div>
+</div>
+<div class="sent">Sent as "M. Lindqvist"</div>
+<div class="ca"><span class="btn p"><span class="ms" style="font-size:16px">edit</span>Write</span><span class="btn"><span class="ms" style="font-size:16px">content_copy</span>Copy</span><span class="btn"><span class="ms" style="font-size:16px">search</span>Mail from her</span><span class="btn t"><span class="ms" style="font-size:16px">open_in_new</span>Open in Contacts</span></div>
+</div></div>
+</div></div>
+<div><div class="cap">Unknown sender: the same card, Add instead of Open</div>
+<div class="card">
+<div class="top"><div class="av0" style="width:56px;height:56px;background:var(--yel)">ER</div><div><div class="nm">Elena Rossi</div><div class="co">Not in your contacts</div></div></div>
+<div class="addrs"><div class="ad this">elena.rossi@verein.example<span class="t">this mail</span></div></div>
+<div class="ca"><span class="btn p"><span class="ms" style="font-size:16px">person_add</span>Add to contacts</span><span class="btn"><span class="ms" style="font-size:16px">group_add</span>Add to existing…</span><span class="btn"><span class="ms" style="font-size:16px">edit</span>Write</span><span class="btn"><span class="ms" style="font-size:16px">content_copy</span>Copy</span><span class="btn"><span class="ms" style="font-size:16px">search</span>Mail from</span></div>
+</div>
+<div class="cap" style="margin-top:24px">Without Contacts (not installed, or too old)</div>
+<div class="card">
+<div class="top"><div class="av0" style="width:56px;height:56px;background:var(--mve)">ML</div><div><div class="nm">M. Lindqvist</div><div class="co">maya@nordlicht.example</div></div></div>
+<div class="ca"><span class="btn p"><span class="ms" style="font-size:16px">edit</span>Write</span><span class="btn"><span class="ms" style="font-size:16px">content_copy</span>Copy</span><span class="btn"><span class="ms" style="font-size:16px">search</span>Mail from</span></div>
+</div>
+</div>
+</div>
+<div class="note"><b>Note:</b> what Outlook and Proton do: a press on a name (sender or recipient) opens a 320 px card anchored to it; Esc or a press outside closes it. The address the mail came from is marked among the contact's addresses ("this mail"), the header's own name stays as "Sent as". Nothing in the reader moves. <span class="flaw">Flaw:</span> it covers the start of the mail while open, and a popover is one more floating surface to keep inside the window's edges.</div>
+</div>
+
+<div class="row">
+<div class="var">
+<div class="vt"><span class="tag">CC2</span><h2>A side panel beside the conversation</h2></div>
+<div class="win" style="width:780px;height:440px"><div class="pane" style="width:480px">
+<div class="rh"><h2>Studio photos for the flyer</h2></div>
+<div class="msg"><div class="mh"><div class="ph a" style="width:32px;height:32px"></div><div class="who"><b><span class="lnk on">Maya Lindqvist</span></b><span>to me, Tomás Ferreira · 10:42</span></div></div>
+<div class="body"><p>Hi! Here are the four we liked, the second one maybe cropped a bit at the top.</p><p>Can you send them on to the printer by Friday?</p></div></div>
+</div>
+<div class="side2">
+<div style="display:flex;justify-content:flex-end;padding:8px 8px 0"><span class="ib"><span class="ms" style="font-size:18px;color:var(--tx3)">close</span></span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 0 14px"><div class="ph a" style="width:72px;height:72px"></div><div style="font:500 17px Rubik">Maya Lindqvist</div><div style="font:400 12px Rubik;color:var(--tx3)">Nordlicht Studio · Photographer</div></div>
+<div class="card" style="width:auto;box-shadow:none;outline:none;background:transparent">
+<div class="addrs"><div class="ad this"><span class="k">work</span>maya@nordlicht.example</div><div class="ad"><span class="k">home</span>maya.l@mailbox.example</div></div>
+<div class="ca"><span class="btn p">Write</span><span class="btn">Copy</span><span class="btn">Mail from her</span><span class="btn t">Open in Contacts</span></div>
+</div></div>
+</div>
+<div class="note" style="max-width:780px"><b>Note:</b> the card as a 300 px panel at the reader's right, stays open while you read and follows the selected message's sender. <span class="flaw">Flaw:</span> at 1280 px with the sidebar open the reader shrinks to ~480 px, too narrow for HTML mail (M15's fixed columns); below 820 px (one pane) it has nowhere to go.</div>
+</div>
+<div class="var">
+<div class="vt"><span class="tag">CC3</span><h2>Inline, under the message header</h2></div>
+<div class="win" style="width:760px;height:440px"><div class="pane" style="width:760px">
+<div class="rh"><h2>Studio photos for the flyer</h2></div>
+<div class="msg"><div class="mh"><div class="ph a" style="width:32px;height:32px"></div><div class="who"><b><span class="lnk on">Maya Lindqvist</span> <span class="ms" style="font-size:16px;color:var(--tx3)">expand_less</span></b><span>to me, Tomás Ferreira · 10:42</span></div></div>
+<div class="inl"><div class="ph a" style="width:48px;height:48px"></div><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div style="font:500 13px Rubik">Maya Lindqvist <span style="font-weight:400;color:var(--tx3)">· Nordlicht Studio</span></div><div style="font:400 12px Rubik;color:var(--tx2)"><span class="lnk on">maya@nordlicht.example</span> (this mail) · maya.l@mailbox.example</div><div style="display:flex;gap:6px;margin-top:4px"><span class="btn p" style="height:28px;font-size:12px">Write</span><span class="btn" style="height:28px;font-size:12px">Copy</span><span class="btn" style="height:28px;font-size:12px">Mail from her</span><span class="btn t" style="height:28px;font-size:12px">Open in Contacts</span></div></div></div>
+<div class="body"><p>Hi! Here are the four we liked, the second one maybe cropped a bit at the top.</p><p>Can you send them on to the printer by Friday?</p></div></div>
+</div></div>
+<div class="note" style="max-width:760px"><b>Note:</b> the name folds open a box between the header and the text, in the message card itself (like Gmail's "show details"). <span class="flaw">Flaw:</span> it pushes the mail down, and in a thread every card can open its own; recipients in the To line have no good place for it.</div>
+</div>
+</div>
+
+<!-- ============ CA ============ -->
+<div class="row">
+<div class="var">
+<div class="vt"><span class="tag rec">CA1</span><h2>One press, Undo in a toast</h2><span class="recl">recommended</span></div>
+<div class="win" style="width:760px;height:500px"><div class="pane" style="width:760px">
+<div class="rh"><h2>Choir rehearsal moved to Thursday</h2></div>
+<div class="msg"><div class="mh"><div class="av0" style="width:32px;height:32px;background:var(--yel);font-size:13px">ER</div><div class="who"><b><span class="lnk">Elena Rossi</span></b><span>to choir@verein.example · 09:15</span></div></div>
+<div class="body"><p>Dear all, the hall is booked on Wednesday, so we meet on Thursday at 19:30.</p></div></div>
+<div class="pop" style="left:70px;top:132px"><div class="card">
+<div class="top"><div class="av0" style="width:56px;height:56px;background:var(--yel)">ER</div><div><div class="nm">Elena Rossi</div><div class="co">In Contacts · Personal</div></div></div>
+<div class="addrs"><div class="ad this">elena.rossi@verein.example<span class="t">this mail</span></div></div>
+<div class="ca"><span class="btn p">Write</span><span class="btn">Copy</span><span class="btn">Mail from her</span><span class="btn t">Open in Contacts</span></div>
+</div></div>
+<div class="snack">Added Elena Rossi to Contacts<span class="btn t">Undo</span><span class="btn t">Edit in Contacts</span></div>
+</div></div>
+<div class="note" style="max-width:760px"><b>Note:</b> "Add to contacts" makes the contact at once in Contacts' default book (<code>default_book</code>, else the first writable), first and last name split from the header name; the card turns into the known card and the toast offers Undo (8 s, deletes it again) and Edit in Contacts. <span class="flaw">Flaw:</span> a poor header name ("noreply", "Amazon.de", "ROSSI Elena") goes in as it is; no choice of book with two writable ones.</div>
+</div>
+<div class="var">
+<div class="vt"><span class="tag">CA2</span><h2>A small form first</h2></div>
+<div class="card" style="box-shadow:none">
+<div class="top" style="padding-bottom:6px"><div style="font:500 15px Rubik">Add to contacts</div></div>
+<div class="fl"><div class="two"><div class="fl"><label>First name</label><div class="in f">Elena</div></div><div class="fl"><label>Last name</label><div class="in">Rossi</div></div></div></div>
+<div class="fl"><label>Email</label><div class="in" style="color:var(--tx2)">elena.rossi@verein.example</div></div>
+<div class="fl"><label>Address book</label><div class="in">Personal (Nextcloud)<span class="ms" style="margin-left:auto;color:var(--tx3)">expand_more</span></div></div>
+<div class="ca" style="justify-content:flex-end"><span class="btn t">Cancel</span><span class="btn p">Add</span></div>
+</div>
+<div class="note" style="max-width:320px"><b>Note:</b> the card turns into this form; Enter adds. The book picker shows only with two or more writable books.<br><span class="flaw">Flaw:</span> one more step for the common case where the header name is right.</div>
+</div>
+<div class="var">
+<div class="vt"><span class="tag off">both</span><h2>Add to existing contact</h2></div>
+<div class="card" style="box-shadow:none">
+<div class="top" style="padding-bottom:6px"><div style="font:500 15px Rubik">Add elena.rossi@verein.example to…</div></div>
+<div class="fl"><div class="in f"><span class="ms" style="font-size:18px;color:var(--tx3);margin-right:8px">search</span>elena</div></div>
+<div class="pk">
+<div class="cr sel"><div class="ph d" style="width:32px;height:32px"></div><div class="c"><span class="nm">Elena Rossi</span><span class="em">elena@rossi-family.example</span></div></div>
+<div class="cr"><div class="av0" style="width:32px;height:32px;background:var(--sky);font-size:12px">EB</div><div class="c"><span class="nm">Elena Brandt</span><span class="em">e.brandt@mailbox.example</span></div></div>
+</div>
+<div class="ca" style="justify-content:flex-end"><span class="btn t">Cancel</span><span class="btn p">Add address</span></div>
+</div>
+<div class="note" style="max-width:320px"><b>Note:</b> people from Contacts' <code>complete</code>; the pick gets the address as one more email (<code>add_address</code>, a CardDAV write like any edit). A read-only book's contacts are greyed. Same in CA1 and CA2.</div>
+</div>
+</div>
+</div>
+</body>
+</html>

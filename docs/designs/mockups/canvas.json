@@ -161,6 +161,14 @@
             "h": 1100,
             "page": "mail",
             "title": "Quick actions on a row: RA1 read/unread, trash, archive, star on hover and after j (built); snooze left out"
+        },
+        "MailContacts.dc.html": {
+            "x": 1520,
+            "y": 14980,
+            "w": 1680,
+            "h": 2960,
+            "page": "mail",
+            "title": "Senders as contacts: CC1 a contact card popover (recommended), CC2 side panel, CC3 inline; CR1 photo rows (recommended), CR2 a mark; CA1 one-press Add with Undo (recommended), CA2 a form; Add to existing"
         }
     },
     "order": [
@@ -183,7 +191,8 @@
         "MailHtmlColours.dc.html",
         "MailCategories.dc.html",
         "MailSpell.dc.html",
-        "MailRowActions.dc.html"
+        "MailRowActions.dc.html",
+        "MailContacts.dc.html"
     ],
     "pages": [
         {
