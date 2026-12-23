@@ -30,7 +30,7 @@ Rectangle {
 
     // A picture's thumbnail: fetched once the chip shows.
     Component.onCompleted: if (image)
-        MailFiles.fetch(messageId, index, p => root.thumb = p)
+        MailFiles.fetch(messageId, part, p => root.thumb = p)
 
     MouseArea {
         id: mouse
@@ -55,7 +55,7 @@ Rectangle {
             Image {
                 visible: root.thumb !== ""
                 anchors.fill: parent
-                source: root.thumb !== "" ? "file://" + encodeURI(root.thumb) : ""
+                source: root.thumb !== "" ? MailFiles.fileUrl(root.thumb) : ""
                 fillMode: Image.PreserveAspectCrop
                 sourceSize.width: Look.control.md * 2
                 asynchronous: true

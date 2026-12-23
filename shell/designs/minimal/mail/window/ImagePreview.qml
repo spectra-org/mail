@@ -29,7 +29,7 @@ Rectangle {
         width: Math.min(implicitWidth, root.width - 2 * Look.space.xxl)
         height: Math.min(implicitHeight, root.height - bar.height - 3 * Look.space.xxl)
         fillMode: Image.PreserveAspectFit
-        source: root.p ? "file://" + encodeURI(root.p.path) : ""
+        source: root.p ? MailFiles.fileUrl(root.p.path) : ""
         asynchronous: true
         MouseArea {
             anchors.fill: parent
@@ -72,7 +72,7 @@ Rectangle {
                 icon: "open_in_new"
                 text: "Open"
                 onClicked: {
-                    AppScope.openUrl("file://" + encodeURI(root.p.path));
+                    AppScope.openUrl(MailFiles.fileUrl(root.p.path));
                     MailFiles.preview = null;
                 }
             }

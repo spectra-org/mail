@@ -67,6 +67,12 @@ async fn an_attachment_opened_and_saved() {
     assert!(opened.starts_with(dir.path().join("cache")), "{opened:?}");
     assert_eq!(opened.file_name().unwrap(), "plan v2.pdf");
     assert_eq!(std::fs::read(&opened).unwrap(), b"%PDF-1.4 plan");
+    // A file a failed or cut-short write left behind is made whole again, not
+    // handed to the opener as it is.
+    std::fs::write(&opened, b"%PD").unwrap();
+    let again = ask(&mut app, get(6, None, Some(0)), path).await;
+    assert_eq!(again, opened);
+    assert_eq!(std::fs::read(&opened).unwrap(), b"%PDF-1.4 plan");
     // Saved to a file the dialog named, and all of them into a folder.
     let to = dir.path().join("saved.pdf");
     ask(

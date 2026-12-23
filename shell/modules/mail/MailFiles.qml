@@ -17,6 +17,12 @@ Singleton {
         return (a?.mime ?? "").startsWith("image/");
     }
 
+    // A file URL for a path: each part escaped, so a `#`, `?` or `%` in a
+    // name (encodeURI leaves `#` and `?`) is not read as a fragment or query.
+    function fileUrl(path: string): string {
+        return "file://" + path.split("/").map(encodeURIComponent).join("/");
+    }
+
     function pathOf(url: var): string {
         const s = url.toString();
         return s.startsWith("file://") ? decodeURIComponent(s.slice(7)) : s;
@@ -32,7 +38,7 @@ Singleton {
             if (m.type === "file")
                 done(m.path);
             else {
-                Mail.error = m.error ?? "";
+                Mail.error = m.error ?? "the service did not answer";
                 done("");
             }
         });
@@ -40,8 +46,11 @@ Singleton {
 
     function open(id: string, index: int, a: var): void {
         fetch(id, index, path => {
-            if (path === "")
+            // Said in the window: an error kept in `Mail.error` was never shown.
+            if (path === "") {
+                MailMove.say("Could not open " + (a?.name ?? "the attachment") + (Mail.error !== "" ? ": " + Mail.error : ""));
                 return;
+            }
             if (root.isImage(a))
                 root.preview = {
                     path: path,
@@ -50,7 +59,7 @@ Singleton {
                     index: index
                 };
             else
-                AppScope.openUrl("file://" + encodeURI(path));
+                AppScope.openUrl(root.fileUrl(path));
         });
     }
 
@@ -88,7 +97,7 @@ Singleton {
             if (m.type === "file")
                 MailMove.say("Saved to " + m.path);
             else
-                Mail.error = m.error ?? "";
+                MailMove.say("Could not save: " + (m.error ?? "no answer"));
         });
     }
 }

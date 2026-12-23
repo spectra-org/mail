@@ -37,6 +37,19 @@ fn write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     f.write_all(bytes)
 }
 
+/// The cached copy of one attachment: whole or not there, so the opener never
+/// gets a file a cut-short write left behind. Written beside it, then renamed.
+fn cache(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    if std::fs::metadata(path).is_ok_and(|m| m.len() == bytes.len() as u64) {
+        return Ok(());
+    }
+    let mut part = path.as_os_str().to_owned();
+    part.push(".part");
+    let part = PathBuf::from(part);
+    write(&part, bytes)?;
+    std::fs::rename(&part, path)
+}
+
 /// `dir/name`, or `dir/name (2)`… when taken.
 fn free(dir: &Path, name: &str) -> PathBuf {
     let p = dir.join(name);
@@ -94,9 +107,7 @@ pub async fn attachment(
             let mut last = dir.clone();
             for (a, bytes) in &picked {
                 last = dir.join(safe_name(&a.name));
-                if !last.exists() {
-                    write(&last, bytes).map_err(io)?;
-                }
+                cache(&last, bytes).map_err(io)?;
             }
             Ok(if index.is_some() { last } else { dir })
         }
