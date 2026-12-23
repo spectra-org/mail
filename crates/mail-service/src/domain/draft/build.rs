@@ -3,6 +3,7 @@
 
 use mail_builder::MessageBuilder;
 use mail_builder::headers::address::Address as BAddress;
+use mail_builder::headers::text::Text;
 use spectra_mail_core::model::Draft;
 
 use crate::domain::account::Account;
@@ -34,6 +35,38 @@ pub fn split_addr(s: &str) -> (String, String) {
         ),
         _ => (String::new(), s.to_string()),
     }
+}
+
+/// `local@domain` as strict parsers (Bridge's Gluon) take it: both parts
+/// there, no spaces or specials, no empty dot-atoms.
+pub fn is_address(a: &str) -> bool {
+    let Some((local, domain)) = a.rsplit_once('@') else {
+        return false;
+    };
+    let atom = |s: &str| {
+        !s.is_empty()
+            && !s.split('.').any(str::is_empty)
+            && !s
+                .chars()
+                .any(|c| c.is_whitespace() || c.is_control() || "<>()[],;:\\\"@".contains(c))
+    };
+    atom(local) && atom(domain)
+}
+
+/// The private headers that keep what a draft's To/Cc/Bcc held that is
+/// not an address yet (half typed): never in To/Cc/Bcc, Bridge refuses it.
+pub const UNFINISHED: [&str; 3] = [
+    "X-Spectra-Draft-To",
+    "X-Spectra-Draft-Cc",
+    "X-Spectra-Draft-Bcc",
+];
+
+/// (the addresses, the rest as typed).
+fn finished(v: &[String]) -> (Vec<String>, Vec<String>) {
+    v.iter()
+        .filter(|s| !s.trim().is_empty())
+        .cloned()
+        .partition(|s| is_address(&split_addr(s).1))
 }
 
 fn addresses(v: &[String]) -> Vec<BAddress<'static>> {
@@ -85,13 +118,24 @@ pub fn build(
     if !account.owns(&from) {
         return Err("not_your_address");
     }
+    let mut d = d.clone();
+    let mut aside = [Vec::new(), Vec::new(), Vec::new()];
+    if extra.draft.is_some() {
+        for (v, rest) in [&mut d.to, &mut d.cc, &mut d.bcc]
+            .into_iter()
+            .zip(&mut aside)
+        {
+            (*v, *rest) = finished(v);
+        }
+    }
+    let d = &d;
     let (to, cc, bcc) = (list(&d.to), list(&d.cc), list(&d.bcc));
     let rcpt: Vec<String> = to.iter().chain(&cc).chain(&bcc).cloned().collect();
     if extra.draft.is_none() {
         if rcpt.is_empty() {
             return Err("no_recipient");
         }
-        if rcpt.iter().any(|r| !r.contains('@')) {
+        if rcpt.iter().any(|r| !is_address(r)) {
             return Err("bad_recipient");
         }
     }
@@ -136,6 +180,11 @@ pub fn build(
     }
     if extra.draft.is_some() && !bcc.is_empty() {
         m = m.bcc(addresses(&d.bcc));
+    }
+    for (name, rest) in UNFINISHED.into_iter().zip(&aside) {
+        if !rest.is_empty() {
+            m = m.header(name, Text::new(rest.join(", ")));
+        }
     }
     if let Some(o) = reply {
         let mut refs = o.references.clone();
@@ -265,6 +314,46 @@ mod tests {
         let r = super::super::read(&out.raw).unwrap();
         assert!(r.draft.bcc.is_empty());
         assert_eq!(r.draft.to, ["Ana Lima <ana@example.org>"]);
+    }
+
+    #[test]
+    fn a_half_typed_recipient_stays_out_of_the_address_headers() {
+        let d = Draft {
+            to: vec!["Maya <maya@x.example>".into(), "mayab".into()],
+            cc: vec!["ana li".into(), "ana@".into()],
+            bcc: vec!["Zoë Ü".into()],
+            ..Default::default()
+        };
+        let extra = Extra {
+            draft: Some("d1@work.example"),
+            ..Default::default()
+        };
+        let out = build(&d, &account(), None, None, 0, extra).unwrap();
+        let p = crate::domain::message::parse(&out.raw).unwrap();
+        assert_eq!(p.to.len(), 1);
+        assert_eq!(p.to[0].addr, "maya@x.example");
+        assert!(p.cc.is_empty());
+        let r = super::super::read(&out.raw).unwrap();
+        assert_eq!(r.draft.to, ["Maya <maya@x.example>", "mayab"]);
+        assert_eq!(r.draft.cc, ["ana li", "ana@"]);
+        assert_eq!(r.draft.bcc, ["Zoë Ü"]);
+        // Sending it is refused instead.
+        assert_eq!(
+            build(&d, &account(), None, None, 0, Extra::default()).err(),
+            Some("bad_recipient")
+        );
+    }
+
+    #[test]
+    fn addresses_as_bridge_takes_them() {
+        for ok in ["a@b", "ana.lima@x.example", "a+tag@x-y.example"] {
+            assert!(is_address(ok), "{ok}");
+        }
+        for bad in [
+            "mayab", "ana@", "@x", "a b@x", "a@x..y", ".a@x", "a@b@c", "",
+        ] {
+            assert!(!is_address(bad), "{bad}");
+        }
     }
 
     #[test]

@@ -96,7 +96,9 @@ impl Provider for ProtonProvider {
         secret: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn RemoteMail>>> {
         Box::pin(async move {
-            let r = ImapRemote::open(a, secret, labels::map, true).await?;
+            let r = ImapRemote::open(a, secret, labels::map, true)
+                .await?
+                .aside(labels::RECOVERED);
             Ok(Box::new(r) as Box<dyn RemoteMail>)
         })
     }

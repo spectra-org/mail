@@ -330,6 +330,9 @@ impl MailStore for SqliteStore {
     fn draft_gone(&mut self, account: &str, mailbox: &str, message_id: &str) {
         self.draft_delete(account, mailbox, message_id)
     }
+    fn draft_ids(&self, account: &str) -> Vec<String> {
+        self.drafts_of(account)
+    }
     fn outbox(&self, account: &str) -> Vec<Pending> {
         self.pending(account)
     }

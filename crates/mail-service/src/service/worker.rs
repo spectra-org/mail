@@ -139,6 +139,7 @@ async fn session(
         // The outbox first: the window's changes reach the server before a
         // sync reads its flags back (the store keeps pending ones anyway).
         outbox::run(hub, live, remote.as_mut(), p, &settled, &secret).await?;
+        outbox::tidy(hub, live, remote.as_mut()).await?;
         sync_all(hub, live, remote.as_mut(), first).await?;
         first = false;
         status(hub, live, Status::Online, "");

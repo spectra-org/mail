@@ -45,6 +45,9 @@ pub struct ImapRemote {
     pub(crate) caps: Capabilities,
     pub(crate) account: String,
     map: Mapper,
+    /// Where the server keeps what it refused (Bridge: "Recovered
+    /// Messages"); never shown, only our own drafts' copies are taken out.
+    aside: Option<&'static str>,
 }
 
 impl ImapRemote {
@@ -72,7 +75,14 @@ impl ImapRemote {
             caps,
             account: account.name.clone(),
             map,
+            aside: None,
         })
+    }
+
+    /// The mailbox the server keeps refused messages in (see `tidy`).
+    pub fn aside(mut self, mailbox: &'static str) -> Self {
+        self.aside = Some(mailbox);
+        self
     }
 
     async fn mailboxes_now(&mut self) -> Result<Vec<Mailbox>> {
@@ -267,10 +277,14 @@ impl RemoteMail for ImapRemote {
         Box::pin(async move {
             let flags = seen.then_some("(\\Seen)");
             self.s
-                .append(mailbox, flags, None, raw)
+                .append(mailbox, flags, drafts::internal_date(raw).as_deref(), raw)
                 .await
                 .map_err(error)
         })
+    }
+
+    fn tidy<'a>(&'a mut self, drafts: &'a [String]) -> BoxFuture<'a, Result<usize>> {
+        Box::pin(self.tidy_now(drafts))
     }
 
     fn logout(mut self: Box<Self>) -> BoxFuture<'static, ()> {

@@ -21,6 +21,7 @@ Decisions that concern Mail only, numbered M1, M2, …; the project's shared his
 | M15 | [An engine for HTML mail: litehtml in a QML plugin of our own](M15-html-engine.md) | accepted (built; find in a mail open) |
 | M16 | [Inbox categories (ours, from headers: Bridge has none) and labels (Bridge's `Labels/` folders): CT1a tabs, LB1a chips and a picker](M16-categories-labels.md) | proposed (CT1a, LB1a built) |
 | M17 | [A refused Bridge login is tried again for 2 min before the sign-in banner (Bridge loads its users after its port opens)](M17-bridge-start.md) | done |
+| M18 | [Drafts Bridge can take (only addresses in To/Cc/Bcc, the half-typed rest in private headers, the APPEND dated), a refused save not retried; Bridge's Recovered Messages hidden, our drafts' copies there removed](M18-draft-addresses.md) | accepted |
 
 Accepted (you, 2026-12-22: "build it. as a separate repo ofc"): the picked variants only; what is parked stays parked, PA2 stays `researching`.
 

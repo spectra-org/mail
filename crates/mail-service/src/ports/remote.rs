@@ -52,5 +52,11 @@ pub trait RemoteMail: Send {
         seen: bool,
     ) -> BoxFuture<'a, Result<()>>;
 
+    /// Copies of our own drafts (by Message-ID) that the provider kept
+    /// aside after refusing them go; how many went. Most keep nothing.
+    fn tidy<'a>(&'a mut self, _drafts: &'a [String]) -> BoxFuture<'a, Result<usize>> {
+        Box::pin(async { Ok(0) })
+    }
+
     fn logout(self: Box<Self>) -> BoxFuture<'static, ()>;
 }

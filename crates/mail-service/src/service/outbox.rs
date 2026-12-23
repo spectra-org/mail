@@ -1,6 +1,7 @@
 //! The outbox (M5): flag changes, moves and sends wait here until the
 //! server took them; a failed one stays for the next round (offline: all
-//! of them). A send keeps a copy in Sent unless the provider does.
+//! of them), a refused draft save at once. A send keeps a copy in Sent
+//! unless the provider does.
 
 use std::sync::Arc;
 
@@ -71,6 +72,16 @@ pub async fn run(
                 done += 1;
             }
             Err(RemoteError::Network(w)) => return Err(RemoteError::Network(w)),
+            // A refused draft is not sent again: each try may leave a copy
+            // (Bridge keeps them in Recovered Messages). It stays here; the
+            // next save tries again.
+            Err(err) if matches!(e.op, Op::SaveDraft { .. }) => {
+                eprintln!(
+                    "mail: {}: draft save {} refused, kept here ({err})",
+                    live.name, e.id
+                );
+                hub.store.lock().unwrap().outbox_done(e.id);
+            }
             Err(err) if e.tries + 1 >= MAX_TRIES => {
                 eprintln!(
                     "mail: {}: outbox entry {} given up ({err})",
@@ -88,6 +99,19 @@ pub async fn run(
         hub.recount();
         // Sync again soon: the server's copy of what changed.
         live.wake.notify_one();
+    }
+    Ok(())
+}
+
+/// Copies of our drafts that the server kept aside after refusing them go
+/// (M18); a failure here waits for the next round.
+pub async fn tidy(hub: &Hub, live: &Live, remote: &mut dyn RemoteMail) -> Result<(), RemoteError> {
+    let ids = hub.store.lock().unwrap().draft_ids(&live.name);
+    match remote.tidy(&ids).await {
+        Ok(0) => {}
+        Ok(n) => eprintln!("mail: {}: {n} refused draft copies removed", live.name),
+        Err(RemoteError::Network(w)) => return Err(RemoteError::Network(w)),
+        Err(e) => eprintln!("mail: {}: refused draft copies stay ({e})", live.name),
     }
     Ok(())
 }

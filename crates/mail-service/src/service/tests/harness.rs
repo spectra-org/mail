@@ -164,6 +164,7 @@ pub async fn served(n: usize) -> Servers {
     let mut proton = Fake::new("me@proton.example", "bridge-pass", FS::Starttls);
     proton.condstore = false;
     proton.saves_sent = true;
+    proton.gluon = true;
     {
         let mut st = proton.store.lock().unwrap();
         seed::bridge_layout(&mut st);

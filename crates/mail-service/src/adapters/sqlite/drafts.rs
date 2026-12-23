@@ -23,6 +23,21 @@ impl SqliteStore {
         id
     }
 
+    pub(super) fn drafts_of(&self, account: &str) -> Vec<String> {
+        let mut st = self
+            .db
+            .prepare_cached(
+                "SELECT DISTINCT m.message_id FROM messages m JOIN mailboxes b
+                   ON b.account = m.account AND b.path = m.mailbox
+                 WHERE m.account = ?1 AND b.role = 'drafts' AND m.message_id != ''",
+            )
+            .expect("draft ids");
+        st.query_map([account], |r| r.get(0))
+            .expect("draft ids")
+            .filter_map(Result::ok)
+            .collect()
+    }
+
     pub(super) fn draft_delete(&mut self, account: &str, mailbox: &str, message_id: &str) {
         let tx = self.db.transaction().expect("tx");
         drop_rows(&tx, account, mailbox, message_id);

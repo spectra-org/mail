@@ -83,6 +83,8 @@ pub trait MailStore: Send {
     fn draft_local(&mut self, e: &Envelope, raw: &[u8]) -> i64;
     /// Every copy of a draft in `mailbox` goes (discarded or sent).
     fn draft_gone(&mut self, account: &str, mailbox: &str, message_id: &str);
+    /// The Message-IDs of the drafts in this account's Drafts here.
+    fn draft_ids(&self, account: &str) -> Vec<String>;
     fn outbox(&self, account: &str) -> Vec<Pending>;
     fn outbox_done(&mut self, id: i64);
     fn outbox_retry(&mut self, id: i64);
