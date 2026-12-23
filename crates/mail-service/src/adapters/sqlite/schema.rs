@@ -1,6 +1,10 @@
 //! The cache's tables. `user_version` says which shape a file has; an older
 //! one is dropped and synced again (it is only a cache), except the outbox,
 //! which is migrated (it holds unsent mail), and 4's bodies, moved out.
+//! Every step runs in one `BEGIN IMMEDIATE` transaction with the version bump
+//! inside it and is idempotent: a second opener waits (busy timeout) and finds
+//! the work done. A step that fails falls back to `rebuild` (cache dropped,
+//! outbox and local-only drafts kept), so a bad cache never stops the service.
 
 use rusqlite::Connection;
 
@@ -39,36 +43,123 @@ CREATE TABLE IF NOT EXISTS outbox(
   tries INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL DEFAULT 0);
 ";
 
-/// 4 → 5: the bodies out of the messages' rows (no resync).
-const BODIES_OUT: &str = "
-CREATE TABLE bodies(id INTEGER PRIMARY KEY, raw BLOB NOT NULL);
-INSERT INTO bodies(id, raw) SELECT id, raw FROM messages WHERE raw IS NOT NULL;
-ALTER TABLE messages ADD COLUMN has_raw INTEGER NOT NULL DEFAULT 0;
-UPDATE messages SET has_raw = 1 WHERE raw IS NOT NULL;
-ALTER TABLE messages DROP COLUMN raw;
-";
+/// 4 → 5: the bodies out of the messages' rows (no resync). Each part
+/// checks what is already there, so a half-migrated file finishes.
+fn bodies_out(db: &Connection) -> rusqlite::Result<()> {
+    db.execute_batch(
+        "CREATE TABLE IF NOT EXISTS bodies(id INTEGER PRIMARY KEY, raw BLOB NOT NULL);",
+    )?;
+    if has_column(db, "messages", "raw")? {
+        db.execute_batch(
+            "INSERT OR IGNORE INTO bodies(id, raw) SELECT id, raw FROM messages WHERE raw IS NOT NULL;",
+        )?;
+    }
+    if !has_column(db, "messages", "has_raw")? {
+        db.execute_batch("ALTER TABLE messages ADD COLUMN has_raw INTEGER NOT NULL DEFAULT 0;")?;
+    }
+    if has_column(db, "messages", "raw")? {
+        db.execute_batch(
+            "UPDATE messages SET has_raw = 1 WHERE raw IS NOT NULL;
+             ALTER TABLE messages DROP COLUMN raw;",
+        )?;
+    }
+    Ok(())
+}
+
+fn has_column(db: &Connection, table: &str, column: &str) -> rusqlite::Result<bool> {
+    let mut st = db.prepare(&format!("PRAGMA table_info({table})"))?;
+    let mut names = st.query_map([], |r| r.get::<_, String>(1))?;
+    Ok(names.any(|n| n.is_ok_and(|n| n == column)))
+}
 
 pub fn init(db: &Connection) -> rusqlite::Result<()> {
+    // A second opener (a restart during an update) waits for the first.
+    db.busy_timeout(std::time::Duration::from_secs(30))?;
     db.pragma_update(None, "journal_mode", "WAL")?;
     db.pragma_update(None, "synchronous", "NORMAL")?;
-    let v: i64 = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    if version(db)? == VERSION {
+        return Ok(());
+    }
+    if let Err(e) = in_tx(db, migrate) {
+        eprintln!("mail: the cache's migration failed ({e}), building it again");
+        in_tx(db, rebuild)?;
+    }
+    Ok(())
+}
+
+fn version(db: &Connection) -> rusqlite::Result<i64> {
+    db.pragma_query_value(None, "user_version", |r| r.get(0))
+}
+
+/// `BEGIN IMMEDIATE`: the write lock first, so two openers never both
+/// migrate; the step re-reads the version once it holds the lock.
+fn in_tx(db: &Connection, step: fn(&Connection) -> rusqlite::Result<()>) -> rusqlite::Result<()> {
+    db.execute_batch("BEGIN IMMEDIATE")?;
+    let done = step(db).and_then(|()| db.execute_batch("COMMIT"));
+    if done.is_err() {
+        let _ = db.execute_batch("ROLLBACK");
+    }
+    done
+}
+
+fn migrate(db: &Connection) -> rusqlite::Result<()> {
+    let v = version(db)?;
     if v == VERSION {
         return Ok(());
     }
     if v == 4 {
-        db.execute_batch(&format!("BEGIN; {BODIES_OUT} {SCHEMA} COMMIT;"))?;
-        return db.pragma_update(None, "user_version", VERSION);
+        bodies_out(db)?;
+    } else {
+        if v != 0 {
+            db.execute_batch(DROP_CACHE)?;
+        }
+        // The outbox stays (it holds unsent mail); 1 had no due time.
+        if v == 1 && !has_column(db, "outbox", "due")? {
+            db.execute_batch("ALTER TABLE outbox ADD COLUMN due INTEGER NOT NULL DEFAULT 0")?;
+        }
     }
-    if v != 0 {
-        db.execute_batch(
-            "DROP TABLE IF EXISTS mailboxes; DROP TABLE IF EXISTS messages;
-             DROP TABLE IF EXISTS fts; DROP TABLE IF EXISTS bodies;",
-        )?;
-    }
-    // The outbox stays (it holds unsent mail); 1 had no due time.
-    if v == 1 {
+    db.execute_batch(SCHEMA)?;
+    db.pragma_update(None, "user_version", VERSION)
+}
+
+const DROP_CACHE: &str = "DROP TABLE IF EXISTS mailboxes; DROP TABLE IF EXISTS messages;
+  DROP TABLE IF EXISTS fts; DROP TABLE IF EXISTS bodies;";
+
+/// The last resort: everything but the outbox and the local-only drafts
+/// (written here, not on the server yet: uid below 1) is dropped, and the
+/// sync fills the cache again. A rescued draft's search entry is not rebuilt.
+fn rebuild(db: &Connection) -> rusqlite::Result<()> {
+    let _ = db.execute_batch("DROP TABLE IF EXISTS temp.rescued");
+    let raw = if has_column(db, "messages", "raw").unwrap_or(false) {
+        "raw"
+    } else {
+        "(SELECT raw FROM bodies WHERE bodies.id = messages.id)"
+    };
+    // Best effort: a file too broken to read its drafts loses them.
+    let rescued = db
+        .execute_batch(&format!(
+            "CREATE TEMP TABLE rescued AS SELECT id, account, mailbox, uid, thread, message_id,
+               in_reply_to, refs, from_name, from_addr, to_json, cc_json, subject, date, seen,
+               flagged, answered, draft, size, attachments, snippet, {raw} AS raw
+             FROM messages WHERE uid < 1 AND draft = 1"
+        ))
+        .is_ok();
+    db.execute_batch(DROP_CACHE)?;
+    if !has_column(db, "outbox", "due").unwrap_or(true) {
         db.execute_batch("ALTER TABLE outbox ADD COLUMN due INTEGER NOT NULL DEFAULT 0")?;
     }
     db.execute_batch(SCHEMA)?;
+    if rescued {
+        db.execute_batch(
+            "INSERT INTO messages(id, account, mailbox, uid, thread, message_id, in_reply_to, refs,
+               from_name, from_addr, to_json, cc_json, subject, date, seen, flagged, answered,
+               draft, size, attachments, snippet, has_raw)
+             SELECT id, account, mailbox, uid, thread, message_id, in_reply_to, refs, from_name,
+               from_addr, to_json, cc_json, subject, date, seen, flagged, answered, draft, size,
+               attachments, snippet, raw IS NOT NULL FROM rescued;
+             INSERT INTO bodies(id, raw) SELECT id, raw FROM rescued WHERE raw IS NOT NULL;
+             DROP TABLE rescued;",
+        )?;
+    }
     db.pragma_update(None, "user_version", VERSION)
 }

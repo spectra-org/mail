@@ -470,3 +470,108 @@ fn a_version_4_cache_keeps_its_bodies() {
     assert!(!s.message(2).unwrap().has_raw);
     assert!(s.message(1).unwrap().envelope.bulk);
 }
+
+const V4_MESSAGES: &str = r#"CREATE TABLE messages(id INTEGER PRIMARY KEY, account TEXT NOT NULL, mailbox TEXT NOT NULL,
+  uid INTEGER NOT NULL, thread TEXT NOT NULL, message_id TEXT NOT NULL,
+  in_reply_to TEXT, refs TEXT NOT NULL, from_name TEXT NOT NULL,
+  from_addr TEXT NOT NULL, to_json TEXT NOT NULL, cc_json TEXT NOT NULL,
+  subject TEXT NOT NULL, date INTEGER NOT NULL, seen INTEGER NOT NULL,
+  flagged INTEGER NOT NULL, answered INTEGER NOT NULL, draft INTEGER NOT NULL,
+  size INTEGER NOT NULL, attachments INTEGER NOT NULL, snippet TEXT NOT NULL,
+  raw BLOB, bulk INTEGER NOT NULL DEFAULT 0, UNIQUE(account, mailbox, uid));
+  INSERT INTO messages VALUES (1, 'work', 'INBOX', 1, 't', 'a@x', NULL, '[]', 'J', 'j@x',
+    '[]', '[]', 'S', 100, 0, 0, 0, 0, 1, 0, '', X'6869', 0);
+  INSERT INTO messages VALUES (-2, 'work', 'Drafts', -2, 'u', 'd@x', NULL, '[]', 'J', 'j@x',
+    '[]', '[]', 'D', 100, 1, 0, 0, 1, 1, 0, '', X'6479', 0);
+  CREATE TABLE outbox(id INTEGER PRIMARY KEY, account TEXT NOT NULL, op TEXT NOT NULL,
+    tries INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL DEFAULT 0);
+  INSERT INTO outbox(account, op) VALUES ('work', '{"op":"flags","mailbox":"INBOX","uids":[1],"seen":true,"flagged":null}');
+  PRAGMA user_version = 4;"#;
+
+fn scratch(name: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!("spectra-mail-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d.join("mail.db")
+}
+
+#[test]
+fn a_half_migrated_version_4_file_finishes() {
+    let path = scratch("half");
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute_batch(V4_MESSAGES).unwrap();
+    // What the report found: bodies already there, messages unchanged.
+    db.execute_batch("CREATE TABLE bodies(id INTEGER PRIMARY KEY, raw BLOB NOT NULL); INSERT INTO bodies VALUES (1, X'6869');")
+        .unwrap();
+    drop(db);
+    let s = SqliteStore::open(&path).unwrap();
+    assert_eq!(s.raw(1).as_deref(), Some(&b"hi"[..]));
+    assert!(s.message(1).unwrap().has_raw);
+    assert!(s.db.prepare("SELECT raw FROM messages").is_err());
+    let v: i64 =
+        s.db.pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap();
+    assert_eq!(v, 5);
+}
+
+#[test]
+fn two_openers_of_a_version_4_file_both_get_the_new_shape() {
+    let path = scratch("race");
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute_batch(V4_MESSAGES).unwrap();
+    drop(db);
+    let handles: Vec<_> = (0..4)
+        .map(|_| {
+            let p = path.clone();
+            std::thread::spawn(move || SqliteStore::open(&p).map(|s| s.raw(1)))
+        })
+        .collect();
+    for h in handles {
+        assert_eq!(h.join().unwrap().unwrap().as_deref(), Some(&b"hi"[..]));
+    }
+}
+
+#[test]
+fn a_failing_migration_rebuilds_and_keeps_the_outbox_and_local_drafts() {
+    let path = scratch("rebuild");
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute_batch(V4_MESSAGES).unwrap();
+    // An index on raw makes DROP COLUMN fail: the migration cannot finish.
+    db.execute_batch("CREATE INDEX messages_raw ON messages(raw);")
+        .unwrap();
+    drop(db);
+    let s = SqliteStore::open(&path).unwrap();
+    assert!(s.message(1).is_none(), "the cache was dropped");
+    assert_eq!(s.pending("work").len(), 1, "the outbox stayed");
+    assert_eq!(
+        s.raw(-2).as_deref(),
+        Some(&b"dy"[..]),
+        "the local draft stayed"
+    );
+    assert!(s.message(-2).unwrap().has_raw);
+    drop(s);
+    SqliteStore::open(&path).unwrap();
+}
+
+#[test]
+fn every_older_version_keeps_its_outbox() {
+    for v in [1, 2, 3] {
+        let path = scratch(&format!("old{v}"));
+        let db = rusqlite::Connection::open(&path).unwrap();
+        let due = if v == 1 {
+            ""
+        } else {
+            ", due INTEGER NOT NULL DEFAULT 0"
+        };
+        db.execute_batch(&format!(
+            r#"CREATE TABLE outbox(id INTEGER PRIMARY KEY, account TEXT NOT NULL, op TEXT NOT NULL,
+               tries INTEGER NOT NULL DEFAULT 0{due});
+             INSERT INTO outbox(account, op) VALUES ('work', '{{"op":"flags","mailbox":"INBOX","uids":[1],"seen":true,"flagged":null}}');
+             PRAGMA user_version = {v};"#
+        ))
+        .unwrap();
+        drop(db);
+        let s = SqliteStore::open(&path).unwrap();
+        assert_eq!(s.pending("work").len(), 1);
+    }
+}
