@@ -1,4 +1,8 @@
-{inputs, ...}: {
+{
+    inputs,
+    self,
+    ...
+}: {
     # clippy and the tests in the sandbox, every package builds (`nix flake
     # check` alone only evaluates them), and the kit's tree checks on this repo
     # (qmldir, scroll views, sizes, imports, cross-repo pins; tools/arch-allow.txt).
@@ -26,8 +30,8 @@
                 # apps on KWin, the secret in the wallet, Mail asking Contacts (needs KVM).
                 vm-kde = import ../vm/kde.nix {
                     inherit pkgs;
-                    inherit (config.packages) spectra-mail spectra-workspace;
-                    spectra-contacts = inputs'.contacts.packages.spectra-contacts;
+                    inherit (config.packages) spectra-workspace;
+                    nixosModule = self.nixosModules.default;
                 };
                 lint = pkgs.runCommand "spectra-lint-check" {} ''
                     ${lint}/bin/spectra-lint ${../..}

@@ -3,11 +3,13 @@
 # windows as KWin toplevels without QML errors, a secret stored through Mail's
 # add-account path and read back from the wallet without a prompt, Contacts'
 # sync from a local radicale, and Mail asking Contacts over its socket.
+# Installed the way a friend does: the flake's NixOS module and
+# `programs.spectra.mail.enable`, nothing hand-rolled; it also covers the
+# mailto: default and a mailto: link opening the compose window.
 # Everything is throwaway and local to the VM.
 {
     pkgs,
-    spectra-mail,
-    spectra-contacts,
+    nixosModule,
     spectra-workspace,
 }: let
     pass = "vm-login-pw";
@@ -26,6 +28,8 @@ in
                 };
                 qemu.options = ["-vga virtio"];
             };
+            imports = [nixosModule];
+            programs.spectra.mail.enable = true;
             services.desktopManager.plasma6.enable = true;
             services.displayManager.sddm = {
                 enable = true;
@@ -51,8 +55,6 @@ in
             };
             environment.etc."radicale-users".text = "me:dav-pw\n";
             environment.systemPackages = with pkgs; [
-                spectra-mail
-                spectra-contacts
                 spectra-workspace
                 libsecret
                 kdotool
@@ -67,26 +69,29 @@ in
             PASS = "${pass}"
             MAIL_CLIENT = "${./mail-client.py}"
             ENV = ("export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-1 "
-                   "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus HOME=/home/alice; ")
+                   "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus HOME=/home/alice "
+                   "SPECTRA_SERVICES=systemd; ")
 
             def user(cmd, check=True):
                 c = "su alice -s /bin/sh -c " + shlex.quote(ENV + "cd; " + cmd)
                 return machine.succeed(c) if check else machine.execute(c)
 
-            KWIN_JS = "workspace.windowList().forEach(w => print('WIN|' + w.resourceClass + '|' + w.caption + '|' + w.desktopFileName + '|' + w.normalWindow + '|' + w.frameGeometry.width + 'x' + w.frameGeometry.height));"
+            KWIN_JS = "workspace.windowList().forEach(w => print('WIN|' + w.resourceClass + '|' + w.caption + '|' + w.desktopFileName + '|' + w.normalWindow + '|' + w.frameGeometry.width + 'x' + w.frameGeometry.height + '|' + w.frameGeometry.x + ',' + w.frameGeometry.y + '|min=' + w.minimized + '|active=' + w.active + '|layer=' + w.layer));"
             kwin_n = [0]
 
-            def windows():
-                # KWin's own list of toplevels, through a script it runs and logs.
+            def kwin(js):
                 kwin_n[0] += 1
                 n = f"list{kwin_n[0]}"
-                machine.succeed(f"printf %s {shlex.quote(KWIN_JS)} > /tmp/kwin-list.js; chmod 644 /tmp/kwin-list.js")
+                machine.succeed(f"printf %s {shlex.quote(js)} > /tmp/kwin-list.js; chmod 644 /tmp/kwin-list.js")
                 sid = user(f"busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript ss /tmp/kwin-list.js {n}").split()[-1]
                 user(f"busctl --user call org.kde.KWin /Scripting/Script{sid} org.kde.kwin.Script run")
                 time.sleep(2)
-                out = machine.succeed("journalctl -b --no-pager | grep -a 'WIN|' | sed 's/.*WIN|/WIN|/' | tail -n 12")
                 user(f"busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting unloadScript s {n}", check=False)
-                return out
+
+            def windows():
+                # KWin's own list of toplevels, through a script it runs and logs.
+                kwin(KWIN_JS)
+                return machine.succeed("journalctl -b --no-pager | grep -a 'WIN|' | sed 's/.*WIN|/WIN|/' | tail -n 12")
 
 
             def shot(name):
@@ -138,7 +143,7 @@ in
                 # Mail: an account first, through the service (the wallet path).
                 user("mkdir -p ~/.config/spectra; printf 'enable = true\\n[discover]\\nispdb = false\\n' > ~/.config/spectra/mail.toml")
                 user("(${spectra-workspace}/bin/spectra-mail-fake --security plain --imap 1143 --smtp 1025 --user alice --password mail-pw --seed 3 > /tmp/fake.log 2>&1 &)")
-                user("(spectra-mail serve > /tmp/mail-serve.log 2>&1 &)")
+                user("systemctl --user restart spectra-mail")
                 machine.wait_until_succeeds("su alice -s /bin/sh -c " + shlex.quote(ENV + "spectra-mail status"), timeout=60)
                 add = json.dumps({"type": "add_account", "seq": 5, "password": "mail-pw", "account": {
                     "name": "local", "kind": "imap", "address": "alice@home.example", "username": "alice",
@@ -167,8 +172,31 @@ in
                 print(r)
                 assert "Ana Weiss" in r, r
 
+            with subtest("Mail is the mailto: default and a mailto: link opens a filled compose window"):
+                dflt = user("xdg-mime query default x-scheme-handler/mailto").strip()
+                print(dflt)
+                assert dflt == "spectra-mail.desktop", dflt
+                user("(xdg-open 'mailto:ana@example.org?subject=Hi%20there' > /tmp/xdg-open.log 2>&1 &)")
+                # The compose window is a second toplevel of the app, up a few seconds after the link.
+                for _ in range(20):
+                    w = windows()
+                    if "|New mail|" in w:
+                        break
+                    time.sleep(3)
+                print(w)
+                assert "|New mail|" in w, w
+                # KWin keeps a window the link opened behind the active Mail window (no activation
+                # token reaches the qs it starts); raise it for the picture and the OCR.
+                kwin("workspace.windowList().forEach(w => { if (w.caption == 'New mail') workspace.activeWindow = w; });")
+                time.sleep(3)
+                shot("05-mailto-compose")
+                print(user("cat /tmp/xdg-open.log"))
+                # To and Subject are filled from the link.
+                machine.wait_for_text("ana@example.org", timeout=30)
+                machine.wait_for_text("Hi there", timeout=30)
+
             with subtest("no QML errors"):
-                logs = user("cat /tmp/contacts-app.log /tmp/mail-app.log /tmp/mail-serve.log ~/.local/state/spectra/*/*.log")
+                logs = user("cat /tmp/contacts-app.log /tmp/mail-app.log ~/.local/state/spectra/*/*.log; journalctl --user -u spectra-mail -u spectra-contacts --no-pager -o cat")
                 print(logs)
                 # qs warns once that there is no Hyprland to connect to (Quickshell.Hyprland is
                 # imported by the kit's window blocks); it falls back to the first screen. Nothing else may.
