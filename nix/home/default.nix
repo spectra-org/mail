@@ -26,7 +26,10 @@
     langs = let
         set = cfg.settings.compose.spellcheck or null;
         b = config.home.language.base or null;
-        base = if b == null then "" else lib.head (lib.splitString "." b);
+        base =
+            if b == null
+            then ""
+            else lib.head (lib.splitString "." b);
     in
         if set != null && set != []
         then lib.toList set
