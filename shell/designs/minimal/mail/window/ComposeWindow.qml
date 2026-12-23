@@ -237,6 +237,8 @@ AppWindow {
                     clip: true
                     TextEdit {
                         id: body
+                        objectName: "composeBody"
+                        activeFocusOnTab: true
                         width: flick.width
                         height: Math.max(implicitHeight, flick.height)
                         wrapMode: TextEdit.Wrap

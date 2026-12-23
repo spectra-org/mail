@@ -68,6 +68,19 @@
                   bash ${tree}/tools/gallery/render.sh $TMPDIR/out flat MailWindow
                 touch $out
             '';
+        # Tab through compose and the inline reply (tools/gallery/tab-probe.qml):
+        # every field reaches the text, Shift+Tab comes back, Tab takes a completion.
+        checks.tab-probe =
+            pkgs.runCommand "tab-probe" {
+                nativeBuildInputs = with pkgs; [bash coreutils gnugrep gnused iproute2 xvfb quickshell];
+                LANG = "C.UTF-8";
+                FONTCONFIG_FILE = pkgs.makeFontsConf {fontDirectories = ["${kit}/assets/fonts"];};
+            } ''
+                export HOME=$TMPDIR TMPDIR=$TMPDIR
+                GALLERY_ENTRY=tab-probe.qml SPECTRA_MAIL_HTML_QML=${htmlQml} QT_QUICK_BACKEND=software QS=${pkgs.quickshell}/bin/qs SPECTRA_FONT_DIR=${kit}/assets/fonts \
+                  bash ${tree}/tools/gallery/render.sh $TMPDIR/out flat Compose
+                touch $out
+            '';
         # Every demo HTML mail in HtmlView (tools/gallery/html-probe.qml, M15):
         # laid out at a wide and a narrow pane, no text squeezed into a column.
         checks.html-probe =

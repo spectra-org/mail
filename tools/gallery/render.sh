@@ -14,6 +14,8 @@
 # HTML probe (the demo's HTML mail in HtmlView; pages: Html). GALLERY_ENTRY=list-probe.qml runs
 # the list probe instead (input on the list; prints GALLERY OK or FAIL; a
 # build sandbox without GL sets QT_QUICK_BACKEND=software).
+# GALLERY_ENTRY=tab-probe.qml runs the Tab probe (compose and the inline
+# reply; pages: Compose).
 # GALLERY_SCALE=2 renders at that
 # device pixel ratio. Needs qs on PATH (nix develop).
 set -euo pipefail

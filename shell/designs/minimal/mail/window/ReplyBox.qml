@@ -180,6 +180,8 @@ Rectangle {
             }
             TextEdit {
                 id: editor
+                objectName: "replyBody"
+                activeFocusOnTab: true
                 x: Look.space.md
                 y: Look.space.md
                 width: parent.width - 2 * Look.space.md
