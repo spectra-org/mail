@@ -1,5 +1,5 @@
 # M19 Senders as contacts: names and photos from Contacts, a contact card, Add to contacts
-Status: proposed · Source: you (2026-12-23: "mail should have stronger contact integration. like save mail to a contact, just show the contact if the mail is of one of my contacts, including the photo and clicking reveals what mail it came from. just basic stuff that outlook does. maybe we can have a button that opens contacts app.") + inferred (everything below not quoted). Mockup: `../designs/mockups/MailContacts.dc.html`.
+Status: accepted (you, 2026-12-23: "CR1 CC1 CA1") · Source: you (2026-12-23: "mail should have stronger contact integration. like save mail to a contact, just show the contact if the mail is of one of my contacts, including the photo and clicking reveals what mail it came from. just basic stuff that outlook does. maybe we can have a button that opens contacts app.") + inferred (everything below not quoted). Mockup: `../designs/mockups/MailContacts.dc.html`.
 
 **Decision (inferred):**
 - **Known senders and recipients:** an address that belongs to a contact in Contacts (contacts C1) shows the contact's display name and photo (C2's thumbnail) instead of the header's name and the initials: in the list row's avatar and name (**CR1** photo avatar plus the contact's name, recommended; CR2 the header name kept, a small contact mark beside it), in the conversation's message headers, and in the To/Cc line. A contact without a photo keeps its initials, drawn from the contact's name. The header name stays in the card ("Sent as: …"), never lost.
@@ -35,3 +35,11 @@ Status: proposed · Source: you (2026-12-23: "mail should have stronger contact 
 - Show contacts' names in notifications too (no: the notification is made before any lookup, recommended) or look them up first?
 - "Search mail from this person": all the contact's addresses (recommended) or only this one?
 - Later: a contact's recent mails in the card, a "VIP" or "people only" view (`is:contact`), photos for unknown senders (BIMI, Gravatar: never by default, a request with the address).
+
+**As built (inferred, 2026-12-23; overrule any):**
+- **Contacts C3** carries the protocol, plus `remove_address` (not above): CA1's Undo of Add to existing takes the address off again without Mail round-tripping a whole card through `save`. Undo of Add to contacts is the existing `delete`.
+- **The held connection does the starting:** a list page's `lookup` never starts Contacts and never waits on it (the list stays as fast as without it); the connection Mail holds while a window is open starts it once per run, and its hello (a new pid, or the card newly offered) redraws the list. An older Contacts is connected once and let go, asked again every 15 s.
+- **Search from this person:** every address of the contact as `from:` terms; several `from:` now match **any** of them (a mail has one sender; before, all had to match, which only a name's two words could).
+- **Rows:** the sender's contact, and in Sent and Drafts the first recipient's (`to_addr`, `to_contact`). A message carries `contacts` (sender, To, Cc by address).
+- **State `contacts`:** true while Contacts answers with `lookup` and `add_address`; false: the fallback card (Write, Copy, Search).
+- **Add to existing:** the card turns into a search over Contacts' people (`complete`'s contacts); a press adds the address.
