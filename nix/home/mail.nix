@@ -17,6 +17,7 @@
         what = ''
             the mail app: spectra-mail, many accounts at once (IMAP/SMTP, Proton
             through Bridge) with its window (with or without the shell)'';
+        check = cfg: "${cfg.package}/bin/spectra-mail config check";
         unit = cfg: {
             description = "Spectra mail service";
             exec = "${cfg.package}/bin/spectra-mail serve";

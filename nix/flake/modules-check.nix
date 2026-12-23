@@ -5,6 +5,7 @@
 }: {
     # The modules on stand-ins (nix/tests/modules.nix): Mail alone brings Contacts (M21).
     perSystem = {
+        self',
         lib,
         pkgs,
         ...
@@ -22,6 +23,11 @@
             contactsNixos = "${copy}/nix/nixos";
         };
     in {
+        checks.settings = import ../tests/settings.nix {
+            inherit pkgs;
+            home = config.flake.homeManagerModules.default;
+            mail = self'.packages.spectra-mail;
+        };
         checks.modules =
             if failed == []
             then pkgs.runCommand "modules-check" {} "touch $out"
