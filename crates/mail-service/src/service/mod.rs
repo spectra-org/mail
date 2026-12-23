@@ -40,6 +40,7 @@ use crate::ports::chooser::Chooser;
 use crate::ports::directory::Directory;
 use crate::ports::discover::Lookup;
 use crate::ports::notify::{Action, Notifier};
+use crate::ports::pictures::Pictures;
 pub use accounts::Live;
 use prefs::Prefs;
 
@@ -53,6 +54,8 @@ pub struct Opts {
     pub config: Option<Config>,
     pub secrets: Arc<dyn SecretStore>,
     pub lookup: Arc<dyn Lookup>,
+    /// An allowed mail's remote pictures (tests: a fake).
+    pub pictures: Arc<dyn Pictures>,
     /// The address book (the Contacts app; tests: a fake).
     pub directory: Arc<dyn Directory>,
     /// None: the desktop's notification server.
@@ -82,6 +85,7 @@ impl Opts {
             config: None,
             secrets: Arc::new(spectra_secret::Keyring::session("Spectra Mail")),
             lookup: Arc::new(crate::adapters::discover::lookup::NetLookup),
+            pictures: Arc::new(crate::adapters::pictures::NetPictures),
             directory: Arc::new(crate::adapters::contacts::ContactsSocket::session()),
             notifier: None,
             chooser: None,
@@ -111,6 +115,7 @@ pub struct Hub {
     pub prefs: Mutex<Prefs>,
     pub secrets: Arc<dyn SecretStore>,
     pub lookup: Arc<dyn Lookup>,
+    pub pictures: Arc<dyn Pictures>,
     pub directory: Arc<dyn Directory>,
     pub notifier: Arc<dyn Notifier>,
     pub chooser: Arc<dyn Chooser>,
@@ -199,6 +204,7 @@ pub async fn serve(o: Opts) -> anyhow::Result<()> {
         )),
         secrets: o.secrets,
         lookup: o.lookup,
+        pictures: o.pictures,
         directory: o.directory,
         notifier,
         chooser: o

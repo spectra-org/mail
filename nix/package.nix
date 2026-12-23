@@ -14,6 +14,8 @@
     callPackage,
     spectra-workspace ? callPackage ./workspace.nix {},
     spectra-qml-kit ? callPackage ((import ./sources.nix).kit + "/qml/nix/package.nix") {},
+    # The HTML view (M15): a QML module qs finds through QML_IMPORT_PATH.
+    spectra-mail-html ? callPackage ./html.nix {},
 }:
 stdenvNoCC.mkDerivation {
     pname = "spectra-mail";
@@ -56,12 +58,13 @@ stdenvNoCC.mkDerivation {
           --set-default SPECTRA_QS ${quickshell}/bin/qs \
           --set-default SPECTRA_MAIL $out/bin/spectra-mail \
           --set-default SPECTRA_MAIL_SHELL_DIR $out/share/spectra-mail/shell \
+          --prefix QML_IMPORT_PATH : ${spectra-mail-html}/${spectra-mail-html.qmlPath} \
           --suffix PATH : ${lib.makeBinPath [xdg-utils]} \
           --suffix SPECTRA_MAIL_DICTS : ${lib.concatMapStringsSep ":" (d: "${d}/share/hunspell") dictionaries}
         runHook postInstall
     '';
 
-    passthru = {inherit spectra-workspace;};
+    passthru = {inherit spectra-workspace spectra-mail-html;};
 
     meta = {
         description = "Spectra Mail: many mail accounts at once (IMAP/SMTP, Proton through Bridge), unified and per-account inboxes, with the Mail window (works with or without the Spectra shell)";

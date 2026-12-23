@@ -7,6 +7,7 @@ pub mod directory;
 pub mod discover;
 pub mod index;
 pub mod notify;
+pub mod pictures;
 pub mod provider;
 pub mod push;
 pub mod remote;

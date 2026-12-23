@@ -13,6 +13,7 @@ pub mod contrast;
 pub mod css;
 pub mod markup;
 pub mod paint;
+pub mod remote;
 pub mod sanitize;
 pub mod text;
 

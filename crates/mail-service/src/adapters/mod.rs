@@ -6,6 +6,7 @@ pub mod discover;
 pub mod imap;
 pub mod net;
 pub mod notify;
+pub mod pictures;
 pub mod portal;
 pub mod proton;
 pub mod smtp;

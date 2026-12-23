@@ -8,7 +8,8 @@
 # above the budget.
 #   tools/budget-probe/run.sh            (inside tools/sandbox; the flake check runs it isolated by hand)
 # Env: BUDGET_MS (1000), BUDGET_MB (150), PROBE_MAILS (2000 per account),
-# SPECTRA_MAIL / SPECTRA_MAIL_FAKE / QS (binaries; else PATH).
+# SPECTRA_MAIL / SPECTRA_MAIL_FAKE / QS (binaries; else PATH), SPECTRA_MAIL_HTML_QML
+# (the HTML view's QML import path, M15).
 # Never touches a real server, keyring or session: password files, a
 # private runtime dir, DBUS_SESSION_BUS_ADDRESS=disabled:, a private Xvfb.
 set -euo pipefail
@@ -112,6 +113,7 @@ xvfb_up 1920x1200x24 "$rt/xvfb.log" || {
     exit 1
 }
 pids+=($XVFB_PID)
+[ -z "${SPECTRA_MAIL_HTML_QML:-}" ] || export QML_IMPORT_PATH=$SPECTRA_MAIL_HTML_QML
 start=$(date +%s%N)
 DISPLAY=$XVFB_DISPLAY QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=1 SPECTRA_MAIL_PROBE=1 \
     "$qs" -p "$shell/mail-app.qml" >"$rt/window.log" 2>&1 &

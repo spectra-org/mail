@@ -150,7 +150,29 @@ async fn body_of(hub: &Hub, s: &Stored, original: Option<bool>, remote: Option<b
     let original =
         original.unwrap_or(orig || cfg.html.look == spectra_mail_core::config::HtmlLook::Original);
     let theme = *hub.theme.lock().unwrap();
-    content::body(&p, remote, original, adapt, theme)
+    let mut body = content::body(&p, remote, original, adapt, theme);
+    if remote && !body.html.is_empty() {
+        body.html = with_pictures(hub, &body.html).await;
+    }
+    body
+}
+
+/// An allowed mail's remote pictures, fetched here and put in as `data:`
+/// URLs (M15: the window loads nothing). At most `PICTURES` per mail.
+async fn with_pictures(hub: &Hub, html: &str) -> String {
+    const PICTURES: usize = 40;
+    let urls = content::remote::urls(html);
+    let fetched = futures_util::future::join_all(
+        urls.iter()
+            .take(PICTURES)
+            .map(|u| async move { (u.clone(), hub.pictures.fetch(u).await) }),
+    )
+    .await;
+    let got = fetched
+        .into_iter()
+        .filter_map(|(u, p)| p.map(|p| (u, p)))
+        .collect();
+    content::remote::inline(html, &got)
 }
 
 /// A conversation, oldest first; bodies of the newest (drafts aside) and

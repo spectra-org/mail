@@ -122,6 +122,15 @@ impl Chooser for Picker {
     }
 }
 
+/// Every allowed picture is a 1×1 PNG; nothing leaves the machine.
+pub struct FakePictures;
+
+impl crate::ports::pictures::Pictures for FakePictures {
+    fn fetch<'a>(&'a self, _: &'a str) -> BoxFuture<'a, Option<(String, Vec<u8>)>> {
+        Box::pin(async { Some(("image/png".to_string(), vec![0x89, b'P', b'N', b'G'])) })
+    }
+}
+
 pub struct NoNet;
 
 impl Lookup for NoNet {
@@ -237,6 +246,7 @@ pub async fn start(dir: &Path, config: Config, secrets: Arc<FakeStore>) -> Runni
         config: Some(config),
         secrets: secrets.clone(),
         lookup: Arc::new(NoNet),
+        pictures: Arc::new(FakePictures),
         directory: Arc::new(FakeContacts),
         notifier: Some(notes.clone()),
         chooser: Some(chooser.clone()),
