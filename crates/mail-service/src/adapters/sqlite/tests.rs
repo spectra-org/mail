@@ -511,7 +511,7 @@ fn a_half_migrated_version_4_file_finishes() {
     let v: i64 =
         s.db.pragma_query_value(None, "user_version", |r| r.get(0))
             .unwrap();
-    assert_eq!(v, 5);
+    assert_eq!(v, 6);
 }
 
 #[test]
@@ -587,4 +587,31 @@ fn every_older_version_keeps_its_outbox() {
         let s = SqliteStore::open(&path).unwrap();
         assert_eq!(s.pending("work").len(), 1);
     }
+}
+
+#[test]
+fn a_version_5_cache_keeps_its_mail_and_gains_the_message_id_index() {
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    super::schema::init(&db).unwrap();
+    db.execute_batch(
+        "INSERT INTO messages(account, mailbox, uid, thread, message_id, refs, from_name, from_addr,
+           to_json, cc_json, subject, date, seen, flagged, answered, draft, size, attachments, snippet)
+         VALUES ('work', 'INBOX', 1, 't', 'a@x', '[]', 'J', 'j@x', '[]', '[]', 'S', 100, 0, 0, 0, 0, 1, 0, '');
+         DROP INDEX messages_msgid;
+         PRAGMA user_version = 5;",
+    )
+    .unwrap();
+    super::schema::init(&db).unwrap();
+    let n: i64 = db
+        .query_row("SELECT COUNT(*) FROM messages", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(n, 1, "5 to 6 keeps the cache");
+    let idx: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'messages_msgid'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(idx, 1);
 }

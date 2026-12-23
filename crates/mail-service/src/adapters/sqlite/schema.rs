@@ -1,6 +1,7 @@
 //! The cache's tables. `user_version` says which shape a file has; an older
 //! one is dropped and synced again (it is only a cache), except the outbox,
-//! which is migrated (it holds unsent mail), and 4's bodies, moved out.
+//! which is migrated (it holds unsent mail), 4's bodies, moved out, and 5,
+//! kept (6 only adds an index).
 //! Every step runs in one `BEGIN IMMEDIATE` transaction with the version bump
 //! inside it and is idempotent: a second opener waits (busy timeout) and finds
 //! the work done. A step that fails falls back to `rebuild` (cache dropped,
@@ -8,7 +9,7 @@
 
 use rusqlite::Connection;
 
-const VERSION: i64 = 5;
+const VERSION: i64 = 6;
 
 /// Raw bodies live in their own table: in a message's row SQLite read
 /// every cached body to reach the columns after it, so the list grew
@@ -129,7 +130,9 @@ fn migrate(db: &Connection) -> rusqlite::Result<()> {
     if v == VERSION {
         return Ok(());
     }
-    if v == 4 {
+    if v == 5 {
+        // 6 adds only the message-id index (categories, M24): SCHEMA makes it.
+    } else if v == 4 {
         bodies_out(db)?;
     } else {
         if v != 0 {
