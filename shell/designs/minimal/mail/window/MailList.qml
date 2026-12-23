@@ -144,12 +144,12 @@ Item {
         // tools/budget-probe: the first frame with rows in it.
         property bool drawn: false
         Connections {
-            target: Mail.probe && !list.drawn && list.count > 0 ? list.Window.window : null
+            target: MailProbe.on && !list.drawn && list.count > 0 ? list.Window.window : null
             function onFrameSwapped() {
                 if (list.drawn)
                     return;
                 list.drawn = true;
-                Mail.probeAt("drawn");
+                MailProbe.at("drawn");
             }
         }
         delegate: Column {
@@ -159,7 +159,7 @@ Item {
             readonly property string day: MailLook.day(modelData.date, root.now)
             readonly property bool first: index === 0 || MailLook.day(Mail.rows[index - 1]?.date ?? 0, root.now) !== day
             width: list.width
-            Component.onCompleted: Mail.probeCount("rows")
+            Component.onCompleted: MailProbe.count("rows")
 
             // The day's heading over its first conversation.
             Label {
@@ -233,7 +233,7 @@ Item {
     }
 
     Loader {
-        active: Mail.probe && (Quickshell.env("PROBE_STEPS") ?? "") !== ""
+        active: MailProbe.on && (Quickshell.env("PROBE_STEPS") ?? "") !== ""
         sourceComponent: StepProbe {
             list: root
             view: list

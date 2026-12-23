@@ -100,10 +100,13 @@ Item {
         }
     }
     Connections {
-        target: Mail
-        function onProbeCounted(k) {
+        target: MailProbe
+        function onCounted(k) {
             root.count(k);
         }
+    }
+    Connections {
+        target: Mail
         function onMessagesChanged() {
             root.settledAt = Date.now();
             if (Mail.messages.length > 0)

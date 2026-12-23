@@ -33,7 +33,7 @@ FocusScope {
     // The accounts page: asked for, or no account yet (its add steps).
     readonly property bool accountsShown: Mail.page === "accounts" || (MailLink.connected || !MailLink.live) && (MailLink.state.accounts ?? []).length === 0
 
-    Component.onCompleted: Mail.probeAt("view")
+    Component.onCompleted: MailProbe.at("view")
 
     function toggleSidebar(): void {
         Mail.setPref("sidebar", rail ? "open" : "rail");

@@ -12,7 +12,7 @@ import "../.."
 //   body (a message's body: html, ink)
 HtmlView {
     property var body: null
-    Component.onCompleted: Mail.probeCount("html")
+    Component.onCompleted: MailProbe.count("html")
 
     height: contentHeight
     html: body?.html ?? ""

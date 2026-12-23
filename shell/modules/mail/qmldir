@@ -8,3 +8,4 @@ singleton MailDrafts MailDrafts.qml
 singleton MailLabels MailLabels.qml
 singleton MailSpell MailSpell.qml
 singleton MailPeople MailPeople.qml
+singleton MailProbe MailProbe.qml

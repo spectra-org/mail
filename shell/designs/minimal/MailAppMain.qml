@@ -47,7 +47,7 @@ Scope {
         }
     }
     Component.onCompleted: {
-        Mail.probeAt("qml");
+        MailProbe.at("qml");
         made = open;
         lastOn = MailApp.openOn;
         MailApp.link.claim();
