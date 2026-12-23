@@ -140,18 +140,20 @@ async fn body_of(hub: &Hub, s: &Stored, original: Option<bool>, remote: Option<b
         };
     };
     let sender = s.envelope.from.addr.to_lowercase();
+    let cfg = hub.config();
+    use spectra_mail_core::config::{DesignedLook, HtmlLook};
+    let default_adapt =
+        cfg.html.designed == DesignedLook::Adapted && cfg.html.look == HtmlLook::Adapted;
     let (always, orig, adapt) = {
         let pr = hub.prefs.lock().unwrap();
         (
             pr.remote.contains(&sender),
             pr.original.contains(&sender),
-            pr.adapted.contains(&sender),
+            pr.adapts(&sender, default_adapt),
         )
     };
     let remote = remote.unwrap_or(always);
-    let cfg = hub.config();
-    let original =
-        original.unwrap_or(orig || cfg.html.look == spectra_mail_core::config::HtmlLook::Original);
+    let original = original.unwrap_or(orig || cfg.html.look == HtmlLook::Original);
     let theme = *hub.theme.lock().unwrap();
     let mut body = content::body(&p, remote, original, adapt, theme);
     if remote && !body.html.is_empty() {

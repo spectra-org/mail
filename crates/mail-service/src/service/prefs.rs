@@ -1,7 +1,8 @@
 //! What the window remembers (`prefs.json` in the state dir): the sidebar,
 //! the spellcheck language a draft switched to, the senders whose remote content
 //! is allowed, those shown as sent ("show original") and those whose
-//! designed mail is recoloured to the theme.
+//! designed mail is recoloured to the theme, and those who keep theirs as
+//! designed (M23).
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -18,6 +19,9 @@ pub struct Prefs {
     pub original: BTreeSet<String>,
     /// Senders whose designed mail is recoloured to the theme.
     pub adapted: BTreeSet<String>,
+    /// Senders whose designed mail stays as designed on its paper (a press
+    /// of `O` on an adapted one), whatever `[html] designed` says.
+    pub card: BTreeSet<String>,
     #[serde(skip)]
     path: Option<PathBuf>,
 }
@@ -91,6 +95,25 @@ impl Prefs {
         Ok(())
     }
 
+    /// Whether a sender's designed mail is adapted to the theme: what the
+    /// user chose for it (either way), else `[html] designed`.
+    pub fn adapts(&self, sender: &str, default: bool) -> bool {
+        let s = sender.trim().to_lowercase();
+        if self.adapted.contains(&s) {
+            true
+        } else if self.card.contains(&s) {
+            false
+        } else {
+            default
+        }
+    }
+
+    /// `O` on a designed mail: remember adapted (`on`) or as designed.
+    pub fn choose_adapt(&mut self, sender: &str, on: bool) {
+        Self::toggle(&mut self.adapted, sender, on);
+        Self::toggle(&mut self.card, sender, !on);
+    }
+
     pub fn toggle(set: &mut BTreeSet<String>, sender: &str, on: bool) {
         let s = sender.trim().to_lowercase();
         if on {
@@ -120,6 +143,33 @@ mod tests {
         assert_eq!(q.prefs["sidebar"], "rail");
         assert_eq!(q.prefs["spellcheck"], "de_DE");
         assert!(q.remote.contains("news@shop.example"));
+    }
+
+    #[test]
+    fn designed_mail_follows_the_default_until_a_sender_is_chosen() {
+        let mut p = Prefs::default();
+        assert!(p.adapts("a@x.example", true));
+        assert!(!p.adapts("a@x.example", false));
+        p.choose_adapt("A@x.example", false);
+        assert!(!p.adapts("a@x.example", true), "O keeps the card");
+        assert!(p.adapts("b@x.example", true));
+        p.choose_adapt("a@x.example", true);
+        assert!(
+            p.adapts("a@x.example", false),
+            "adapted stays whatever the default"
+        );
+        assert!(p.card.is_empty());
+    }
+
+    #[test]
+    fn a_sender_remembered_as_adapted_before_stays_adapted() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("prefs.json");
+        std::fs::write(&path, r#"{"version":1,"adapted":["old@x.example"]}"#).unwrap();
+        let p = Prefs::load(Some(path));
+        assert!(p.card.is_empty());
+        assert!(p.adapts("old@x.example", false));
+        assert!(p.adapts("old@x.example", true));
     }
 
     #[test]

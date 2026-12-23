@@ -107,12 +107,25 @@ pub enum HtmlLook {
     Original,
 }
 
+#[derive(Deserialize, Serialize, Debug, Clone, Copy, PartialEq, Eq, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum DesignedLook {
+    /// Recoloured to the theme with its backgrounds, every text readable.
+    Adapted,
+    /// Shown as its sender designed it, on its paper (a card in the pane).
+    Card,
+}
+
 /// `[html]`: HTML mail (M9).
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, schemars::JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub struct Html {
     /// `O` on a mail shows the other look, remembered per sender.
     pub look: HtmlLook,
+    /// A mail with backgrounds of its own (a newsletter): `adapted` to the
+    /// theme, or shown as designed on its paper (`card`). `O` on a mail
+    /// shows the other, remembered per sender (M23).
+    pub designed: DesignedLook,
     /// In a dark theme, dim images a little.
     pub dim_images: bool,
 }
@@ -121,6 +134,7 @@ impl Default for Html {
     fn default() -> Self {
         Self {
             look: HtmlLook::Adapted,
+            designed: DesignedLook::Adapted,
             dim_images: false,
         }
     }

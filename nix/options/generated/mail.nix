@@ -21,9 +21,10 @@ in
   }; }; description = "`[discover]`: how Add account finds a provider's settings."; rust = { ispdb = true; }; };
   enable = o.opt { type = t.bool; description = "Use the mail app (on where it is installed unless set)."; rust = true; };
   html = o.opt { type = t.submodule { options = {
+    designed = o.opt { type = t.enum [ "adapted" "card" ]; description = "A mail with backgrounds of its own (a newsletter): `adapted` to the theme, or shown as designed on its paper (`card`). `O` on a mail shows the other, remembered per sender."; rust = "adapted"; };
     dim_images = o.opt { type = t.bool; description = "In a dark theme, dim images a little."; rust = false; };
     look = o.opt { type = t.enum [ "adapted" "original" ]; description = "`adapted`: themed like the shell; `original`: as sent. `O` on a mail shows the other look, remembered per sender."; rust = "adapted"; };
-  }; }; description = "`[html]`: HTML mail (M9)."; rust = { dim_images = false; look = "adapted"; }; };
+  }; }; description = "`[html]`: HTML mail (M9)."; rust = { designed = "adapted"; dim_images = false; look = "adapted"; }; };
   keys = o.opt { type = (t.attrsOf t.str); description = "Keys by action (`archive = \"e\"`): the window's defaults where unset."; rust = { }; };
   notifications = o.opt { type = t.submodule { options = {
     enable = o.opt { type = t.bool; description = "A notification per new mail, with its sender and subject."; rust = true; };

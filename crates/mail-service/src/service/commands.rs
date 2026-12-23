@@ -307,7 +307,7 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
         }
         ClientMsg::Adapt { seq, sender, on } => {
             let mut p = hub.prefs.lock().unwrap();
-            Prefs::toggle(&mut p.adapted, &sender, on);
+            p.choose_adapt(&sender, on);
             p.save();
             done(seq, Ok(()))
         }

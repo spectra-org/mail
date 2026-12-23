@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 pub use account::{AccountConfig, Security, Server};
 pub use file::{Source, load, source};
 pub use parts::{
-    Bridge, Compose, Decorations, Discover, Html, HtmlLook, Notifications, Proton, Sidebar, Sync,
-    View, Window,
+    Bridge, Compose, Decorations, DesignedLook, Discover, Html, HtmlLook, Notifications, Proton,
+    Sidebar, Sync, View, Window,
 };
 
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Default, schemars::JsonSchema)]

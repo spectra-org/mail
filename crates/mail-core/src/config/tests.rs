@@ -24,6 +24,9 @@ fn own_file_and_spectra_table() {
     assert_eq!(c.sync.bodies_days, 90);
     assert!(c.discover.ispdb);
     assert!(!c.html.dim_images);
+    assert_eq!(c.html.designed, DesignedLook::Adapted);
+    let c = file::parse_spectra_toml("[mail.html]\ndesigned = \"card\"\n").unwrap();
+    assert_eq!(c.html.designed, DesignedLook::Card);
 }
 
 #[test]
