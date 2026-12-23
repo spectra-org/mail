@@ -24,6 +24,8 @@
         };
     };
     cfg = config.programs.spectra.mail;
+    # Proton's categories need Mail's patched Bridge (M24 CS2).
+    categories = cfg.settings.proton.categories or false;
     contacts = config.programs.spectra.contacts;
     manage = config.programs.spectra.advanced.services.manage;
     # Started once the keyring is unlocked (spectra-mail-autostart).
@@ -98,8 +100,11 @@ in {
         };
         bridgePackage = lib.mkOption {
             type = lib.types.package;
-            default = pkgs.protonmail-bridge;
-            defaultText = lib.literalExpression "pkgs.protonmail-bridge";
+            default =
+                if categories
+                then pkgs.callPackage ../bridge {}
+                else pkgs.protonmail-bridge;
+            defaultText = lib.literalMD "`pkgs.protonmail-bridge`; with `settings.proton.categories`, Mail's patch of it (Proton's categories over IMAP)";
             description = "The Proton Mail Bridge package runBridge uses.";
         };
     };
@@ -144,6 +149,7 @@ in {
                 Service = {
                     # --grpc: Mail signs in through it (M12); no window.
                     ExecStart = "${cfg.proton.bridgePackage}/bin/protonmail-bridge --grpc --no-window";
+                    Environment = lib.optional categories "PROTON_BRIDGE_CATEGORIES=1";
                     Restart = "on-failure";
                 };
             };

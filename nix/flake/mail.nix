@@ -55,6 +55,8 @@
         # `nix run github:spectra-org/mail -- app open`, `nix profile install github:spectra-org/mail`.
         packages.default = config.packages.spectra-mail;
         packages.spectra-mail-html = pkgs.callPackage ../html.nix {};
+        # Bridge with Proton's categories (M24 CS2; on with PROTON_BRIDGE_CATEGORIES=1).
+        packages.protonmail-bridge-categories = pkgs.callPackage ../bridge {};
         # Isolated by hand (the build sandbox: no network, no session bus):
         # two fake servers on 127.0.0.1, the service, the window on Xvfb;
         # then five `j` steps (StepProbe), which must settle.

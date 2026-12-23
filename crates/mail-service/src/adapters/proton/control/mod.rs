@@ -82,7 +82,11 @@ impl BridgeControl {
     async fn begin(&self, cfg: &Config, address: &str, password: String) -> Result<Step> {
         if cfg.proton.bridge == Bridge::Run {
             super::bridge::RUNNER
-                .ensure(&cfg.proton.command, cfg.proton.imap_port)
+                .ensure(
+                    &cfg.proton.command,
+                    cfg.proton.imap_port,
+                    cfg.proton.categories,
+                )
                 .await
                 .map_err(SignInError::Unreachable)?;
         }

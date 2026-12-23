@@ -1,0 +1,366 @@
+diff --git a/internal/services/imapservice/categories.go b/internal/services/imapservice/categories.go
+new file mode 100644
+index 0000000..ab01599
+--- /dev/null
++++ b/internal/services/imapservice/categories.go
+@@ -0,0 +1,88 @@
++// Copyright (c) 2026 Proton AG
++//
++// This file is part of Proton Mail Bridge.
++//
++// Proton Mail Bridge is free software: you can redistribute it and/or modify
++// it under the terms of the GNU General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// Proton Mail Bridge is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU General Public License for more details.
++//
++// You should have received a copy of the GNU General Public License
++// along with Proton Mail Bridge.  If not, see <https://www.gnu.org/licenses/>.
++
++package imapservice
++
++import (
++	"context"
++	"fmt"
++	"os"
++
++	"github.com/ProtonMail/gluon/connector"
++	"github.com/ProtonMail/gluon/imap"
++	"github.com/ProtonMail/proton-bridge/v3/internal/usertypes"
++)
++
++// Proton's message categories (the inbox tabs of the web and mobile apps)
++// are system labels. They are served as Categories/<Name> only when
++// PROTON_BRIDGE_CATEGORIES=1; without it Bridge behaves as before.
++//
++// A message holds exactly one category; the server drops the old one when
++// a new one is applied. Categories are not folders: a message keeps its
++// folder (Inbox included) and its labels when its category changes, and
++// keeps its category when it moves to a folder.
++const categoryPrefix = "Categories"
++
++// The category label ids and the names they are served under. The names
++// are fixed (the API names may be localised or change); 23 (Forums) is a
++// legacy category the apps show within Primary.
++var categoryNames = map[string]string{ //nolint:gochecknoglobals
++	"20": "Social",
++	"21": "Promotions",
++	"22": "Updates",
++	"23": "Forums",
++	"24": "Primary",
++	"25": "Newsletters",
++	"26": "Transactions",
++}
++
++// CategoriesEnabled reports whether the categories are served over IMAP.
++func CategoriesEnabled() bool {
++	return os.Getenv("PROTON_BRIDGE_CATEGORIES") == "1"
++}
++
++func isCategoryLabel(labelID string) bool {
++	_, ok := categoryNames[labelID]
++	return ok
++}
++
++// isCategory is a category mailbox, or the Categories placeholder.
++func isCategory(mboxID imap.MailboxID) bool {
++	return CategoriesEnabled() && (isCategoryLabel(string(mboxID)) || mboxID == categoryPrefix)
++}
++
++func categoryMailboxName(labelID string) []string {
++	return []string{categoryPrefix, categoryNames[labelID]}
++}
++
++// moveMessagesWithCategory is a MOVE into or out of a category. Into one,
++// the messages are only labelled: the server swaps the category, and the
++// folder (Inbox included) stays, as in Proton's apps. Out of one into a
++// folder, they move to the folder and keep their category, so the source
++// is not expunged.
++func (s *Connector) moveMessagesWithCategory(ctx context.Context, messageIDs []imap.MessageID, mboxFromID, mboxToID imap.MailboxID) (bool, error) {
++	if mboxFromID == categoryPrefix || mboxToID == categoryPrefix ||
++		isAllMailOrScheduled(mboxFromID) || isAllMailOrScheduled(mboxToID) {
++		return false, connector.ErrOperationNotAllowed
++	}
++
++	if err := s.client.LabelMessages(ctx, usertypes.MapTo[imap.MessageID, string](messageIDs), string(mboxToID)); err != nil {
++		return false, fmt.Errorf("labeling messages: %w", err)
++	}
++
++	return isCategory(mboxFromID) && isCategory(mboxToID), nil
++}
+diff --git a/internal/services/imapservice/categories_test.go b/internal/services/imapservice/categories_test.go
+new file mode 100644
+index 0000000..e679b15
+--- /dev/null
++++ b/internal/services/imapservice/categories_test.go
+@@ -0,0 +1,133 @@
++// Copyright (c) 2026 Proton AG
++//
++// This file is part of Proton Mail Bridge.
++//
++// Proton Mail Bridge is free software: you can redistribute it and/or modify
++// it under the terms of the GNU General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// Proton Mail Bridge is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU General Public License for more details.
++//
++// You should have received a copy of the GNU General Public License
++// along with Proton Mail Bridge.  If not, see <https://www.gnu.org/licenses/>.
++
++package imapservice
++
++import (
++	"context"
++	"testing"
++	"time"
++
++	"github.com/ProtonMail/gluon/connector"
++	"github.com/ProtonMail/gluon/imap"
++	"github.com/ProtonMail/go-proton-api"
++	"github.com/stretchr/testify/require"
++)
++
++// labelRecorder is an APIClient that records label calls; any other call panics.
++type labelRecorder struct {
++	APIClient
++	labelled   []string
++	unlabelled []string
++	deleted    []string
++}
++
++func (r *labelRecorder) LabelMessages(_ context.Context, _ []string, labelID string) error {
++	r.labelled = append(r.labelled, labelID)
++	return nil
++}
++
++func (r *labelRecorder) UnlabelMessages(_ context.Context, _ []string, labelID string) error {
++	r.unlabelled = append(r.unlabelled, labelID)
++	return nil
++}
++
++func (r *labelRecorder) DeleteLabel(_ context.Context, labelID string) error {
++	r.deleted = append(r.deleted, labelID)
++	return nil
++}
++
++func system(id, name string) proton.Label {
++	return proton.Label{ID: id, Name: name, Path: []string{name}, Type: proton.LabelTypeSystem}
++}
++
++func TestCategoriesOffByDefault(t *testing.T) {
++	t.Setenv("PROTON_BRIDGE_CATEGORIES", "")
++
++	require.False(t, WantLabel(system("21", "Promotions")))
++	require.Equal(t, []string{"Promotions"}, GetMailboxName(system("21", "Promotions")))
++	require.False(t, isCategory("21"))
++}
++
++func TestCategoriesServedAsMailboxes(t *testing.T) {
++	t.Setenv("PROTON_BRIDGE_CATEGORIES", "1")
++
++	for id, name := range categoryNames {
++		require.True(t, WantLabel(system(id, "localised")), id)
++		require.Equal(t, []string{categoryPrefix, name}, GetMailboxName(system(id, "localised")))
++
++		created := newSystemMailboxCreatedUpdate(imap.MailboxID(id), "localised")
++		require.Equal(t, []string{categoryPrefix, name}, created.Mailbox.Name)
++		require.True(t, created.Mailbox.Attributes.Contains(imap.AttrNoInferiors))
++	}
++
++	require.False(t, WantLabel(system("27", "Unknown")))
++	require.True(t, WantLabel(system(proton.InboxLabel, "Inbox")))
++	require.Equal(t, []string{imap.Inbox}, newSystemMailboxCreatedUpdate(proton.InboxLabel, "Inbox").Mailbox.Name)
++}
++
++func TestCategoryMoves(t *testing.T) {
++	t.Setenv("PROTON_BRIDGE_CATEGORIES", "1")
++
++	ctx := context.Background()
++	ids := []imap.MessageID{"m1", "m2"}
++
++	// Inbox -> a category: labelled only, Inbox stays.
++	rec := &labelRecorder{}
++	c := &Connector{client: rec, labels: newRWLabels()}
++	expunge, err := c.MoveMessages(ctx, nil, ids, proton.InboxLabel, "21")
++	require.NoError(t, err)
++	require.False(t, expunge)
++	require.Equal(t, []string{"21"}, rec.labelled)
++	require.Empty(t, rec.unlabelled)
++
++	// A category -> another: the server swaps it; the source goes.
++	rec = &labelRecorder{}
++	c.client = rec
++	expunge, err = c.MoveMessages(ctx, nil, ids, "21", "20")
++	require.NoError(t, err)
++	require.True(t, expunge)
++	require.Equal(t, []string{"20"}, rec.labelled)
++	require.Empty(t, rec.unlabelled)
++
++	// A category -> a folder: moved there, the category kept.
++	rec = &labelRecorder{}
++	c.client = rec
++	expunge, err = c.MoveMessages(ctx, nil, ids, "21", proton.ArchiveLabel)
++	require.NoError(t, err)
++	require.False(t, expunge)
++	require.Equal(t, []string{proton.ArchiveLabel}, rec.labelled)
++	require.Empty(t, rec.unlabelled)
++
++	// COPY into a category is the label call.
++	rec = &labelRecorder{}
++	c.client = rec
++	require.NoError(t, c.AddMessagesToMailbox(ctx, nil, ids, "25"))
++	require.Equal(t, []string{"25"}, rec.labelled)
++
++	// No category is removed, renamed, deleted, appended to, or moved to All Mail.
++	require.ErrorIs(t, c.RemoveMessagesFromMailbox(ctx, nil, ids, "21"), connector.ErrOperationNotAllowed)
++	require.ErrorIs(t, c.UpdateMailboxName(ctx, nil, "21", []string{folderPrefix, "x"}), connector.ErrOperationNotAllowed)
++	require.ErrorIs(t, c.DeleteMailbox(ctx, nil, "21"), connector.ErrOperationNotAllowed)
++	require.ErrorIs(t, c.DeleteMailbox(ctx, nil, categoryPrefix), connector.ErrOperationNotAllowed)
++	require.ErrorIs(t, c.AddMessagesToMailbox(ctx, nil, ids, categoryPrefix), connector.ErrOperationNotAllowed)
++	_, _, err = c.CreateMessage(ctx, nil, "21", nil, imap.NewFlagSet(), time.Time{})
++	require.ErrorIs(t, err, connector.ErrOperationNotAllowed)
++	_, err = c.MoveMessages(ctx, nil, ids, "21", proton.AllMailLabel)
++	require.ErrorIs(t, err, connector.ErrOperationNotAllowed)
++	require.Empty(t, rec.deleted)
++}
+diff --git a/internal/services/imapservice/connector.go b/internal/services/imapservice/connector.go
+index 9b56799..9b0e822 100644
+--- a/internal/services/imapservice/connector.go
++++ b/internal/services/imapservice/connector.go
+@@ -254,6 +254,10 @@ func (s *Connector) GetMailboxVisibility(_ context.Context, mboxID imap.MailboxI
+ }
+ 
+ func (s *Connector) UpdateMailboxName(ctx context.Context, _ connector.IMAPStateWrite, mboxID imap.MailboxID, name []string) error {
++	if isCategory(mboxID) {
++		return connector.ErrOperationNotAllowed
++	}
++
+ 	if len(name) < 2 {
+ 		return fmt.Errorf("invalid mailbox name %q: %w", name, connector.ErrOperationNotAllowed)
+ 	}
+@@ -271,6 +275,11 @@ func (s *Connector) UpdateMailboxName(ctx context.Context, _ connector.IMAPState
+ }
+ 
+ func (s *Connector) DeleteMailbox(ctx context.Context, _ connector.IMAPStateWrite, mboxID imap.MailboxID) error {
++	// Categories are Proton's own; they can't be deleted.
++	if isCategory(mboxID) {
++		return connector.ErrOperationNotAllowed
++	}
++
+ 	if err := s.client.DeleteLabel(ctx, string(mboxID)); err != nil {
+ 		return err
+ 	}
+@@ -284,7 +293,7 @@ func (s *Connector) DeleteMailbox(ctx context.Context, _ connector.IMAPStateWrit
+ }
+ 
+ func (s *Connector) CreateMessage(ctx context.Context, _ connector.IMAPStateWrite, mailboxID imap.MailboxID, literal []byte, flags imap.FlagSet, _ time.Time) (imap.Message, []byte, error) {
+-	if mailboxID == proton.AllMailLabel {
++	if mailboxID == proton.AllMailLabel || isCategory(mailboxID) {
+ 		return imap.Message{}, nil, connector.ErrOperationNotAllowed
+ 	}
+ 
+@@ -385,6 +394,10 @@ func (s *Connector) CreateMessage(ctx context.Context, _ connector.IMAPStateWrit
+ }
+ 
+ func (s *Connector) AddMessagesToMailbox(ctx context.Context, _ connector.IMAPStateWrite, messageIDs []imap.MessageID, mboxID imap.MailboxID) error {
++	if mboxID == categoryPrefix && CategoriesEnabled() {
++		return connector.ErrOperationNotAllowed
++	}
++
+ 	if isAllMailOrScheduled(mboxID) {
+ 		return connector.ErrOperationNotAllowed
+ 	}
+@@ -403,6 +416,11 @@ func (s *Connector) isMailboxOfTypeLabel(mboxID string) bool {
+ }
+ 
+ func (s *Connector) RemoveMessagesFromMailbox(ctx context.Context, con connector.IMAPStateWrite, messageIDs []imap.MessageID, mboxID imap.MailboxID) error {
++	// A message always has a category: it changes only by applying another.
++	if isCategory(mboxID) {
++		return connector.ErrOperationNotAllowed
++	}
++
+ 	if s.featureFlagValueProvider.GetFlagValue(unleash.FolderUnlabelCallDisabled) {
+ 		return s.removeMessagesFromMailboxWithoutUnlabelOnFolders(ctx, con, messageIDs, mboxID)
+ 	}
+@@ -615,6 +633,10 @@ func (s *Connector) removeMessagesFromMailboxWithUnlabelCallOnFolders(ctx contex
+ }
+ 
+ func (s *Connector) MoveMessages(ctx context.Context, con connector.IMAPStateWrite, messageIDs []imap.MessageID, mboxFromID, mboxToID imap.MailboxID) (bool, error) {
++	if isCategory(mboxFromID) || isCategory(mboxToID) {
++		return s.moveMessagesWithCategory(ctx, messageIDs, mboxFromID, mboxToID)
++	}
++
+ 	if s.featureFlagValueProvider.GetFlagValue(unleash.FolderUnlabelCallDisabled) {
+ 		return s.moveMessagesWithoutUnlabelCallOnFolders(ctx, con, messageIDs, mboxFromID, mboxToID)
+ 	}
+diff --git a/internal/services/imapservice/helpers.go b/internal/services/imapservice/helpers.go
+index d836a0b..f78e991 100644
+--- a/internal/services/imapservice/helpers.go
++++ b/internal/services/imapservice/helpers.go
+@@ -173,7 +173,7 @@ func WantLabel(label proton.Label) bool {
+ 		return true
+ 
+ 	default:
+-		return false
++		return CategoriesEnabled() && isCategoryLabel(label.ID)
+ 	}
+ }
+ 
+diff --git a/internal/services/imapservice/imap_updates.go b/internal/services/imapservice/imap_updates.go
+index 47eaeda..adcb8f1 100644
+--- a/internal/services/imapservice/imap_updates.go
++++ b/internal/services/imapservice/imap_updates.go
+@@ -63,9 +63,14 @@ func newSystemMailboxCreatedUpdate(labelID imap.MailboxID, labelName string) *im
+ 		labelName = "Scheduled" // API actual name is "All Scheduled"
+ 	}
+ 
++	name := []string{labelName}
++	if isCategory(labelID) {
++		name = categoryMailboxName(string(labelID))
++	}
++
+ 	return imap.NewMailboxCreated(imap.Mailbox{
+ 		ID:             labelID,
+-		Name:           []string{labelName},
++		Name:           name,
+ 		Flags:          flags,
+ 		PermanentFlags: permanentFlags,
+ 		Attributes:     attrs,
+@@ -123,6 +128,10 @@ func GetMailboxName(label proton.Label) []string {
+ 		name = append([]string{labelPrefix}, label.Path...)
+ 
+ 	case proton.LabelTypeSystem:
++		if CategoriesEnabled() && isCategoryLabel(label.ID) {
++			return categoryMailboxName(label.ID)
++		}
++
+ 		name = []string{label.Name}
+ 
+ 	case proton.LabelTypeContactGroup:
+diff --git a/internal/services/imapservice/sync_update_applier.go b/internal/services/imapservice/sync_update_applier.go
+index 3649652..dcdff72 100644
+--- a/internal/services/imapservice/sync_update_applier.go
++++ b/internal/services/imapservice/sync_update_applier.go
+@@ -147,8 +147,13 @@ func syncLabels(ctx context.Context, labels map[string]proton.Label, connectors
+ 		updates = append(updates, conflictUpdates...)
+ 	}
+ 
++	prefixes := []string{folderPrefix, labelPrefix}
++	if CategoriesEnabled() {
++		prefixes = append(prefixes, categoryPrefix)
++	}
++
+ 	// Create placeholder Folders/Labels mailboxes with the \Noselect attribute.
+-	for _, prefix := range []string{folderPrefix, labelPrefix} {
++	for _, prefix := range prefixes {
+ 		for _, updateCh := range connectors {
+ 			update := newPlaceHolderMailboxCreatedUpdate(prefix)
+ 			updateCh.publishUpdate(ctx, update)

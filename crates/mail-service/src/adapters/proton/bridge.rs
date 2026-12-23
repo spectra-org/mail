@@ -60,8 +60,10 @@ fn unit_installed() -> bool {
 }
 
 impl Runner {
-    /// Bridge answers on `port` afterwards, or why not.
-    pub async fn ensure(&self, command: &str, port: u16) -> Result<(), String> {
+    /// Bridge answers on `port` afterwards, or why not. `categories`: our
+    /// Bridge serves Proton's categories (Mail's patch, M24 CS2; the unit
+    /// gets the variable from the Nix module).
+    pub async fn ensure(&self, command: &str, port: u16, categories: bool) -> Result<(), String> {
         if answers(port).await {
             return Ok(());
         }
@@ -77,7 +79,11 @@ impl Runner {
                     .args(["--user", "start", UNIT])
                     .status();
             } else {
-                let child = Command::new(command)
+                let mut cmd = Command::new(command);
+                if categories {
+                    cmd.env("PROTON_BRIDGE_CATEGORIES", "1");
+                }
+                let child = cmd
                     .args(["--grpc", "--no-window"])
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())
