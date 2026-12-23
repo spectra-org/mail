@@ -1,11 +1,12 @@
-//! The portal call against a fake FileChooser on a private bus.
+//! The port on the kit's fake portal on a private bus: the asks as the
+//! portal gets them, URIs as paths, cancel, failure and no portal.
 
 use std::path::PathBuf;
 
 use spectra_mail_core::protocol::PickKind;
+use spectra_portal::fake::{Answer, Asked, FakePortal, private_bus};
 
 use super::Portal;
-use super::fake::{Answer, Asked, FakePortal, private_bus};
 use crate::ports::chooser::{Ask, Chooser, Chosen};
 
 macro_rules! bus_or_skip {
