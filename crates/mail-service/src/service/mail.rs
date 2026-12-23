@@ -69,7 +69,8 @@ pub fn list(
 ) -> Result<(Vec<spectra_mail_core::model::Row>, u32), String> {
     let cfg = hub.config();
     let v = view::parse(id, &cfg.views).ok_or_else(|| format!("no view {id:?}"))?;
-    let q = Query::parse(query);
+    let mut q = Query::parse(query);
+    q.category = q.category.map(|t| super::categories::resolve(hub, t));
     // A search with `in:`/`account:` alone looks everywhere, not just the view.
     let v = if !query.is_empty() && (q.in_.is_some() || q.account.is_some()) {
         View::Smart(Query::default())

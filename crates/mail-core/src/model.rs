@@ -188,6 +188,10 @@ pub struct Row {
     /// Its labels (M16): the ids of the tag mailboxes holding a mail of it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub labels: Vec<String>,
+    /// Its Proton category (`primary`, `social`, …; M24): the newest
+    /// mail's; "" without.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub category: String,
     /// The first recipient's address (for `to`'s contact).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub to_addr: String,

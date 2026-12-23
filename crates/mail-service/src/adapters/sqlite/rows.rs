@@ -6,12 +6,13 @@ use rusqlite::types::Value;
 use spectra_mail_core::model::{MailboxInfo, Row};
 
 use super::SqliteStore;
+use super::categories::{ROW_CATEGORY, tab};
 use super::labels::ROW_LABELS;
 use super::messages::{COLUMNS, stored};
 use crate::domain::draft::Op;
 use crate::domain::mailbox::{Mailbox, Role};
 use crate::domain::message::{Envelope, Flags};
-use crate::domain::search::Query;
+use crate::domain::search::{Query, Tab};
 use crate::domain::sync::{Changes, SyncState};
 use crate::domain::view::View;
 use crate::ports::index::SearchIndex;
@@ -133,6 +134,11 @@ fn query(q: &Query) -> (Vec<String>, Vec<Value>) {
     if let Some(t) = q.before {
         w.push(format!("m.date < {t}"));
     }
+    if let Some(t) = &q.category {
+        let (tw, tp) = tab(t);
+        w.push(tw);
+        p.extend(tp);
+    }
     if !q.words.is_empty() {
         w.push("m.id IN (SELECT rowid FROM fts WHERE fts MATCH ?)".into());
         p.push(fts(&q.words).into());
@@ -148,7 +154,8 @@ fn list_sql(inner: &str) -> String {
     format!(
         "WITH t AS MATERIALIZED (SELECT c.*, COUNT(*) OVER () AS total FROM ({inner}) c
            WHERE rn = 1 ORDER BY date DESC, id DESC LIMIT ? OFFSET ?)
-         SELECT t.*, {ROW_LABELS} AS labels FROM t ORDER BY date DESC, id DESC"
+         SELECT t.*, {ROW_LABELS} AS labels, {ROW_CATEGORY} AS category FROM t
+         ORDER BY date DESC, id DESC"
     )
 }
 
@@ -184,8 +191,10 @@ impl SqliteStore {
                     .filter(|p| !p.is_empty())
                     .map(|p| format!("{}/{p}", e.account))
                     .collect();
+                let category = r.get::<_, Option<String>>("category")?.unwrap_or_default();
                 Ok(Row {
                     labels,
+                    category,
                     id: format!("{}:{}", e.account, s.id),
                     account: e.account,
                     thread: s.thread,
@@ -310,6 +319,15 @@ impl MailStore for SqliteStore {
     }
     fn labels_of(&self, account: &str, message_id: &str) -> Vec<String> {
         self.tags_of(account, message_id)
+    }
+    fn categories_of(&self, account: &str, message_id: &str) -> Vec<String> {
+        SqliteStore::categories_of(self, account, message_id)
+    }
+    fn unread_tabs(&self, view: &View, tabs: &[(String, Tab)]) -> Vec<(String, u32)> {
+        let (w, p) = filter(view, &Query::default());
+        tabs.iter()
+            .map(|(n, t)| (n.clone(), self.unread_in(&w, &p, t)))
+            .collect()
     }
     fn label_local(&mut self, ids: &[i64], tag: &str, on: bool) {
         self.tag_local(ids, tag, on)

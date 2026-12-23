@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS messages(
 CREATE INDEX IF NOT EXISTS messages_thread ON messages(account, thread);
 CREATE INDEX IF NOT EXISTS messages_date ON messages(date DESC);
 CREATE INDEX IF NOT EXISTS messages_box ON messages(account, mailbox);
+CREATE INDEX IF NOT EXISTS messages_msgid ON messages(account, message_id);
 CREATE TABLE IF NOT EXISTS bodies(id INTEGER PRIMARY KEY, raw BLOB NOT NULL);
 CREATE TRIGGER IF NOT EXISTS messages_gone AFTER DELETE ON messages
   BEGIN DELETE FROM bodies WHERE id = old.id; END;

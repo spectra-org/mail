@@ -16,6 +16,18 @@ pub struct Held {
     parts: Vec<Part>,
     /// Held box deletes (M24): (account, outbox entry).
     boxes: Vec<(String, i64)>,
+    /// Held category moves (M24).
+    pub(super) cats: Vec<CatPart>,
+}
+
+/// A category move in one account: each message with the category boxes
+/// it was in.
+#[derive(Debug)]
+pub(super) struct CatPart {
+    pub account: String,
+    pub target: String,
+    pub entry: Option<i64>,
+    pub msgs: Vec<(i64, Vec<String>)>,
 }
 
 #[derive(Debug)]
@@ -38,7 +50,7 @@ pub(super) fn due(hub: &Hub) -> i64 {
 }
 
 /// Wakes the account's worker once the undo window has passed.
-fn send_after(hub: &Hub, account: &str) {
+pub(super) fn send_after(hub: &Hub, account: &str) {
     if let Some(l) = hub.live(account) {
         let hold = hub.hold;
         drop(spectra_rt::spawn(async move {
@@ -52,8 +64,8 @@ fn send_after(hub: &Hub, account: &str) {
 pub(super) fn held_box(hub: &Hub, account: &str, entry: i64) {
     send_after(hub, account);
     *hub.last_move.lock().unwrap() = Some(Held {
-        parts: Vec::new(),
         boxes: vec![(account.to_string(), entry)],
+        ..Held::default()
     });
 }
 
@@ -121,6 +133,9 @@ pub fn undo(hub: &Arc<Hub>) -> Result<(), String> {
     if !held.parts.iter().all(|p| {
         p.entry
             .is_none_or(|e| s.outbox(&p.account).iter().any(|x| x.id == e))
+    }) || !held.cats.iter().all(|c| {
+        c.entry
+            .is_none_or(|e| s.outbox(&c.account).iter().any(|x| x.id == e))
     }) || !held
         .boxes
         .iter()
@@ -136,6 +151,18 @@ pub fn undo(hub: &Arc<Hub>) -> Result<(), String> {
             l.wake.notify_one();
         }
         touched.push(a);
+    }
+    for c in held.cats {
+        if let Some(e) = c.entry {
+            s.outbox_cancel(e);
+        }
+        for (id, old) in &c.msgs {
+            s.label_local(&[*id], &c.target, false);
+            for o in old {
+                s.label_local(&[*id], o, true);
+            }
+        }
+        touched.push(c.account);
     }
     for p in held.parts {
         if let Some(e) = p.entry {

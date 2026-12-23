@@ -3,6 +3,7 @@
 //! `bodies_days`), an FTS5 index and the outbox. Only the service opens it.
 
 mod boxes;
+mod categories;
 mod drafts;
 mod labels;
 mod messages;

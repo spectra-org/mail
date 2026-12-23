@@ -60,6 +60,14 @@ pub trait MailStore: Send {
     fn move_local(&mut self, ids: &[i64], to: &str);
     /// The paths of the tag mailboxes holding a copy of a message (M16).
     fn labels_of(&self, account: &str, message_id: &str) -> Vec<String>;
+    /// The paths of the category boxes holding a copy of a message (M24).
+    fn categories_of(&self, account: &str, message_id: &str) -> Vec<String>;
+    /// Unread conversations of the view per tab (M24): (name, count).
+    fn unread_tabs(
+        &self,
+        view: &crate::domain::view::View,
+        tabs: &[(String, crate::domain::search::Tab)],
+    ) -> Vec<(String, u32)>;
     /// Local at once: a label on (a copy in the tag mailbox) or off.
     fn label_local(&mut self, ids: &[i64], tag: &str, on: bool);
     fn flags(&self, id: i64) -> Option<Flags>;

@@ -163,4 +163,38 @@ impl Store {
         b.msgs.retain(|m| !gone.contains(&m.uid));
         gone
     }
+
+    /// Proton's categories (Bridge's `Categories/*`, Mail's patch): a mail
+    /// is in one; copying it into one takes it out of the others, as
+    /// Proton's server does.
+    pub fn categorize(&mut self, to: &str, raws: &[Vec<u8>]) {
+        let ids: Vec<String> = raws.iter().filter_map(|r| message_id(r)).collect();
+        for (name, b) in self.boxes.iter_mut() {
+            if name.starts_with("Categories/") && name != to {
+                b.msgs
+                    .retain(|m| message_id(&m.raw).is_none_or(|i| !ids.contains(&i)));
+            }
+        }
+    }
+
+    /// The raw mails of `uids` in `mailbox`.
+    pub fn raws(&self, mailbox: &str, uids: &[u32]) -> Vec<Vec<u8>> {
+        self.boxes.get(mailbox).map_or_else(Vec::new, |b| {
+            b.msgs
+                .iter()
+                .filter(|m| uids.contains(&m.uid))
+                .map(|m| m.raw.clone())
+                .collect()
+        })
+    }
+}
+
+/// A raw mail's Message-ID header value.
+pub fn message_id(raw: &[u8]) -> Option<String> {
+    let head = String::from_utf8_lossy(raw);
+    head.lines().take_while(|l| !l.is_empty()).find_map(|l| {
+        let (k, v) = l.split_once(':')?;
+        k.eq_ignore_ascii_case("message-id")
+            .then(|| v.trim().to_string())
+    })
 }

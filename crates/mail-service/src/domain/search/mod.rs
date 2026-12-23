@@ -1,6 +1,6 @@
 //! The search language (M5): `from:`, `to:`, `subject:`, `is:unread`,
 //! `is:read`, `is:flagged`, `is:person`, `has:attachment` (`has:file`), `in:<role or mailbox>`,
-//! `account:`, `after:`/`before:` (YYYY-MM-DD) and plain words (all
+//! `account:`, `after:`/`before:` (YYYY-MM-DD), `category:` (Proton's, M24) and plain words (all
 //! must match: sender, recipients, subject, text).
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -19,6 +19,34 @@ pub struct Query {
     pub account: Option<String>,
     pub after: Option<i64>,
     pub before: Option<i64>,
+    /// `category:<name>` (Proton's, M24).
+    pub category: Option<Tab>,
+}
+
+/// Which of Proton's categories a mail is in. The Primary tab is the
+/// mail in no shown category (Proton's app shows the hidden ones, the
+/// legacy Forums and the uncategorised there), so the service turns
+/// `Is("primary")` into `NoneOf` the other shown ones.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Tab {
+    Is(String),
+    NoneOf(Vec<String>),
+}
+
+impl Tab {
+    /// The tab as the view shows it: `shown` are the config's tabs.
+    pub fn resolve(self, shown: &[&str]) -> Tab {
+        match self {
+            Tab::Is(c) if c == "primary" => Tab::NoneOf(
+                shown
+                    .iter()
+                    .filter(|s| **s != "primary")
+                    .map(|s| s.to_string())
+                    .collect(),
+            ),
+            t => t,
+        }
+    }
 }
 
 /// Splits on spaces, keeping `"quoted words"` together.
@@ -87,6 +115,7 @@ impl Query {
                 "account" => q.account = Some(v),
                 "after" => q.after = date(&v),
                 "before" => q.before = date(&v),
+                "category" => q.category = Some(Tab::Is(v)),
                 _ => q.words.push(t.to_lowercase()),
             }
         }
@@ -115,6 +144,16 @@ mod tests {
         assert_eq!(q.account.as_deref(), Some("work"));
         assert_eq!(q.after, Some(1_796_083_200));
         assert!(Query::parse("  ").is_empty());
+        let q = Query::parse("category:Promotions");
+        assert_eq!(q.category, Some(Tab::Is("promotions".into())));
+        assert_eq!(
+            Tab::Is("primary".into()).resolve(&["primary", "social", "promotions"]),
+            Tab::NoneOf(vec!["social".into(), "promotions".into()])
+        );
+        assert_eq!(
+            Tab::Is("updates".into()).resolve(&["primary"]),
+            Tab::Is("updates".into())
+        );
         // The quick filters' words.
         let q = Query::parse("is:person has:file is:starred");
         assert_eq!(

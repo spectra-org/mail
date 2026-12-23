@@ -4,6 +4,7 @@
 
 mod accounts;
 mod boxes;
+mod categories;
 mod client;
 mod commands;
 mod compose;

@@ -211,6 +211,32 @@ fn quoted(kb: usize) -> String {
     s
 }
 
+/// Proton's categories as Mail's patched Bridge serves them (M24 CS2): the
+/// inbox's first mail in Primary, the others in Promotions.
+pub fn bridge_categories(store: &mut Store) {
+    store.add_box("Categories", "\\Noselect");
+    for name in [
+        "Primary",
+        "Social",
+        "Promotions",
+        "Updates",
+        "Newsletters",
+        "Transactions",
+        "Forums",
+    ] {
+        store.add_box(&format!("Categories/{name}"), "\\Noinferiors");
+    }
+    let inbox: Vec<Vec<u8>> = store.boxes["INBOX"]
+        .msgs
+        .iter()
+        .map(|m| m.raw.clone())
+        .collect();
+    for (i, raw) in inbox.iter().enumerate() {
+        let to = if i == 0 { "Primary" } else { "Promotions" };
+        store.append(&format!("Categories/{to}"), raw, &[]);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

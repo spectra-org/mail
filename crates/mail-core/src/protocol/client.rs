@@ -152,6 +152,22 @@ pub enum ClientMsg {
         seq: u64,
         id: String,
     },
+    /// Unread conversations per shown category tab of an inbox view (M24
+    /// CT2a): `tabs`.
+    Tabs {
+        #[serde(default)]
+        seq: u64,
+        view: String,
+    },
+    /// Moves conversations (each row stands for its own) to a Proton
+    /// category (`primary`, `social`, …; M24 CT2a): received mail only,
+    /// held for the undo window like a move: `done`.
+    Categorize {
+        #[serde(default)]
+        seq: u64,
+        ids: Vec<String>,
+        category: String,
+    },
     /// Takes back the last move while it is held (its undo window).
     Undo {
         #[serde(default)]

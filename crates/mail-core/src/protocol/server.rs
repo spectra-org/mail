@@ -36,6 +36,12 @@ pub enum ServerMsg {
         rows: Vec<Row>,
         total: u32,
     },
+    /// Unread conversations per shown category tab (`primary`, …).
+    Tabs {
+        seq: u64,
+        view: String,
+        unread: std::collections::BTreeMap<String, u32>,
+    },
     Thread {
         seq: u64,
         account: String,

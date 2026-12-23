@@ -192,6 +192,13 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
         ),
         ClientMsg::DeleteBox { seq, id } => done(seq, super::boxes::delete(hub, &id)),
         ClientMsg::Undo { seq } => done(seq, super::moves::undo(hub)),
+        ClientMsg::Tabs { seq, view } => match super::categories::tabs(hub, &view) {
+            Ok(unread) => vec![ServerMsg::Tabs { seq, view, unread }],
+            Err(e) => done(seq, Err(e)),
+        },
+        ClientMsg::Categorize { seq, ids, category } => {
+            done(seq, super::categories::categorize(hub, ids, &category))
+        }
         ClientMsg::Send { seq, draft } => {
             let d = super::recipients::resolve(hub, &draft).await;
             let r = super::compose::send(hub, &d);

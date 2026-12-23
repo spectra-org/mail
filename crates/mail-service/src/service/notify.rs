@@ -30,6 +30,10 @@ pub fn new_mail(hub: &Arc<Hub>, live: &Live, role: Role, ids: &[i64]) {
         ids.iter()
             .filter_map(|i| s.message(*i))
             .filter(|m| !m.envelope.flags.seen)
+            .filter(|m| {
+                role != Role::Inbox
+                    || wanted(&*s, &cfg, &m.envelope.account, &m.envelope.message_id)
+            })
             .collect()
     };
     if fresh.is_empty() {
@@ -58,6 +62,30 @@ pub fn new_mail(hub: &Arc<Hub>, live: &Live, role: Role, ids: &[i64]) {
             let _ = hub.actions.send(a);
         }
     }));
+}
+
+/// Proton's categories (M24): inbox mail notifies only from the
+/// `[notifications] categories`; a mail in none (plain IMAP) always.
+fn wanted(
+    s: &dyn MailStore,
+    cfg: &spectra_mail_core::Config,
+    account: &str,
+    message_id: &str,
+) -> bool {
+    let Some(c) = s.categories_of(account, message_id).into_iter().next() else {
+        return true;
+    };
+    let name = s
+        .mailboxes(Some(account))
+        .into_iter()
+        .find(|b| b.path == c)
+        .map(|b| b.name.to_lowercase())
+        .unwrap_or_default();
+    // Each category notifies on its own (Proton's Notify), shown or not;
+    // the legacy Forums is Primary's.
+    let c = spectra_mail_core::config::Category::parse(&name)
+        .unwrap_or(spectra_mail_core::config::Category::Primary);
+    cfg.notifications.categories.contains(&c)
 }
 
 /// A notification's buttons.

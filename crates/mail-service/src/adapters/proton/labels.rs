@@ -1,5 +1,6 @@
 //! Bridge's IMAP tree onto the domain's labels (M6): `Folders/x` are
-//! folders, `Labels/x` tags; Starred (the flagged flag) and All Mail hold
+//! folders, `Labels/x` tags; `Categories/x` Proton's categories (Mail's patched
+//! Bridge, M24); Starred (the flagged flag) and All Mail hold
 //! copies and are left out, so is Gluon's Recovered Messages (M18); the
 //! parents hold no mail.
 
@@ -18,10 +19,16 @@ pub fn map(path: &str, attrs: &[String]) -> Option<(Role, LabelKind, String)> {
     if let Some(name) = path.strip_prefix("Labels/") {
         return Some((Role::Custom, LabelKind::Tag, name.to_string()));
     }
+    if let Some(name) = path.strip_prefix("Categories/") {
+        return Some((Role::Custom, LabelKind::Category, name.to_string()));
+    }
     if path.eq_ignore_ascii_case(RECOVERED) {
         return None;
     }
-    if matches!(path, "Folders" | "Labels" | "Starred" | "All Mail") {
+    if matches!(
+        path,
+        "Folders" | "Labels" | "Categories" | "Starred" | "All Mail"
+    ) {
         return None;
     }
     folders(path, attrs).filter(|(r, _, _)| !matches!(r, Role::All | Role::Starred))
@@ -44,6 +51,12 @@ mod tests {
         assert_eq!(map("Starred", &["\\Flagged".into()]), None);
         assert_eq!(map("All Mail", &["\\All".into()]), None);
         assert_eq!(map("Labels", &["\\Noselect".into()]), None);
+        // Mail's patched Bridge (M24 CS2): Proton's categories, not shown as boxes.
+        assert_eq!(
+            map("Categories/Promotions", &["\\Noinferiors".into()]),
+            Some((Role::Custom, LabelKind::Category, "Promotions".into()))
+        );
+        assert_eq!(map("Categories", &["\\Noselect".into()]), None);
         assert_eq!(map("Recovered Messages", &["\\Noinferiors".into()]), None);
         assert_eq!(map("recovered messages", &[]), None);
         assert_eq!(

@@ -88,19 +88,24 @@ impl Session {
             }
             "MOVE" | "COPY" => {
                 let to = args.get(2).cloned().unwrap_or_default();
-                let keep = sub == "COPY";
+                // Bridge (Mail's patch) moves into or out of a category by
+                // labelling only: the folder, or the category, stays.
+                let cat = |n: &str| self.fake.gluon && n.starts_with("Categories/");
+                let keep = sub == "COPY" || (cat(&to) != cat(&b));
                 let seqs = self.seqs(&b, &uids);
-                if self
-                    .fake
-                    .store
-                    .lock()
-                    .unwrap()
-                    .move_to(&b, &uids, &to, keep)
-                    == 0
-                    && !uids.is_empty()
-                {
+                let mut st = self.fake.store.lock().unwrap();
+                let raws = if cat(&to) {
+                    st.raws(&b, &uids)
+                } else {
+                    Vec::new()
+                };
+                if st.move_to(&b, &uids, &to, keep) == 0 && !uids.is_empty() {
                     return format!("{tag} NO [TRYCREATE] no such mailbox\r\n").into_bytes();
                 }
+                if cat(&to) {
+                    st.categorize(&to, &raws);
+                }
+                drop(st);
                 self.fake.changed.notify_waiters();
                 let mut out = Vec::new();
                 if !keep {

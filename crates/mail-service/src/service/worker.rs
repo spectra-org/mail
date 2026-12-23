@@ -252,7 +252,8 @@ fn inbox_path(hub: &Hub, account: &str) -> String {
 }
 
 /// Every mailbox, the inbox first; new mail in the notified mailboxes
-/// becomes a notification (never in a mailbox seen for the first time).
+/// becomes a notification once all are synced (never in a mailbox seen
+/// for the first time).
 async fn sync_all(
     hub: &Arc<Hub>,
     live: &Live,
@@ -290,6 +291,8 @@ async fn sync_all(
     let cfg = hub.config();
     let bodies_since = now() - i64::from(cfg.sync.bodies_days) * 86_400;
     let mut any = false;
+    // Announced after the pass: a mail's category box syncs after the inbox.
+    let mut news = Vec::new();
     for b in &boxes {
         let (local, known) = {
             let s = hub.store.lock().unwrap();
@@ -303,8 +306,11 @@ async fn sync_all(
         let new = hub.store.lock().unwrap().apply(name, &b.path, &changes);
         any = true;
         if had && !new.is_empty() && !changes.reset {
-            notify::new_mail(hub, live, b.role, &new);
+            news.push((b.role, new));
         }
+    }
+    for (role, new) in news {
+        notify::new_mail(hub, live, role, &new);
     }
     if first {
         let pruned = hub.store.lock().unwrap().prune_bodies(bodies_since);
