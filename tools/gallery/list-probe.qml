@@ -13,7 +13,9 @@ import "fake.js" as Fake
 // on a row carries it (DD2) without moving the list. The keys button has
 // its tooltip and opens the sheet (MB1a). A row's quick actions (M20)
 // show on hover and after j, name their keys, send what their keys send,
-// and never open, select or drag the row. Prints
+// and never open, select or drag the row. After j the open row is tinted
+// at once; a held j loads only the conversation it rests on; a list of
+// the same length keeps its rows built. Prints
 // "GALLERY OK list" or "GALLERY FAIL list: …".
 ShellRoot {
     id: root
@@ -25,6 +27,8 @@ ShellRoot {
     property var fails: []
     // Marks and moves sent to the service (MailLink.requested).
     property var sent: []
+    // Conversations asked for (their threads).
+    property var threads: []
     property real mark: 0
 
     function same(a: var, b: var): bool {
@@ -226,6 +230,23 @@ ShellRoot {
             const open = list.itemAtIndex(Mail.rows.findIndex(r => r.id === Mail.current.id));
             check(find(open, "rowAction-star")?.visible === true, "j did not show the open row's actions");
             check(Mail.rows.every((r, i) => r.id === Mail.current.id || !find(list.itemAtIndex(i), "rowAction-star")?.visible), "another row shows its actions after j");
+            // Its tint with them, at once (no fade trailing the buttons).
+            check(find(open, "rowTint")?.visible === true, "j did not tint the open row at once");
+            // A same-length list (a mark, a refresh) keeps the rows built.
+            const first = list.itemAtIndex(0);
+            Mail.rows = Mail.rows.map(r => Object.assign({}, r));
+            check(list.itemAtIndex(0) === first, "a list of the same length built its rows again");
+            // A held key loads no conversation it passes, only the last.
+            threads = [];
+            for (let i = 0; i < 5; i++)
+                view.key({
+                    text: "j",
+                    key: Qt.Key_J,
+                    accepted: false
+                });
+            check(threads.length === 0, "a held j loaded " + threads.length + " conversations on the way");
+        }, () => {
+            check(threads.length === 1 && threads[0] === Mail.current.thread, "the conversation j rested on did not load: " + JSON.stringify(threads));
             console.log(fails.length === 0 ? "GALLERY OK list" : "GALLERY FAIL list: " + fails.join("; "));
             Qt.quit();
         }]
@@ -273,6 +294,8 @@ ShellRoot {
         function onRequested(obj) {
             if (obj.type === "mark" || obj.type === "move")
                 root.sent = root.sent.concat([obj]);
+            if (obj.type === "thread")
+                root.threads = root.threads.concat([obj.thread]);
         }
     }
 

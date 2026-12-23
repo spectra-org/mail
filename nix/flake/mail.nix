@@ -56,7 +56,8 @@
         packages.default = config.packages.spectra-mail;
         packages.spectra-mail-html = pkgs.callPackage ../html.nix {};
         # Isolated by hand (the build sandbox: no network, no session bus):
-        # two fake servers on 127.0.0.1, the service, the window on Xvfb.
+        # two fake servers on 127.0.0.1, the service, the window on Xvfb;
+        # then five `j` steps (StepProbe), which must settle.
         checks.budget-probe =
             pkgs.runCommand "budget-probe" {
                 nativeBuildInputs = with pkgs; [bash coreutils gawk gnugrep gnused iproute2 procps xvfb quickshell];
@@ -66,7 +67,7 @@
                 export HOME=$TMPDIR TMPDIR=$TMPDIR
                 # No GL here: the software renderer draws the frames the probe waits for.
                 QT_QUICK_BACKEND=software SPECTRA_MAIL=${ws}/bin/spectra-mail SPECTRA_MAIL_FAKE=${ws}/bin/spectra-mail-fake QS=${pkgs.quickshell}/bin/qs \
-                  SPECTRA_MAIL_SHELL_DIR=${tree}/shell SPECTRA_MAIL_HTML_QML=${htmlQml} \
+                  SPECTRA_MAIL_SHELL_DIR=${tree}/shell SPECTRA_MAIL_HTML_QML=${htmlQml} PROBE_STEPS=5 \
                   bash ${tree}/tools/budget-probe/run.sh
                 touch $out
             '';

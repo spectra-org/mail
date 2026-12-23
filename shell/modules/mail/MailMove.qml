@@ -106,7 +106,7 @@ Singleton {
         const gone = Mail.rows.filter(r => ids.indexOf(r.id) >= 0);
         Mail.rows = Mail.rows.filter(r => ids.indexOf(r.id) < 0);
         if (Mail.current && gone.some(r => r.thread === Mail.current.thread && r.account === Mail.current.account))
-            Mail.open(null);
+            Mail.open(null, false);
         clear();
     }
 

@@ -87,6 +87,13 @@ Singleton {
     readonly property bool probe: Quickshell.env("SPECTRA_MAIL_PROBE") === "1"
     property bool probed: false
 
+    // tools/budget-probe's steps (StepProbe): what a step built.
+    signal probeCounted(string what)
+    function probeCount(what: string): void {
+        if (probe)
+            probeCounted(what);
+    }
+
     function probeAt(stage: string): void {
         if (probe)
             console.log("MAIL PROBE at " + stage + " " + Date.now());
@@ -159,7 +166,8 @@ Singleton {
                 return;
             root.loading = false;
             if (m.type === "list") {
-                root.rows = m.rows;
+                if (!root.same(root.rows, m.rows))
+                    root.rows = m.rows;
                 if (root.probe && !root.probed && m.rows.length > 0) {
                     root.probed = true;
                     root.probeAt("listed");
@@ -175,7 +183,7 @@ Singleton {
                         account: p.account,
                         thread: p.thread,
                         unread: true
-                    });
+                    }, false);
                 }
             } else {
                 root.error = m.error ?? "";
@@ -202,16 +210,52 @@ Singleton {
         refreshList();
     }
 
-    function open(row: var): void {
+    // A row opened: its conversation loads and it is marked read. `later`
+    // (j, k): at once after a rest, else once the keys rest again
+    // (loadLater), so a held key moves the selection without loading, or
+    // marking, each mail it passes.
+    function open(row: var, later: bool): void {
         current = row;
         messages = [];
+        loadLater.waiting = false;
+        if (!row) {
+            loadLater.stop();
+            return;
+        }
+        page = "";
+        if (later && loadLater.running)
+            loadLater.waiting = true;
+        else
+            load();
+        if (later)
+            loadLater.restart();
+    }
+
+    function load(): void {
+        const row = current;
         if (!row)
             return;
-        page = "";
         resumeOnLoad = true;
         reloadThread();
         if (row.unread)
             mark([row.id], true, undefined);
+    }
+
+    Timer {
+        id: loadLater
+        property bool waiting: false
+        interval: 120
+        onTriggered: if (waiting) {
+            waiting = false;
+            root.load();
+        }
+    }
+
+    // A new answer that equals what is shown keeps it: the list and the
+    // conversation then rebuild nothing (each `changed` asks again, and a
+    // mark read is one).
+    function same(a: var, b: var): bool {
+        return a.length === b.length && JSON.stringify(a) === JSON.stringify(b);
     }
 
     function reloadThread(): void {
@@ -225,7 +269,8 @@ Singleton {
         }, m => {
             if (m.type !== "thread" || !root.current || root.current.thread !== m.thread)
                 return;
-            root.messages = m.messages;
+            if (!root.same(root.messages, m.messages))
+                root.messages = m.messages;
             for (const x of m.messages)
                 if (root.remoteOnce[x.id] && x.body)
                     root.body(x.id, undefined, null);
@@ -331,7 +376,7 @@ Singleton {
         });
         const i = rows.findIndex(r => current && r.id === current.id);
         rows = rows.filter(r => ids.indexOf(r.id) < 0 && !(current && r.thread === current.thread && r.account === current.account));
-        open(rows.length > 0 ? rows[Math.min(Math.max(i, 0), rows.length - 1)] : null);
+        open(rows.length > 0 ? rows[Math.min(Math.max(i, 0), rows.length - 1)] : null, false);
     }
 
     function send(draft: var, done: var): void {

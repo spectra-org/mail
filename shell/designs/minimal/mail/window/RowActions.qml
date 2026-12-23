@@ -15,6 +15,7 @@ import "../../../../modules/mail/keys.js" as MailKeys
 //   row; selected; radius (the row's, for the right corners)
 Item {
     id: root
+    objectName: "rowActions"
 
     property var row: ({})
     property bool selected: false
@@ -88,11 +89,14 @@ Item {
         x: fade.width
         anchors.verticalCenter: parent.verticalCenter
         spacing: Look.space.xs
+        // A count: a mark (a new row) updates the buttons, it doesn't
+        // build them again under the pointer.
         Repeater {
-            model: root.actions
+            model: root.actions.length
             IconButton {
                 id: b
-                required property var modelData
+                required property int index
+                readonly property var modelData: root.actions[index]
                 objectName: "rowAction-" + modelData.name
                 size: "sm"
                 kind: "plain"

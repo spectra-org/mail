@@ -31,3 +31,4 @@ ContactCardActions ContactCardActions.qml
 ContactCardExisting ContactCardExisting.qml
 PersonToast PersonToast.qml
 PeopleLine PeopleLine.qml
+StepProbe StepProbe.qml

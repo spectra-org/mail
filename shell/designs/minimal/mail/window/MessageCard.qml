@@ -188,7 +188,7 @@ Rectangle {
                 AttachmentChip {
                     required property var modelData
                     required property int index
-                    messageId: root.message.id
+                    messageId: root.message.id ?? ""
                     part: index
                     attachment: modelData
                 }

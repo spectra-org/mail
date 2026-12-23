@@ -9,8 +9,9 @@ import ".."
 // unread, a dot), the count, the time; the subject with its marks and the
 // account chip; the snippet. While a screen is shared: no sender, subject
 // or snippet.
-//   row (a `list` row); selected; now; clicked(); actions (M20: the
-//   quick actions over the date, while it fits); pointed (read: hovered)
+//   row (a `list` row); picked (open or selected: the tint); now;
+//   clicked(); actions (M20: the quick actions over the date, while it
+//   fits); pointed (read: hovered)
 ListRow {
     id: root
 
@@ -20,6 +21,7 @@ ListRow {
     // Sent and Drafts show whom it goes to.
     readonly property bool outgoing: !!row.to && Mail.outgoingView
     property bool actions: false
+    property bool picked: false
     readonly property alias pointed: hover.hovered
     // The person shown as one of Contacts' people (M19 CR1): name and photo.
     readonly property var contact: (outgoing ? row.to_contact : row.contact) ?? null
@@ -34,16 +36,31 @@ ListRow {
     HoverHandler {
         id: hover
     }
+    // The tint at once, not ListRow's fade (its `selected` stays off): `j`
+    // moves a row a press, and a fade trailed the row's buttons.
+    selected: false
+    Rectangle {
+        objectName: "rowTint"
+        visible: root.picked
+        anchors.fill: parent
+        radius: root.radius
+        color: Theme.secondaryContainer
+    }
     // Over the list's drag area (z), on the right edge; only while 120 px
-    // of the sender and subject stay in view.
-    RowActions {
+    // of the sender and subject stay in view. Built only while shown: a
+    // row is built often (the list scrolls), its buttons seldom.
+    Loader {
         z: 1
-        visible: root.actions && x - av.x - av.width - Look.space.md >= 120
+        active: root.actions
+        visible: active && x - av.x - av.width - Look.space.md >= 120
         anchors.right: parent.right
         height: parent.height
-        row: root.row
-        selected: root.selected
-        radius: root.radius
+        sourceComponent: RowActions {
+            height: root.height
+            row: root.row
+            selected: root.picked
+            radius: root.radius
+        }
     }
 
     Avatar {

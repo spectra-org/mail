@@ -9,6 +9,12 @@
 # Also fails when the service logs a slow list (over 100 ms): the window
 # waits on it, and it grew with the cache.
 #   tools/budget-probe/run.sh            (inside tools/sandbox; the flake check runs it isolated by hand)
+# Steps (PROBE_STEPS=N): then `j` N times in the window (StepProbe.qml),
+# each step's ms to the row's buttons, its tint and the reader drawn, and
+# what it built; PROBE_HELD=1 holds the key (33 ms repeats). PROBE_DEMO=1
+# adds the demo set (HTML mail, conversations) to the first account;
+# PROBE_CPUS=0 pins the window and the service to those cores (taskset: a
+# low-power laptop).
 # Env: BUDGET_MS (1000: to the first frame with rows), BUDGET_MB (150),
 # PROBE_MAILS (2000 per account), PROBE_BODY_KB (0; each plain mail's size,
 # 30 is a real one: the cache keeps 90 days of bodies), PROBE_ACCOUNTS (2; 3
@@ -35,6 +41,8 @@ for b in "$mail" "$fake" "$qs"; do
         exit 2
     }
 done
+pin=""
+[ -z "${PROBE_CPUS:-}" ] || pin="taskset -c $PROBE_CPUS"
 rt=$(mktemp -d "${TMPDIR:-/tmp}/mail-probe.XXXXXX")
 pids=()
 cleanup() {
@@ -65,7 +73,7 @@ fake_up() { # name args...
         exit 1
     }
 }
-w=$(fake_up work --security tls --user me@work.example --password work-pass --seed "$mails" --body-kb "$kb" --cert-out "$rt/work.pem")
+w=$(fake_up work ${PROBE_DEMO:+--demo "Sam Carter"} --security tls --user me@work.example --password work-pass --seed "$mails" --body-kb "$kb" --cert-out "$rt/work.pem")
 p=$(fake_up bridge --security starttls --bridge --user me@proton.example --password bridge-pass --seed "$mails" --body-kb "$kb" --cert-out "$rt/bridge.pem")
 [ "$accounts" != 3 ] || h=$(fake_up home --security tls --user me@home.example --password home-pass --seed "$mails" --body-kb "$kb" --cert-out "$rt/home.pem")
 port() { sed -E "s/.*$1=([0-9]+).*/\1/" <<<"$2"; }
@@ -110,7 +118,7 @@ smtp = { host = "127.0.0.1", port = $(port smtp "${h:-}"), security = "tls" }
 TOML
 export SPECTRA_MAIL_CONFIG=$rt/mail.toml SPECTRA_MAIL=$mail
 
-"$mail" serve >"$rt/service.log" 2>&1 &
+$pin "$mail" serve >"$rt/service.log" 2>&1 &
 svc=$!
 pids+=($svc)
 # Synced: every account online (the cache filled).
@@ -135,7 +143,7 @@ pids+=($XVFB_PID)
 [ -z "${SPECTRA_MAIL_HTML_QML:-}" ] || export QML_IMPORT_PATH=$SPECTRA_MAIL_HTML_QML
 start=$(date +%s%N)
 DISPLAY=$XVFB_DISPLAY QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=1 SPECTRA_MAIL_PROBE=1 \
-    "$qs" -p "$shell/mail-app.qml" >"$rt/window.log" 2>&1 &
+    $pin "$qs" -p "$shell/mail-app.qml" >"$rt/window.log" 2>&1 &
 win=$!
 pids+=($win)
 drawn=""
@@ -151,6 +159,19 @@ done
     cat "$rt/window.log" >&2
     exit 1
 }
+if [ -n "${PROBE_STEPS:-}" ]; then
+    for _ in $(seq 1200); do
+        grep -q "MAIL STEPS done" "$rt/window.log" && break
+        sleep 0.1
+    done
+    grep -E "MAIL (STEP|STEPS|HELD) " "$rt/window.log" | sed "s/^.*MAIL /budget-probe: /" | grep -v "STEPS done"
+    [ -z "${PROBE_LOG:-}" ] || cp "$rt/window.log" "$PROBE_LOG"
+    grep -q "MAIL STEPS done" "$rt/window.log" || {
+        echo "budget-probe: the steps did not finish" >&2
+        tail -20 "$rt/window.log" >&2
+        exit 1
+    }
+fi
 ms=$(($(awk '/MAIL PROBE at drawn/ {print $NF; exit}' "$rt/window.log") - start / 1000000))
 # Each step from the command: qml (loaded), hello, state, view (the window
 # built), answer and listed (the first list in), drawn (the first frame with

@@ -4,7 +4,7 @@ The current state, moved from the README. Decisions: [decisions/README.md](decis
 
 ## Keys
 
-Keys in the window: `j` `k` move, `Enter` open, `e` archive, `#` delete, `!` spam, `s` star, `u` unread, `r` `a` `f` reply / reply all / forward, `c` compose, `/` search, `b` sidebar, `O` original look, `g` sync now, `z` undo the last move, `l` labels, `Esc` back, clear the selection or close. Ctrl or Shift click selects rows.
+Keys in the window: `j` `k` move, `Enter` open, `e` archive, `#` delete, `!` spam, `s` star, `u` unread, `r` `a` `f` reply / reply all / forward, `c` compose, `/` search, `b` sidebar, `O` original look, `g` sync now, `z` undo the last move, `l` labels, `Esc` back, clear the selection or close. Ctrl or Shift click selects rows. A held `j` or `k` moves the selection at once and loads (and marks read) only the conversation it rests on (120 ms after the last key; a single press loads at once).
 
 ## Setup
 

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import "../../../../core"
 import "../../../../modules/mail"
 import "../.."
@@ -29,7 +30,7 @@ Item {
         if (Mail.rows.length === 0)
             return;
         const i = Math.max(0, Math.min(Mail.rows.length - 1, (index < 0 ? -1 : index) + d));
-        Mail.open(Mail.rows[i]);
+        Mail.open(Mail.rows[i], true);
         list.positionViewAtIndex(i, ListView.Contain);
         keyed = true;
     }
@@ -129,7 +130,10 @@ Item {
         x: Look.space.sm
         width: root.width - 2 * Look.space.sm
         clip: true
-        model: Mail.rows
+        // A count, each row read by its index: a new list of the same length
+        // (a mark, a refresh) updates the rows in place instead of building
+        // them all again.
+        model: Mail.rows.length
         // A mouse drag moves mail (M10 DD2), it doesn't flick the list; the
         // wheel and the touchpad still scroll it: WheelScroll is off in a
         // view that isn't interactive, so it is turned on here
@@ -150,11 +154,12 @@ Item {
         }
         delegate: Column {
             id: d
-            required property var modelData
             required property int index
+            readonly property var modelData: Mail.rows[index] ?? ({})
             readonly property string day: MailLook.day(modelData.date, root.now)
             readonly property bool first: index === 0 || MailLook.day(Mail.rows[index - 1]?.date ?? 0, root.now) !== day
             width: list.width
+            Component.onCompleted: Mail.probeCount("rows")
 
             // The day's heading over its first conversation.
             Label {
@@ -172,12 +177,12 @@ Item {
                 width: list.width
                 row: d.modelData
                 now: root.now
-                selected: Mail.current !== null && Mail.current.id === d.modelData.id || MailMove.isSelected(d.modelData.id)
+                picked: Mail.current !== null && Mail.current.id === d.modelData.id || MailMove.isSelected(d.modelData.id)
                 opacity: MailMove.dragging && MailMove.dragIds.indexOf(d.modelData.id) >= 0 ? 0.4 : 1
                 actions: !MailMove.dragging && (root.keyed ? Mail.current?.id === d.modelData.id : mr.pointed)
                 onClicked: {
                     MailMove.clear();
-                    Mail.open(d.modelData);
+                    Mail.open(d.modelData, false);
                 }
 
                 // Over the row's own click: a click opens, Ctrl or Shift selects,
@@ -224,6 +229,14 @@ Item {
                         MailMove.end()
                 }
             }
+        }
+    }
+
+    Loader {
+        active: Mail.probe && (Quickshell.env("PROBE_STEPS") ?? "") !== ""
+        sourceComponent: StepProbe {
+            list: root
+            view: list
         }
     }
 

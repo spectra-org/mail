@@ -1,6 +1,7 @@
 import QtQuick
 import Spectra.Mail.Html
 import "../../../../core"
+import "../../../../modules/mail"
 import "../.."
 
 // A mail's HTML (M15): the service's sanitised, painted HTML laid out by
@@ -11,6 +12,7 @@ import "../.."
 //   body (a message's body: html, ink)
 HtmlView {
     property var body: null
+    Component.onCompleted: Mail.probeCount("html")
 
     height: contentHeight
     html: body?.html ?? ""

@@ -209,10 +209,14 @@ Item {
                 bottomPadding: Look.space.sm
                 text: Mail.messages.length + (Mail.messages.length === 1 ? " message" : " messages")
             }
+            // A count, each mail read by its index: a new answer of the same
+            // length (after a mark) updates the cards in place instead of
+            // building them, and their HTML, again.
             Repeater {
-                model: Mail.messages
+                model: Mail.messages.length
                 MessageCard {
-                    required property var modelData
+                    required property int index
+                    readonly property var modelData: Mail.messages[index] ?? ({})
                     // The draft being edited below is not shown twice.
                     visible: !(modelData.draft && root.replying !== "" && root.resumed?.draft_id === modelData.message_id)
                     width: col.width
