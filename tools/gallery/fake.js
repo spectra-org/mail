@@ -126,7 +126,8 @@ function row(i, account, from, addr, subject, snippet, date, extra) {
 }
 
 const rows = [row(1, "Personal", "Maya Lindqvist", "maya@example.org", "Train tickets for Saturday", "I booked the 9:12 one, seats 41 and 42. Can you bring the…", t(9, 42), {
-        unread: true
+        unread: true,
+        labels: ["Personal/Labels/Travel", "Personal/Labels/Family"]
     }), row(2, "Work", "Jonas Becker", "jonas@northwind.example", "Re: Q1 roadmap review", "Agreed on the first two points. For the sync work I'd rather…", t(9, 15), {
         unread: true,
         count: 4,
@@ -135,7 +136,8 @@ const rows = [row(1, "Personal", "Maya Lindqvist", "maya@example.org", "Train ti
         unread: true
     }), row(4, "Home", "Orbit Books", "orders@books.example", "Your order has shipped", "Order 20417 is on its way and should arrive on Thursday.", t(8, 30)), row(5, "Work", "Build bot", "ci@northwind.example", "Build 482 passed on master", "All 312 checks passed in 6 min 14 s.", t(7, 58)), row(6, "Personal", "Clara Ortiz", "clara@example.org", "Photos from the hike", "Here are the ones from the ridge, the light was unreal.", t(18, 10, 1), {
         flagged: true,
-        attachments: true
+        attachments: true,
+        labels: ["Personal/Labels/Family"]
     }), row(7, "Work", "Priya Natarajan", "priya@northwind.example", "Design review notes", "Notes from today attached; two open questions at the end.", t(16, 20, 1), {
         flagged: true,
         attachments: true,
@@ -268,3 +270,59 @@ var completions = [
         address: "fanmail@radio.example"
     }
 ];
+
+// An inbox's categories (M15) as the service counts them.
+const categories = [
+    {
+        id: "primary",
+        name: "Primary",
+        icon: "inbox",
+        unread: 2,
+        total: 9
+    },
+    {
+        id: "social",
+        name: "Social",
+        icon: "group",
+        unread: 2,
+        total: 4
+    },
+    {
+        id: "promotions",
+        name: "Promotions",
+        icon: "sell",
+        unread: 5,
+        total: 12
+    },
+    {
+        id: "newsletters",
+        name: "Newsletters",
+        icon: "newspaper",
+        unread: 0,
+        total: 6
+    },
+    {
+        id: "transactions",
+        name: "Transactions",
+        icon: "receipt_long",
+        unread: 1,
+        total: 3
+    }
+];
+
+// A labelled conversation of the Proton account (M15 LB1a).
+const labelled = [msg(30, "Maya Lindqvist", "maya@example.org", ["Sam Example <sam.example@proton.me>"], t(9, 42), "I booked the 9:12 one, seats 41 and 42. Can you bring the snacks? I'll bring the cards.", {
+        id: "Personal:1",
+        account: "Personal",
+        subject: "Train tickets for Saturday",
+        unread: true,
+        labels: ["Personal/Labels/Travel", "Personal/Labels/Family"],
+        body: {
+            text: "I booked the 9:12 one, seats 41 and 42. Can you bring the snacks? I'll bring the cards.\n\nMaya",
+            html: "",
+            blocked: 0,
+            allowed: false,
+            look: "",
+            missing: false
+        }
+    })];

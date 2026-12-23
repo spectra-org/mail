@@ -66,6 +66,10 @@ FocusScope {
             Mail.moveTo(ids, "trash");
         } else if (t === "!" && ids.length) {
             Mail.moveTo(ids, "spam");
+        } else if (e.key === Qt.Key_Escape && MailLabels.picking) {
+            MailLabels.picking = false;
+        } else if (t === "l" && Mail.current && MailLabels.of(Mail.current.account).length > 0) {
+            MailLabels.picking = true;
         } else if (t === "s" && Mail.current) {
             Mail.mark([Mail.current.id], undefined, !Mail.current.flagged);
         } else if (t === "u" && Mail.current) {

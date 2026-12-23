@@ -97,6 +97,9 @@ Item {
                 }
             }
         }
+        CategoryTabs {
+            width: parent.width
+        }
         QuickFilters {}
     }
 

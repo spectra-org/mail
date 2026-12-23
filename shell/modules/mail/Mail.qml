@@ -54,6 +54,11 @@ Singleton {
             query: "is:person"
         }
     ]
+    // Inbox categories (M15, CT1a): the tab picked and the last list's counts.
+    property string category: "primary"
+    property var categories: []
+    readonly property bool inboxView: view === "unified:inbox" || mailboxes.some(b => b.id === view && b.role === "inbox")
+    readonly property bool categoriesOn: (state.window?.categories ?? true) && inboxView && query === ""
     property var rows: []
     property int total: 0
     property bool loading: false
@@ -123,6 +128,18 @@ Singleton {
         refreshList();
     }
 
+    // The search, the quick filter and (in an inbox) the category.
+    function listQuery(): string {
+        const f = filters.find(x => x.id === filter)?.query ?? "";
+        const c = categoriesOn ? "category:" + category : "";
+        return [query, f, c].filter(s => s !== "").join(" ");
+    }
+
+    function setCategory(id: string): void {
+        category = id;
+        refreshList();
+    }
+
     function refreshList(): void {
         // Not under a drag: a new list would drop the dragged row's handler.
         if (MailMove.dragging) {
@@ -130,8 +147,7 @@ Singleton {
             return;
         }
         loading = true;
-        const f = filters.find(x => x.id === filter)?.query ?? "";
-        const q = [query, f].filter(s => s !== "").join(" ");
+        const q = listQuery();
         const asked = view + "\n" + q;
         MailLink.request({
             type: "list",
@@ -139,7 +155,7 @@ Singleton {
             query: q,
             limit: 200
         }, m => {
-            if (asked !== root.view + "\n" + [root.query, root.filters.find(x => x.id === root.filter)?.query ?? ""].filter(s => s !== "").join(" "))
+            if (asked !== root.view + "\n" + root.listQuery())
                 return;
             root.loading = false;
             if (m.type === "list") {
@@ -149,6 +165,7 @@ Singleton {
                     Qt.callLater(() => console.log("MAIL PROBE listed " + m.rows.length));
                 }
                 root.total = m.total;
+                root.categories = m.categories ?? [];
                 root.error = "";
                 const p = root.pendingOpen;
                 if (p) {
@@ -171,6 +188,7 @@ Singleton {
     function show(id: string): void {
         page = "";
         filter = "";
+        category = "primary";
         view = id;
         query = "";
         current = null;

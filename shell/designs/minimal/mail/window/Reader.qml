@@ -174,6 +174,30 @@ Item {
                     account: Mail.account(Mail.current?.account ?? "")
                 }
             }
+            // Its labels and the picker's button (M15 LB1a), where the
+            // account has labels; names are private while sharing.
+            Flow {
+                visible: !Mail.sharing && MailLabels.of(Mail.current?.account ?? "").length > 0
+                width: parent.width
+                spacing: Look.space.xs
+                LabelChips {
+                    labels: MailLabels.current()
+                    removable: true
+                }
+                Chip {
+                    id: labelButton
+                    kind: "outline"
+                    icon: "new_label"
+                    text: "Label"
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Label (l)"
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: MailLabels.picking = !MailLabels.picking
+                    }
+                }
+            }
             Label {
                 role: "bodySmall"
                 color: Theme.outline
@@ -241,6 +265,22 @@ Item {
                 }
                 onLoaded: flick.contentY = Math.max(0, flick.contentHeight - flick.height)
             }
+        }
+    }
+
+    // The label picker (M15 LB1a, `l`).
+    LabelPicker {
+        z: 2
+        // Under its button (the reads keep it there as the layout moves).
+        x: MailLabels.picking && labelButton.x + labelButton.parent.x + col.x >= 0 ? labelButton.mapToItem(root, 0, 0).x : 0
+        y: MailLabels.picking && labelButton.y + labelButton.parent.y + flick.y - flick.contentY > -1e6 ? labelButton.mapToItem(root, 0, labelButton.height + Look.space.xs).y : 0
+        account: Mail.current?.account ?? ""
+        on: MailLabels.current()
+    }
+    Connections {
+        target: Mail
+        function onCurrentChanged() {
+            MailLabels.picking = false;
         }
     }
 }

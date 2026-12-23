@@ -84,13 +84,23 @@ ListRow {
             height: MailLook.chip
             Label {
                 anchors.left: parent.left
-                anchors.right: marks.left
+                anchors.right: labs.left
                 anchors.rightMargin: Look.space.sm
                 anchors.verticalCenter: parent.verticalCenter
                 role: root.row.unread ? "bodyStrong" : "body"
                 color: root.row.unread ? Theme.onSurface : Theme.onSurfaceVariant
                 elide: Text.ElideRight
                 text: root.hidden ? "" : (root.row.subject || "(no subject)")
+            }
+            // Its labels (M15 LB1a); names are private while sharing.
+            LabelChips {
+                id: labs
+                anchors.right: marks.left
+                anchors.rightMargin: labels.length > 0 ? Look.space.sm : 0
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !root.hidden
+                labels: root.hidden ? [] : (root.row.labels ?? [])
+                max: 2
             }
             Row {
                 id: marks

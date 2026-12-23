@@ -15,7 +15,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "ComposeGroup"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "ComposeGroup", "MailCategories"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -62,6 +62,9 @@ ShellRoot {
             Personal: false
         };
         Mail.current = null;
+        Mail.category = "primary";
+        Mail.categories = [];
+        MailLabels.picking = false;
         Mail.current = Fake.rows[1];
         Mail.messages = Fake.thread;
         shown = "view";
@@ -111,6 +114,21 @@ ShellRoot {
         // The keys sheet (`?`, MB1a).
         case "MailKeys":
             view.item.sheetOpen = true;
+            return big;
+        // Inbox categories and labels (M15): CT1a tabs, LB1a chips, the picker open.
+        case "MailCategories":
+            MailLink.state = state({
+                accounts: Fake.accounts.filter(a => a.name === "Personal"),
+                unread: 2
+            });
+            Mail.mailboxes = Fake.mailboxes.filter(b => b.account === "Personal");
+            Mail.view = "Personal/INBOX";
+            Mail.categories = Fake.categories;
+            Mail.rows = Fake.rows.filter(r => r.account === "Personal");
+            Mail.total = Mail.rows.length;
+            Mail.current = Mail.rows[0];
+            Mail.messages = Fake.labelled;
+            MailLabels.picking = true;
             return big;
         case "MailNarrow":
             view.item.reading = true;

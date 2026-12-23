@@ -21,3 +21,6 @@ GroupChip GroupChip.qml
 singleton Tips Tips.qml
 Tip Tip.qml
 TipLayer TipLayer.qml
+CategoryTabs CategoryTabs.qml
+LabelChips LabelChips.qml
+LabelPicker LabelPicker.qml
