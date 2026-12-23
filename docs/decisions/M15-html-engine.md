@@ -1,5 +1,5 @@
-# M15 An engine for HTML mail: litehtml in a QML plugin of our own (proposed)
-Status: proposed (a spike, nothing built) · Source: you (2026-12-23: "html still needs work", a forum digest) + inferred (the comparison). Follows M9 (R2 litehtml picked for v1, R1 WebEngine only upstream, no Quickshell fork) and M14 (Qt rich text made to draw mail).
+# M15 An engine for HTML mail: litehtml in a QML plugin of our own
+Status: accepted (building) · Source: you (2026-12-23: "html still needs work", a forum digest; "yes go build that now", after a mail whose text collapsed into a column a few pixels wide in Qt's rich text) + inferred (the comparison). Follows M9 (R2 litehtml picked for v1, R1 WebEngine only upstream, no Quickshell fork) and M14 (Qt rich text made to draw mail).
 
 **Why:** M14 gets designed mail readable and laid out in Qt's rich text, but Qt keeps hitting walls: no cell borders (dividers vanish), no `border-radius`, no floats, flex or grid, no padding on inline elements, a table width only on a top-level table (M14's padded wrapper cell is a workaround), backgrounds that cover a block's text but not its padding, no `max-width`, no background pictures. Each mail class (digests, receipts, newsletters) costs a new painter rule.
 
