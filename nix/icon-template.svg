@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Spectra Mail: a closed envelope on a rounded tile; its colours are slots (installIcon). -->
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="{{icon-tile}}"/>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="none" stroke="{{icon-rim}}" stroke-width="2"/>
+  <g transform="translate(64 64) scale(0.64) translate(-64 -64)">
+    <rect x="10" y="26" width="108" height="76" rx="14" fill="{{icon-ink}}"/>
+    <path d="M14 34 L64 72 L114 34" fill="none" stroke="{{icon-tile}}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M14 34 L64 72 L114 34" fill="none" stroke="{{icon-accent}}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

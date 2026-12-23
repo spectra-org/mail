@@ -18,7 +18,7 @@ stdenvNoCC.mkDerivation {
 
     src = lib.fileset.toSource {
         root = ./..;
-        fileset = lib.fileset.unions [../shell ../links.txt ./spectra-mail.svg];
+        fileset = lib.fileset.unions [../shell ../links.txt ./icon-template.svg];
     };
 
     nativeBuildInputs = [makeWrapper copyDesktopItems];
@@ -48,7 +48,7 @@ stdenvNoCC.mkDerivation {
         ${spectra-qml-kit.linkIn} shell
         cp -rL shell $out/share/spectra-mail/shell
         chmod -R u+w $out/share/spectra-mail/shell
-        install -Dm644 nix/spectra-mail.svg $out/share/icons/hicolor/scalable/apps/spectra-mail.svg
+        ${spectra-qml-kit.installIcon} nix/icon-template.svg spectra-mail $out
         wrapProgram $out/bin/spectra-mail \
           --set-default SPECTRA_QS ${quickshell}/bin/qs \
           --set-default SPECTRA_MAIL $out/bin/spectra-mail \
