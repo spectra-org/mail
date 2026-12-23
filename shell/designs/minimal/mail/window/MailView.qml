@@ -74,7 +74,7 @@ FocusScope {
             root.reading = true;
             reader.reply(t === "r" ? "reply" : t === "a" ? "all" : "forward");
         } else if (t === "O" && reader.last) {
-            Mail.original(reader.last.from_addr, reader.last.body?.look !== "original");
+            Mail.toggleLook(reader.last);
         } else if (t === "c") {
             Mail.compose(null);
         } else if (t === "/") {

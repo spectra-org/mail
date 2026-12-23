@@ -27,6 +27,21 @@ pub fn ratio(a: Rgb, b: Rgb) -> f32 {
 
 /// `fg` if it reads on `bg`, else the same hue moved in lightness away
 /// from `bg` until it does (black or white at the end).
+/// `bg` moved a little in lightness (hue kept) away from `fg` until `fg`
+/// reads on it; None if a small move is not enough.
+pub fn backdrop(fg: Rgb, bg: Rgb) -> Option<Rgb> {
+    if ratio(fg, bg) >= MIN {
+        return Some(bg);
+    }
+    let darker = luminance(fg) > luminance(bg);
+    let (l, c, h) = oklch(bg);
+    (1..=12).find_map(|i| {
+        let step = i as f32 * 0.01;
+        let x = from_oklch(if darker { l - step } else { l + step }, c, h);
+        (ratio(fg, x) >= MIN + 0.05).then_some(x)
+    })
+}
+
 pub fn readable(fg: Rgb, bg: Rgb) -> Rgb {
     if ratio(fg, bg) >= MIN {
         return fg;

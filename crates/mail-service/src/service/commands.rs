@@ -227,6 +227,12 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             p.save();
             done(seq, Ok(()))
         }
+        ClientMsg::Adapt { seq, sender, on } => {
+            let mut p = hub.prefs.lock().unwrap();
+            Prefs::toggle(&mut p.adapted, &sender, on);
+            p.save();
+            done(seq, Ok(()))
+        }
         ClientMsg::SetPref { seq, key, value } => {
             let r = hub.prefs.lock().unwrap().set(&key, value);
             hub.recount();

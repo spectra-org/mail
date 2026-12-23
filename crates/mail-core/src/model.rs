@@ -200,9 +200,15 @@ pub struct Body {
     #[serde(default)]
     pub allowed: bool,
     /// The look the HTML is in (M14): `themed` (a plain mail in the theme's
-    /// colours), `designed` (its own colours, on its paper) or `original`.
+    /// colours), `designed` (its own colours, on its paper), `adapted` (a
+    /// designed mail recoloured to the theme, backgrounds and text together)
+    /// or `original`.
     #[serde(default)]
     pub look: String,
+    /// The mail paints its own backgrounds: `O` switches it between
+    /// `designed` and `adapted` (a plain one: `themed` and `original`).
+    #[serde(default)]
+    pub designed: bool,
     /// The paper a designed or original mail is drawn on (`#rrggbb`); empty:
     /// the window's own surface.
     #[serde(default, skip_serializing_if = "String::is_empty")]

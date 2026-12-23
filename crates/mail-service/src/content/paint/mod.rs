@@ -1,12 +1,17 @@
 //! The painter (M14): turns sanitised HTML into what Qt's rich text draws
 //! well. The mail's `<style>` rules are inlined; boxes Qt draws badly
 //! (cell and div backgrounds with padding, `<a>` buttons) become tables
-//! with the background on the table; fixed widths reflow to the pane;
-//! held-back images collapse; hidden preheaders go. Every element that
+//! with the background on the table; a fixed column is centred at its
+//! width (`layout`), other wide widths reflow to the pane; small held-back
+//! pictures vanish, larger ones leave their alt text (`images`);
+//! hidden preheaders go. Every element that
 //! sets a colour or a background, and every link, gets a text colour that
 //! reads on the background it is actually drawn on (`contrast::MIN`).
 
+mod boxes;
 mod element;
+mod images;
+mod layout;
 
 use super::adapt::Theme;
 use super::colour::{Rgb, oklch, parse};
@@ -28,6 +33,8 @@ pub(super) struct Frame {
     bg: Rgb,
     fg: Rgb,
     center: bool,
+    /// Inside a mail's fixed column (`layout`): nested fixed widths fill it.
+    fixed: bool,
     /// A table's `cellpadding`, which Qt leaves unpainted in coloured cells.
     cellpad: f32,
     close: String,
@@ -169,12 +176,15 @@ pub fn paint(html: &str, sheet: &Sheet, look: &Look) -> String {
         bg: look.bg,
         fg: look.fg,
         center: false,
+        fixed: false,
         cellpad: 0.0,
         close: String::new(),
     }];
+    let tokens = markup::tokens(html);
+    let spacers = layout::spacers(&tokens);
     // Depth inside a hidden element.
     let mut skip = 0usize;
-    for t in markup::tokens(html) {
+    for (i, t) in tokens.into_iter().enumerate() {
         match t {
             Tok::Text(s) if skip == 0 => out.push_str(s),
             Tok::Text(_) => {}
@@ -194,7 +204,7 @@ pub fn paint(html: &str, sheet: &Sheet, look: &Look) -> String {
                 let el = el_of(&name, &attrs);
                 let ancestors: Vec<&El> = stack[1..].iter().map(|f| &f.el).collect();
                 let d = decls_of(sheet, &ancestors, &el, &attrs);
-                if hidden(&d) {
+                if hidden(&d) || spacers.contains(&i) {
                     skip = usize::from(!void);
                     continue;
                 }

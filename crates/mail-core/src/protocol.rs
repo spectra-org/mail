@@ -291,6 +291,14 @@ pub enum ClientMsg {
         sender: String,
         on: bool,
     },
+    /// A designed mail recoloured to the theme (`O` on a designed mail) for
+    /// a sender, remembered.
+    Adapt {
+        #[serde(default)]
+        seq: u64,
+        sender: String,
+        on: bool,
+    },
     /// A remembered setting (`sidebar`, `spellcheck:<account>`, …).
     SetPref {
         #[serde(default)]

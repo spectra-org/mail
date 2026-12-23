@@ -1,5 +1,5 @@
 //! The demo's mailboxes: conversations over Inbox and Sent, drafts, HTML
-//! mail (a newsletter with remote images, a receipt, a booking, a dark one), files,
+//! mail (a newsletter with remote images, a receipt, a booking, a dark one, a forum digest), files,
 //! Archive, Trash and a few folders of the user's. Every name, address,
 //! shop and text is invented (example.org).
 
@@ -19,6 +19,7 @@ const SHOP: Who = ("Orbit Books", "orders@orbitbooks.example.org");
 const CINEMA: Who = ("Harbour Cinema", "news@harbourcinema.example.org");
 const NIGHT: Who = ("Nightjar Radio", "hello@nightjar.example.org");
 const STAY: Who = ("Gästehaus Lindenhof", "buchung@lindenhof.example.org");
+const FORUM: Who = ("Example Forum", "summary@forum.example.org");
 
 const H: i64 = 3600;
 
@@ -149,6 +150,7 @@ pub fn fill(store: &mut Store, me: Who, now: i64, bridge: bool, tag: &str) {
         s.say(me, PRIYA, 25 * H, text("Thanks, that works. I'll book the room for the dry run."), READ);
         s.say(JONAS, me, 2 * H, text("Room is fine. One more thing: can we keep Friday free for fixes?"), NEW);
         s.one("INBOX", CINEMA, "This week at the cinema", 3 * H, Body::Html(html::NEWS_TEXT.into(), html::news()), NEW);
+        s.one("INBOX", FORUM, "[Example Forum] Summary", 7 * H, Body::Html(html::DIGEST_TEXT.into(), html::digest()), NEW);
         s.one("INBOX", STAY, "Deine Buchung ist bestätigt", 6 * H, Body::Html(html::BOOKING_TEXT.into(), html::booking()), NEW);
         s.one("INBOX", NIGHT, "Tonight: the long night mix", 8 * H, Body::Html(html::DARK_TEXT.into(), html::dark()), READ);
         s.one("INBOX", SHOP, "Your order 20417 has shipped", 20 * H, Body::Html(html::RECEIPT_TEXT.into(), html::receipt()), READ);

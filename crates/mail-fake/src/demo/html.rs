@@ -96,3 +96,111 @@ td.label{color:#595959} .total{font-weight:bold;font-size:18px} .h{color:#1a1a1a
 <img src=\"https://t.lindenhof.example.org/o.gif\" width=\"1\" height=\"1\" alt=\"\"></body></html>"
         .into()
 }
+
+pub const DIGEST_TEXT: &str = "Since your last visit: 28 new topics, 75 new users. Popular topics: Flakes in the graphical installer, Lix 2.94 is out.";
+
+/// A forum digest, built like Discourse's summary mail (made-up forum and
+/// text): a three-column body (empty side spacers, the 650 px content
+/// cell between them, the spacers' top 400 px painted in the accent
+/// colour to make one band with the header), `<center>` headings, topic
+/// cards of several tables each, avatars and icons as small remote
+/// pictures whose alt text repeats the name or the count's meaning,
+/// floats, a "Read More" button.
+pub fn digest() -> String {
+    const ACCENT: &str = "background-color:#0088cc;color:#ffffff;text-decoration:none";
+    let spacer = format!(
+        "<td class=\"side-spacer\" style=\"vertical-align:top;padding:0;\"><div class=\"with-accent-colors\">\
+<table class=\"spacer with-accent-colors\" style=\"border-spacing:0;padding:0;width:100%;{ACCENT}\"><tbody><tr>\
+<td height=\"400px\" style=\"height:400px;border-collapse:collapse!important;margin:0;mso-line-height-rule:exactly;padding:0;\">&nbsp;</td>\
+</tr></tbody></table></div></td>"
+    );
+    #[allow(clippy::too_many_arguments)]
+    fn topic(
+        cat: &str,
+        colour: &str,
+        date: &str,
+        title: &str,
+        who: &str,
+        excerpt: &str,
+        likes: u32,
+        replies: u32,
+    ) -> String {
+        const ACCENT: &str = "background-color:#0088cc;color:#ffffff;text-decoration:none";
+        format!(
+            "<table class=\"digest-topic popular-topic with-dir\" style=\"width:100%;background-color:#ffffff\"><tbody><tr>\
+<td class=\"digest-topic-category\" style=\"margin:0;padding:0 0 0 16px;vertical-align:top;\"><p style=\"color:#8f8f8f;line-height:1.3;margin: 20px 0 0 0;\">\
+<span class=\"badge-category\" style=\"color:#8f8f8f;font-size:14px\"><span style=\"background-color:#{colour};display:inline-block;width:10px;height:10px\"></span> {cat}</span></p></td>\
+<td style=\"margin:0;padding:0 16px 0 0;text-align:right;vertical-align:top;\"><p class=\"text-right digest-created-at\" style=\"color:#8f8f8f;line-height:1.3;margin:20px 0 0 0;font-weight:400;\">{date}</p></td>\
+</tr></tbody></table>\
+<table class=\"digest-topic-title-wrapper\" style=\"vertical-align:top;width:100%;background-color:#ffffff\"><tbody><tr><td style=\"padding:10px 16px 8px 16px;width:100%;\">\
+<h2 class=\"digest-topic-title\" style=\"font-size:18px;font-weight:400;line-height:1.3;margin:0;padding:0;word-wrap:normal\">\
+<a href=\"https://forum.example.org/t/{who}\" style=\"font-weight:400;line-height:1.3;margin:0;padding:0;text-decoration:none;color:#0a0a0a\"><strong>{title}</strong></a></h2></td></tr></tbody></table>\
+<table class=\"digest-topic-title-wrapper\" style=\"padding:0;position:relative;vertical-align:top;width:100%;background-color:#ffffff\"><tbody><tr>\
+<td class=\"digest-topic-op\" style=\"color:#0a0a0a;line-height:1.3;margin:0 auto;padding:0 16px 8px 16px;width:50px;vertical-align:top;\">\
+<img src=\"https://forum.example.org/user_avatar/{who}/100.png\" style=\"border-radius:50%;clear:both;display:block;float:none;height:50px;width:50px;margin:0;max-width:100%;outline:0;\" align=\"center\" alt=\"{who}\"></td>\
+<td style=\"color:#0a0a0a;padding:0 16px 0 0;vertical-align:top;\"><p class=\"digest-topic-name\" style=\"color:inherit;font-size:14px;font-weight:400;line-height:1.3;margin:0 0 8px 0;padding:0;\">{who}</p></td>\
+</tr></tbody></table>\
+<table class=\"digest-topic-body\" style=\"border-bottom:1px solid #f3f3f3;padding:0;vertical-align:top;width:100%;background-color:#ffffff\"><tbody><tr>\
+<td class=\"post-excerpt\" style=\"color:#0a0a0a;font-size:14px;padding:0 16px 0 16px;width:100%;font-weight:normal;\">\
+<p style=\"background-color:#f8f8f8;padding:12px;margin:0\">{excerpt}</p></td></tr></tbody></table>\
+<table class=\"digest-topic-stats\" style=\"padding:0;vertical-align:top;width:100%; padding-top:20px;background-color:#ffffff\"><tbody><tr>\
+<td class=\"digest-topic-stat\" style=\"padding:20px 8px 16px 16px;white-space:nowrap;vertical-align:top;width:75px\">\
+<img class=\"digest-icon\" src=\"https://forum.example.org/images/emails/heart.png\" style=\"display:inline-block;float:left;height:20px;width:20px;margin:0;\" alt=\"likes\">\
+<span style=\"color:#8f8f8f;float:left;line-height:1.3;margin:0 5px 10px 5px;padding:0;font-weight:400;\">&nbsp;{likes}</span></td>\
+<td class=\"digest-topic-stat\" style=\"padding:20px 8px 16px 8px;white-space:nowrap;vertical-align:top;width:75px\">\
+<img class=\"digest-icon\" src=\"https://forum.example.org/images/emails/comment.png\" style=\"display:inline-block;float:left;height:20px;width:20px;margin:0;\" alt=\"replies\">\
+<span style=\"color:#8f8f8f;float:left;line-height:1.3;margin:0 5px 10px 5px;padding:0;font-weight:400;\">&nbsp;{replies}</span></td>\
+<td class=\"digest-read-more-wrap\" style=\"line-height:1.3;padding:16px 16px 16px 8px;text-align:right;white-space:nowrap;vertical-align:top;\">\
+<a href=\"https://forum.example.org/t/{who}\" class=\"digest-button with-accent-colors\" style=\"width:100%;text-decoration:none;padding:8px 16px;white-space:nowrap;{ACCENT}\">Read More</a></td>\
+</tr></tbody></table>\
+<div style=\"background-color:#f3f3f3;\"><table class=\"spacer\" style=\"padding:0;width:100%;background-color:#f3f3f3\"><tbody><tr>\
+<td height=\"20px\" style=\"line-height:20px;margin:0;padding:0;\">&#xA0;</td></tr></tbody></table></div>"
+        )
+    }
+    format!(
+        "<!DOCTYPE html><html><head><style>@media only screen and (max-width:900px){{table.body .side-spacer{{width:2.5%!important}}}}</style></head>\
+<body style=\"margin:0;padding:0;background-color:#f3f3f3\"><div class=\"summary-email\">\
+<span class=\"preheader\" style=\"display:none!important;color:#f3f3f3;font-size:1px;line-height:1px;max-height:0;max-width:0;mso-hide:all!important;opacity:0;overflow:hidden;visibility:hidden\">28 new topics since your last visit</span>\
+<table width=\"100%\" class=\"digest-header text-header\" style=\"background-color:#ffffff;\"><tr><td></td>\
+<td width=\"650\" align=\"center\" style=\"text-align: center;padding: 20px 0; font-family:Arial,sans-serif;\">\
+<a href=\"https://forum.example.org\" style=\"color:#0a0a0a;font-size:22px;text-decoration:none;\">\
+<img src=\"https://forum.example.org/uploads/logo.png\" height=\"40\" style=\"clear:both;display:block;height:40px;margin:auto;max-width:100%;outline:0;\" alt=\"Example Forum\"></a></td><td></td></tr></table>\
+<table border=\"0\" cellspacing=\"0\" width=\"100%\"><tr><td>\
+<table width=\"100%\" class=\"body digest-content\" style=\"background:#f3f3f3;padding:0;border-spacing:0;font-family:Arial,sans-serif;font-size:14px;font-weight:200;line-height:1.3;vertical-align:top;\"><tr>\
+{spacer}<td width=\"650\" style=\"vertical-align:top;padding:0;font-family:Arial,sans-serif;\">\
+<table align=\"center\" class=\"digest-content-header with-accent-colors\" style=\"border-spacing:0;margin:0;padding:0;vertical-align:top;width:100%;{ACCENT}\"><tbody><tr>\
+<td style=\"border-collapse:collapse!important;line-height:1.3;margin:0;padding:0;vertical-align:top;word-wrap:normal\"><br/>\
+<center class=\"header-since-last-visit with-accent-colors\" style=\"font-size:22px;font-weight:400;line-height:36px;{ACCENT}\">Since your last visit</center>\
+<table class=\"header-stats\" style=\"table-layout:fixed;margin:10px 0 20px 0;padding:0;vertical-align:top;width:100%;min-width:100%;\"><tbody>\
+<tr class=\"header-stat-count\"><td style=\"text-align:center;font-size:36px;font-weight:400;\"><a class=\"with-accent-colors\" style=\"{ACCENT}\" href=\"https://forum.example.org/latest\"><strong>28</strong></a></td>\
+<td style=\"text-align:center;font-size:36px;font-weight:400;\"><a class=\"with-accent-colors\" style=\"{ACCENT}\" href=\"https://forum.example.org/u\"><strong>75</strong></a></td></tr>\
+<tr class=\"header-stat-description\"><td style=\"font-size:14px;font-weight:400;text-align:center;\"><a class=\"with-accent-colors\" style=\"{ACCENT}\" href=\"https://forum.example.org/latest\"><strong>New Topics</strong></a></td>\
+<td style=\"font-size:14px;font-weight:400;text-align:center;\"><a class=\"with-accent-colors\" style=\"{ACCENT}\" href=\"https://forum.example.org/u\"><strong>New Users</strong></a></td></tr></tbody></table>\
+<center class=\"header-popular-topics with-accent-colors\" style=\"font-size:22px;font-weight:400;margin-bottom: 8px;line-height:36px;{ACCENT}\">Popular Topics</center>\
+</td></tr></tbody></table>{}{}\
+<table class=\"digest-footer\" style=\"width:100%\"><tr><td align=\"center\" style=\"padding:16px 0 32px;color:#8f8f8f;font-size:12px\">You get this summary because you have not visited in a while. \
+<a href=\"https://forum.example.org/my/preferences/emails\" style=\"color:#8f8f8f\">Unsubscribe</a></td></tr></table>\
+</td>{spacer}</tr></table></td><td></td></tr></table></div>\
+<img src=\"https://forum.example.org/email/open/abc.gif\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+        topic(
+            "Development",
+            "0088cc",
+            "December 20",
+            "Flakes in the graphical installer",
+            "faukah",
+            "The installer could offer a flake-based configuration from the start. I tried a first version and it works on both UEFI and BIOS machines.",
+            43,
+            2
+        ),
+        topic(
+            "Announcements",
+            "e45735",
+            "December 21",
+            "Lix 2.94 is out",
+            "lunaria",
+            "This release brings faster evaluation, a new REPL and many fixes. Thanks to everyone who tested the release candidates.",
+            61,
+            14
+        ),
+    )
+}

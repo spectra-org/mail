@@ -5,7 +5,7 @@
 # MailAccounts with the accounts kit, MailHtml).
 #   tools/gallery/render.sh <outdir> [filled|outlined|flat|all] [Page,Page]
 # Pages: Mail{Window,Rail,One,OneRail,OneFolders,Keys,Narrow,Reply,Sharing,Empty,Add,Settings,From},
-# Html{Adapted,Original,Booking,News,Dark,Narrow}: the demo's HTML mail through
+# Html{Adapted,Original,Booking,News,Dark,Narrow,Digest,DigestAdapted,DigestNarrow}: the demo's HTML mail through
 # the service's real pipeline (cargo writes them first, GALLERY_HTML).
 # Isolated as the shell's gallery: a private
 # Xvfb (-nolisten unix, tools/lib/xvfb.sh), temporary XDG dirs, no D-Bus, no

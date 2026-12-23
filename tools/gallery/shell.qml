@@ -15,7 +15,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "ComposeGroup"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "ComposeGroup"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -165,6 +165,9 @@ ShellRoot {
         case "HtmlNews":
         case "HtmlDark":
         case "HtmlNarrow":
+        case "HtmlDigest":
+        case "HtmlDigestAdapted":
+        case "HtmlDigestNarrow":
             {
                 const l = ({
                         HtmlAdapted: ["receipt", "Orbit Books", "orders@orbitbooks.example.org", "Your order 20417 has shipped"],
@@ -172,7 +175,10 @@ ShellRoot {
                         HtmlBooking: ["booking", "Gästehaus Lindenhof", "buchung@lindenhof.example.org", "Deine Buchung ist bestätigt"],
                         HtmlNews: ["news", "Harbour Cinema", "news@harbourcinema.example.org", "This week at the cinema"],
                         HtmlDark: ["dark", "Nightjar Radio", "hello@nightjar.example.org", "Tonight: the long night mix"],
-                        HtmlNarrow: ["news", "Harbour Cinema", "news@harbourcinema.example.org", "This week at the cinema"]
+                        HtmlNarrow: ["news", "Harbour Cinema", "news@harbourcinema.example.org", "This week at the cinema"],
+                        HtmlDigest: ["digest", "Example Forum", "summary@forum.example.org", "[Example Forum] Summary"],
+                        HtmlDigestAdapted: ["digestAdapted", "Example Forum", "summary@forum.example.org", "[Example Forum] Summary"],
+                        HtmlDigestNarrow: ["digest", "Example Forum", "summary@forum.example.org", "[Example Forum] Summary"]
                     })[name];
                 const bodies = JSON.parse(htmlFile.text() || "{}");
                 if (!bodies[l[0]])
@@ -181,7 +187,8 @@ ShellRoot {
                     subject: l[3]
                 });
                 Mail.messages = Fake.letter(bodies[l[0]] ?? null, l[1], l[2], l[3]);
-                return name === "HtmlNarrow" ? Qt.size(1000, 800) : Qt.size(1280, 900);
+                // The digest wide enough to show its column centred.
+                return name === "HtmlNarrow" || name === "HtmlDigestNarrow" ? Qt.size(1000, 800) : name.startsWith("HtmlDigest") ? Qt.size(1680, 1000) : Qt.size(1280, 900);
             }
         }
         return big;

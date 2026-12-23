@@ -129,16 +129,20 @@ async fn body_of(hub: &Hub, s: &Stored, original: Option<bool>, remote: Option<b
         };
     };
     let sender = s.envelope.from.addr.to_lowercase();
-    let (always, orig) = {
+    let (always, orig, adapt) = {
         let pr = hub.prefs.lock().unwrap();
-        (pr.remote.contains(&sender), pr.original.contains(&sender))
+        (
+            pr.remote.contains(&sender),
+            pr.original.contains(&sender),
+            pr.adapted.contains(&sender),
+        )
     };
     let remote = remote.unwrap_or(always);
     let cfg = hub.config();
     let original =
         original.unwrap_or(orig || cfg.html.look == spectra_mail_core::config::HtmlLook::Original);
     let theme = *hub.theme.lock().unwrap();
-    content::body(&p, remote, original, theme)
+    content::body(&p, remote, original, adapt, theme)
 }
 
 /// A conversation, oldest first; bodies of the newest (drafts aside) and

@@ -318,6 +318,24 @@ Singleton {
         }, () => root.reloadThread());
     }
 
+    function adapt(sender: string, on: bool): void {
+        MailLink.request({
+            type: "adapt",
+            sender: sender,
+            on: on
+        }, () => root.reloadThread());
+    }
+
+    // `O`: a designed mail between as designed and adapted to the theme, a
+    // plain one between themed and as sent; remembered per sender.
+    function toggleLook(m: var): void {
+        const look = m?.body?.look ?? "";
+        if (m?.body?.designed)
+            adapt(m.from_addr, look !== "adapted");
+        else
+            original(m.from_addr, look !== "original");
+    }
+
     function sync(account: var): void {
         MailLink.request({
             type: "sync",

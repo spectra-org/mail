@@ -1,6 +1,7 @@
 //! What the window remembers (`prefs.json` in the state dir): the sidebar,
 //! each account's spellcheck language, the senders whose remote content
-//! is allowed and those shown as sent ("show original").
+//! is allowed, those shown as sent ("show original") and those whose
+//! designed mail is recoloured to the theme.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -15,6 +16,8 @@ pub struct Prefs {
     pub prefs: Map<String, Value>,
     pub remote: BTreeSet<String>,
     pub original: BTreeSet<String>,
+    /// Senders whose designed mail is recoloured to the theme.
+    pub adapted: BTreeSet<String>,
     #[serde(skip)]
     path: Option<PathBuf>,
 }

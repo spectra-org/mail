@@ -11,11 +11,21 @@ const DARK: (&str, &str) = ("#24273a", "#cad3f5");
 const LIGHT: (&str, &str) = ("#eff1f5", "#4c4f69");
 
 fn run(h: &str, theme: (&str, &str), original: bool) -> Body {
+    run_as(h, theme, original, false)
+}
+
+fn run_as(h: &str, theme: (&str, &str), original: bool, adapted: bool) -> Body {
     let p = Parsed {
         html: Some(h.into()),
         ..Default::default()
     };
-    body(&p, false, original, adapt::Theme::new(theme.0, theme.1))
+    body(
+        &p,
+        false,
+        original,
+        adapted,
+        adapt::Theme::new(theme.0, theme.1),
+    )
 }
 
 fn readable(b: &Body, theme: (&str, &str)) {
@@ -37,11 +47,12 @@ fn every_fixture_reads_in_every_look() {
         html::receipt(),
         html::dark(),
         html::booking(),
+        html::digest(),
         plain.into(),
     ] {
         for theme in [DARK, LIGHT] {
-            for original in [false, true] {
-                readable(&run(&h, theme, original), theme);
+            for (original, adapted) in [(false, false), (true, false), (false, true)] {
+                readable(&run_as(&h, theme, original, adapted), theme);
             }
         }
     }
@@ -98,8 +109,10 @@ fn buttons_become_tables_backgrounds_fill_padding() {
 #[test]
 fn layout_fits_the_pane_and_held_pictures_collapse() {
     let b = run(&html::news(), DARK, false);
+    // The column keeps its width, centred; narrower fixed cells go.
     assert!(
-        !b.html.contains("width=\"600\"") && !b.html.contains("width=\"276\""),
+        b.html.contains("data-column=\"600\" data-side=\"both\"")
+            && !b.html.contains("width=\"276\""),
         "{}",
         b.html
     );
@@ -126,6 +139,76 @@ fn export_for_the_gallery() {
         "newsOriginal": run(&html::news(), DARK, true),
         "dark": run(&html::dark(), DARK, false),
         "receipt": run(&html::receipt(), DARK, false),
+        "digest": run(&html::digest(), DARK, false),
+        "digestAdapted": run_as(&html::digest(), DARK, false, true),
+        "bookingAdapted": run_as(&html::booking(), DARK, false, true),
     });
     std::fs::write(path, out.to_string()).unwrap();
+}
+
+#[test]
+fn a_digest_column_is_centred_and_its_spacers_go() {
+    let b = run(&html::digest(), DARK, false);
+    assert_eq!(b.look, "designed");
+    assert!(b.designed);
+    // The 650 px content cell: one centred table of its width; nothing
+    // inside it is fixed again, the spacers' 400 px bands are gone.
+    assert_eq!(
+        b.html
+            .matches("data-column=\"650\" data-side=\"both\"")
+            .count(),
+        2,
+        "the header's and the body's column: {}",
+        b.html
+    );
+    assert!(
+        !b.html.contains("400px") && !b.html.contains("height=\"400"),
+        "{}",
+        b.html
+    );
+    // Links painted the band's own blue are text, not buttons.
+    assert!(
+        !b.html
+            .contains("padding-left: 18px\"><a href=\"https://forum.example.org/latest")
+    );
+    // The excerpt's grey box fills its card: a full-width table.
+    let ex = b.html.find("The installer could").unwrap();
+    let t = b.html[..ex].rfind("<table").unwrap();
+    assert!(
+        b.html[t..ex].contains("width=\"100%\""),
+        "{}",
+        &b.html[t..ex]
+    );
+    // Avatars and icons vanish; no "[faukah]" next to "faukah".
+    assert!(!b.html.contains("[faukah]") && !b.html.contains("[likes]"));
+    assert!(!b.html.contains("line-height"));
+    // White on the accent blue: the blue darkens a little, the text stays white.
+    let n = b.html.find("<strong>28</strong>").unwrap();
+    assert!(
+        b.html[..n]
+            .rfind("color: #ffffff")
+            .is_some_and(|i| i > n - 300),
+        "{}",
+        &b.html[n - 300..n]
+    );
+}
+
+#[test]
+fn a_designed_mail_adapts_backgrounds_and_text_together() {
+    let b = run_as(&html::digest(), DARK, false, true);
+    assert_eq!(b.look, "adapted");
+    assert!(b.designed);
+    // The page is a card a step above the dark surface, not white.
+    let paper = parse(&b.paper).unwrap();
+    assert!(super::colour::oklch(paper).0 < 0.45, "{}", b.paper);
+    assert!(
+        !b.html.contains("background-color: #ffffff") && !b.html.contains("#f3f3f3"),
+        "{}",
+        b.html
+    );
+    // As sent is the designed look for a designed mail.
+    assert_eq!(run(&html::digest(), DARK, true).look, "designed");
+    // A light theme keeps the colours, white becomes the surface.
+    let light = run_as(&html::booking(), LIGHT, false, true);
+    assert_eq!(light.look, "adapted");
 }

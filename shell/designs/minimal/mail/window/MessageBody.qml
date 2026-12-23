@@ -9,7 +9,7 @@ import ".."
 // else the plain text. A mail with its own design is drawn on its paper
 // (a card, HR1a); a plain one in the theme's colours. Links open only on
 // a click. Above it: what was held back (load it this time, or always
-// for the sender: RC1a), and the look (`O` toggles the original).
+// for the sender: RC1a), and the look (`O` switches it).
 //   message (a `thread` message with its body)
 Column {
     id: root
@@ -20,15 +20,23 @@ Column {
     readonly property string sender: message.from_addr ?? ""
     readonly property string look: body?.look ?? ""
     readonly property bool paper: html && (body?.paper ?? "") !== ""
+    readonly property bool designed: body?.designed ?? false
+    readonly property bool adapted: look === "themed" || look === "adapted"
 
     // Pictures wider than the pane shrink to it (Qt reads no percentage
-    // widths on images).
+    // widths on images). The mail's fixed column (`data-column`, from
+    // the service) is padded to its width, centred: Qt keeps a table width
+    // only on a top-level table and reads no max-width.
     function fit(h: string, w: int): string {
         return h.replace(/<img([^>]*?) width="([\d.]+)"(?: height="([\d.]+)")?/g, (all, rest, iw, ih) => {
             if (Number(iw) <= w || w <= 0)
                 return all;
             const s = w / Number(iw);
             return "<img" + rest + " width=\"" + Math.floor(w) + "\"" + (ih ? " height=\"" + Math.floor(Number(ih) * s) + "\"" : "");
+        }).replace(/<td data-column="([\d.]+)" data-side="(\w+)"/g, (all, cw, side) => {
+            const pad = Math.max(0, Math.floor(w - Number(cw)));
+            const left = side === "both" ? Math.floor(pad / 2) : 0;
+            return "<td style=\"padding-left: " + left + "px; padding-right: " + (pad - left) + "px\"";
         });
     }
 
@@ -83,21 +91,22 @@ Column {
         }
     }
 
+    // The look, and `O` to switch it: a designed mail between as designed
+    // (which is as sent) and adapted to the theme; a plain one between
+    // themed and as sent.
     Row {
         visible: root.html
         spacing: Look.space.sm
         Chip {
             kind: "outline"
-            icon: root.look === "themed" ? "palette" : root.look === "designed" ? "draw" : "contrast"
-            text: root.look === "themed" ? "Adapted to the theme" : root.look === "designed" ? "As designed" : "As sent"
+            icon: root.adapted ? "palette" : root.look === "designed" ? "draw" : "contrast"
+            text: root.adapted ? "Adapted to the theme" : root.look === "designed" ? "As designed" : "As sent"
         }
-        // A designed mail is already as sent: nothing to toggle.
         Button {
-            visible: root.look !== "designed"
             size: "sm"
             kind: "tonal"
-            text: root.look === "original" ? "Adapt (O)" : "Show original (O)"
-            onClicked: Mail.original(root.sender, root.look !== "original")
+            text: root.adapted ? (root.designed ? "As designed (O)" : "Show original (O)") : "Adapt to the theme (O)"
+            onClicked: Mail.toggleLook(root.message)
         }
     }
 
