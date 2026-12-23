@@ -35,7 +35,9 @@ stdenvNoCC.mkDerivation {
             desktopName = "Spectra Mail";
             genericName = "Mail";
             comment = "Many mail accounts at once: unified and per-account inboxes, Proton through Bridge";
-            exec = "spectra-mail app open";
+            # A mailto: URL opens a new mail: the desktop's mail handler.
+            exec = "spectra-mail app open %u";
+            mimeTypes = ["x-scheme-handler/mailto"];
             icon = "spectra-mail";
             categories = ["Network" "Email"];
             startupWMClass = "spectra-mail"; # the app's app id

@@ -15,17 +15,19 @@ Works on any Wayland or X11 desktop, with or without the [Spectra shell](https:/
 
 ## Install
 
-```nix
-# flake.nix
-inputs.spectra-mail.url = "github:spectra-org/mail";
+Mail brings [Contacts](https://github.com/spectra-org/contacts) along, wired together, and becomes the handler of `mailto:` links. In your `flake.nix`: `inputs.spectra-mail.url = "github:spectra-org/mail";` (no `follows` needed), then:
 
+```nix
 # home-manager
 imports = [ inputs.spectra-mail.homeManagerModules.default ];
 programs.spectra.mail.enable = true;
-programs.spectra.mail.proton.runBridge = true;   # optional: Proton Mail Bridge as a user service
+
+# or NixOS, without home-manager
+imports = [ inputs.spectra-mail.nixosModules.default ];
+programs.spectra.mail.enable = true;
 ```
 
-To try it without installing: `nix run github:spectra-org/mail -- app open`.
+Proton Mail: `programs.spectra.mail.proton.runBridge = true;` (home-manager) or `pkgs.protonmail-bridge` in your packages (Mail starts it), then Accounts › Add account in the window with your Proton address. Without Contacts: `programs.spectra.mail.contacts.enable = false;`. To try it without installing: `nix run github:spectra-org/mail -- app open`.
 
 ## Usage
 

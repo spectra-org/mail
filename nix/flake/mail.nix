@@ -1,9 +1,14 @@
-{
-    # The mail app: service, CLI and the Mail window; its home-manager module
-    # (with or without the shell's); the budget probe (M7) on fake servers, the list probe.
+{inputs, ...}: {
+    # The mail app: service, CLI and the Mail window; its home-manager and NixOS modules
+    # (with or without the shell; Contacts with them); the budget probe (M7) on fake servers, the list probe.
     flake.lib.docs.fragments.mail = ../../docs;
+    # With Contacts from the flake's input (M21); nix/home and nix/nixos take flake.lock's.
     flake.homeManagerModules = rec {
-        default = {imports = [../home];};
+        default = {imports = [../home/mail.nix "${inputs.contacts}/nix/home"];};
+        spectra-mail = default;
+    };
+    flake.nixosModules = rec {
+        default = {imports = [../nixos/mail.nix "${inputs.contacts}/nix/nixos"];};
         spectra-mail = default;
     };
     perSystem = {

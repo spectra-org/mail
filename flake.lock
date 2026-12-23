@@ -1,5 +1,44 @@
 {
   "nodes": {
+    "contacts": {
+      "inputs": {
+        "crane": [
+          "crane"
+        ],
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "git-hooks": [
+          "git-hooks"
+        ],
+        "import-tree": [
+          "import-tree"
+        ],
+        "kit": [
+          "kit"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "treefmt-nix": [
+          "treefmt-nix"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798028024,
+        "narHash": "sha256-tL4CrDAmgV2FpK+YmL6MOD0Om4Wvws6HHqAZrmOCzyE=",
+        "ref": "master",
+        "rev": "23b0c18e81c6c4420e4b676eec337158e6ce6a22",
+        "revCount": 15,
+        "type": "git",
+        "url": "https://github.com/spectra-org/contacts"
+      },
+      "original": {
+        "ref": "master",
+        "type": "git",
+        "url": "https://github.com/spectra-org/contacts"
+      }
+    },
     "crane": {
       "locked": {
         "lastModified": 1797626930,
@@ -125,6 +164,7 @@
     },
     "root": {
       "inputs": {
+        "contacts": "contacts",
         "crane": "crane",
         "flake-parts": "flake-parts",
         "git-hooks": "git-hooks",
