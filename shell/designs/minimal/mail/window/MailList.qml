@@ -28,15 +28,18 @@ Item {
         list.positionViewAtIndex(i, ListView.Contain);
     }
 
+    // One rhythm with the list below: the field and the chips share the
+    // rows' left edge (list.x), the title the rows' text inset (space.md).
     Column {
         id: head
-        x: MailLook.pad
+        x: list.x
         y: MailLook.pad
-        width: root.width - 2 * MailLook.pad
+        width: list.width
         spacing: Look.space.md
 
         Item {
-            width: parent.width
+            x: Look.space.md
+            width: parent.width - 2 * Look.space.md
             height: Math.max(names.height, keys.height)
             Row {
                 id: names

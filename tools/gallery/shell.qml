@@ -17,7 +17,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeSpell", "MailLabels"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeSpell", "MailLabels"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -139,6 +139,10 @@ ShellRoot {
             return big;
         case "MailNarrow":
             view.item.reading = true;
+            return Qt.size(760, 600);
+        // The list alone in a narrow window: the head over the whole pane.
+        case "MailNarrowList":
+            view.item.reading = false;
             return Qt.size(760, 600);
         case "MailReply":
             view.item.reader.reply("all");

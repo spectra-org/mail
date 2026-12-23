@@ -4,7 +4,7 @@
 # mockups (docs/designs/mockups: MailWindow, MailReading, MailCompose,
 # MailAccounts with the accounts kit, MailHtml).
 #   tools/gallery/render.sh <outdir> [filled|outlined|flat|all] [Page,Page]
-# Pages: Mail{Window,Rail,One,OneRail,OneFolders,Keys,Narrow,Reply,Sharing,Empty,Add,Settings,From,Labels},
+# Pages: Mail{Window,Rail,One,OneRail,OneFolders,Keys,Narrow,NarrowList,Reply,Sharing,Empty,Add,Settings,From,Labels},
 # Html{Adapted,Original,Booking,BookingAdapted,News,NewsAdapted,Dark,Narrow,Digest,DigestAdapted,DigestNarrow,
 # Notification,NotificationAdapted,NotificationNarrow}: the demo's HTML mail through
 # the service's real pipeline (cargo writes them first, GALLERY_HTML).
