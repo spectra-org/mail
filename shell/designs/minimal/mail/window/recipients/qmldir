@@ -1,0 +1,7 @@
+RecipientBox RecipientBox.qml
+RecipientChip RecipientChip.qml
+Completions Completions.qml
+ChipTip ChipTip.qml
+singleton ChipTips ChipTips.qml
+ComposeRecipients ComposeRecipients.qml
+MemberChip MemberChip.qml

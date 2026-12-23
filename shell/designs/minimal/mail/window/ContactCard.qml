@@ -16,13 +16,15 @@ import ".."
 Item {
     id: root
 
+    // The window it is in (MailPeople.place).
+    property string place: "view"
     readonly property alias box: card
     readonly property var p: MailPeople.person ?? ({})
     readonly property bool known: p.known === true
     readonly property string name: known ? p.name : (MailPeople.headerName || MailPeople.address)
     readonly property point anchorAt: parent ? parent.mapFromItem(null, MailPeople.at.x, MailPeople.at.y) : Qt.point(0, 0)
 
-    visible: MailPeople.open && !Mail.sharing
+    visible: MailPeople.open && MailPeople.place === place && !Mail.sharing
     // Esc closes it wherever the focus was; the view gets the keys back.
     onVisibleChanged: {
         if (visible)

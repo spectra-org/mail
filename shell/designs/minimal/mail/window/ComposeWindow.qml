@@ -6,6 +6,7 @@ import "../.."
 import "../../blocks"
 import ".."
 import "../spell"
+import "recipients"
 
 // The compose window (MC2): every new mail, and a saved new-mail draft
 // continued. From (any identity of any account), To, Cc, Bcc (with
@@ -25,7 +26,12 @@ AppWindow {
     property string error: ""
     property bool sending: false
     property bool dirty: false
-    property bool copies: (start.cc ?? []).length > 0 || (start.bcc ?? []).length > 0
+    property alias copies: recips.copies
+    readonly property alias to: recips.to
+    readonly property alias cc: recips.cc
+    readonly property alias bcc: recips.bcc
+    // Recipients that are no address: Send waits until they are fixed (M22).
+    readonly property var invalid: recips.invalid
 
     title: "New mail"
     mode: "float"
@@ -93,6 +99,10 @@ AppWindow {
     function send(): void {
         if (!identity)
             return;
+        if (invalid.length > 0) {
+            error = "Not an address: " + invalid.join(", ");
+            return;
+        }
         autosave.stop();
         sending = true;
         error = "";
@@ -160,51 +170,11 @@ AppWindow {
                     win.touched();
                 }
             }
-            Row {
-                visible: !Mail.sharing
+            ComposeRecipients {
+                id: recips
                 width: parent.width
-                spacing: Look.space.sm
-                AddressField {
-                    id: to
-                    field: "to"
-                    width: parent.width - (win.copies ? 0 : more.width + Look.space.sm)
-                    icon: "person"
-                    placeholder: "To"
-                    text: (win.start.to ?? []).join(", ")
-                    onEdited: win.touched()
-                    Component.onCompleted: {
-                        forceActiveFocus();
-                        if (win.start.group)
-                            addGroup(win.start.group);
-                    }
-                }
-                Button {
-                    id: more
-                    visible: !win.copies
-                    kind: "plain"
-                    text: "Cc Bcc"
-                    onClicked: win.copies = true
-                }
-            }
-            AddressField {
-                id: cc
-                field: "cc"
-                visible: win.copies && !Mail.sharing
-                width: parent.width
-                icon: "group"
-                placeholder: "Cc"
-                text: (win.start.cc ?? []).join(", ")
-                onEdited: win.touched()
-            }
-            AddressField {
-                id: bcc
-                field: "bcc"
-                visible: win.copies && !Mail.sharing
-                width: parent.width
-                icon: "visibility_off"
-                placeholder: "Bcc"
-                text: (win.start.bcc ?? []).join(", ")
-                onEdited: win.touched()
+                start: win.start
+                onTouched: win.touched()
             }
             Field {
                 id: subject
@@ -284,6 +254,7 @@ AppWindow {
                     Button {
                         icon: "send"
                         text: win.sending ? "Sending…" : "Send"
+                        enabled: win.invalid.length === 0
                         onClicked: win.send()
                     }
                     Button {
@@ -301,12 +272,28 @@ AppWindow {
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         role: "bodySmall"
-                        color: win.error !== "" ? Theme.error : Theme.outline
-                        text: win.error !== "" ? win.error : (win.identity ? "Ctrl+Enter sends · Esc keeps it as a draft" : "Add an account first")
+                        color: win.error !== "" || win.invalid.length > 0 ? Theme.error : Theme.outline
+                        text: win.error !== "" ? win.error : win.invalid.length > 0 ? "Fix or remove: " + win.invalid.join(", ") : (win.identity ? "Ctrl+Enter sends · Esc keeps it as a draft" : "Add an account first")
                     }
                 }
             }
         }
+    }
+
+    // A recipient's card, tooltip and Undo of an add (M22, M19).
+    ContactCard {
+        anchors.fill: parent
+        place: "compose"
+    }
+    PersonToast {
+        visible: MailPeople.place === "compose" && (MailPeople.added !== null || MailPeople.error !== "")
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: MailLook.pad + Look.control.md + Look.space.sm
+    }
+    ChipTip {
+        anchors.fill: parent
+        place: "compose"
     }
 
     // The fields filled from a draft are not changes.

@@ -2,9 +2,11 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import "../../../../core"
+import "../../../../modules/mail"
 import "../.."
 import "../../blocks"
 import ".."
+import "recipients"
 
 // A group of Contacts in an address field (CG3): one chip, "Family · 3 of 4"
 // and where it goes (Bcc or the field). Unfolded it lists the members: a
@@ -78,7 +80,17 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     role: "label"
                     color: Theme.onTertiaryContainer
+                    visible: !Mail.sharing
                     text: root.group.name + " · " + root.sending + " of " + (root.members.length + root.skipped.length)
+                }
+                Rectangle {
+                    visible: Mail.sharing
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Look.space.xxl * 2
+                    height: Look.space.sm
+                    radius: Look.radiusFull
+                    color: Theme.onTertiaryContainer
+                    opacity: 0.4
                 }
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
@@ -113,7 +125,7 @@ Column {
         }
         Label {
             anchors.verticalCenter: parent.verticalCenter
-            visible: root.tip !== ""
+            visible: root.tip !== "" && !Mail.sharing
             width: Math.max(0, root.width - chip.width - Look.space.sm)
             elide: Text.ElideRight
             role: "bodySmall"
@@ -123,7 +135,7 @@ Column {
     }
 
     Item {
-        visible: root.group.open ?? false
+        visible: (root.group.open ?? false) && !Mail.sharing
         width: root.width
         height: visible ? people.height : 0
         Rectangle {
@@ -140,29 +152,20 @@ Column {
             spacing: Look.space.xs
             Repeater {
                 model: root.members
-                Chip {
+                MemberChip {
                     required property string modelData
                     readonly property bool gone: root.isDropped(modelData)
-                    kind: "surface"
-                    icon: gone ? "undo" : "person"
+                    icon: gone ? "undo" : ""
                     text: root.nameOf(modelData)
                     opacity: gone ? 0.45 : 1
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.toggle(parent.modelData)
-                    }
+                    onClicked: root.toggle(modelData)
                 }
             }
-            Chip {
+            MemberChip {
                 kind: "outline"
                 icon: root.group.bcc ? "person" : "visibility_off"
                 text: root.group.bcc ? "Send as " + (root.group.field === "cc" ? "Cc" : "To") : "Send as Bcc"
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.change("bcc", !root.group.bcc)
-                }
+                onClicked: root.change("bcc", !root.group.bcc)
             }
         }
     }

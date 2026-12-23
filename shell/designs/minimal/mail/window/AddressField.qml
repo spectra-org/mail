@@ -1,40 +1,111 @@
 pragma ComponentBehavior: Bound
 
+import Quickshell
 import QtQuick
 import "../../../../core"
 import "../../../../modules/mail"
 import "../.."
 import "../../blocks"
 import ".."
+import "recipients"
+import "recipients/addresses.js" as Addr
 
-// An address field with completion: the last address being typed is
-// looked up in Contacts and in mail seen (MailDrafts.complete: groups
-// first); Down/Up pick, Enter or Tab or a click takes it. Addresses are
-// separated by commas. A group becomes a chip above the field (CG3,
-// GroupChip), to Bcc unless `[compose] group_bcc = false`.
-//   text (alias); placeholder; icon; field ("to", "cc", "bcc");
-//   addresses (read, the list); groups (the chips); edited() on every change
+// An address field (M22 RC1): the recipients as chips (who each one is
+// comes from MailPeople's lookup, asked when the chips change, never per
+// key), the typed one after them with completion (MailDrafts.complete:
+// groups first; Down/Up pick, Enter, Tab or a click takes it). A comma,
+// semicolon, Enter, Tab or leaving the field makes a chip; a pasted list
+// makes one each. Backspace on an empty caret selects the last chip,
+// again (or Delete) removes it; Left/Right move the selection, Enter opens
+// its card, Esc types again. The text stays "Name <addr>, …" (M18). A
+// group becomes a chip above the field (CG3, GroupChip), to Bcc unless
+// `[compose] group_bcc = false`.
+//   text; placeholder; icon; field ("to", "cc", "bcc"); place (the card's
+//   window, MailPeople); addresses, invalid (read); groups; edited()
 Column {
     id: root
 
-    property alias text: field.text
+    property string text: ""
     property string placeholder: ""
     property string icon: "person"
     property string field: "to"
+    property string place: "view"
     property var groups: []
     property var found: []
     property int pick: 0
-    readonly property var addresses: field.text.split(/[,;]/).map(s => s.trim()).filter(s => s !== "")
-    readonly property string typing: {
-        const parts = field.text.split(/[,;]/);
-        return parts[parts.length - 1].trim();
-    }
+    property var chips: []
+    property int selected: -1
+    property bool _own: false
+    property bool _setting: false
+    readonly property var addresses: Addr.all(text)
+    readonly property var invalid: addresses.filter(a => !Addr.parse(a).valid)
+    readonly property string typing: box.input.text.trim()
+    readonly property bool focused: box.focused
     signal edited
 
     function label(c: var): string {
         if (c.kind === "group")
             return c.name + " · " + c.with_email + " of " + c.members + " with email";
-        return c.name ? c.name + " <" + c.address + ">" : c.address;
+        return Addr.mailbox(c.name, c.address);
+    }
+
+    // The text from the chips and what is typed after them.
+    function write(): void {
+        const t = Addr.join(chips) + (chips.length > 0 ? ", " : "") + box.input.text;
+        if (t === text)
+            return;
+        _own = true;
+        text = t;
+        _own = false;
+        edited();
+    }
+    function setInput(t: string): void {
+        _setting = true;
+        box.input.text = t;
+        box.input.cursorPosition = t.length;
+        _setting = false;
+    }
+    // Text set from outside (a draft opened): all chips.
+    function adopt(): void {
+        chips = Addr.all(text);
+        setInput("");
+    }
+    function commit(): void {
+        const t = box.input.text.trim();
+        if (t === "")
+            return;
+        chips = chips.concat(Addr.pasted(t));
+        setInput("");
+        write();
+    }
+    function remove(i: int): void {
+        chips = chips.filter((_, j) => j !== i);
+        selected = -1;
+        write();
+    }
+    function edit(i: int): void {
+        commit();
+        const raw = chips[i];
+        chips = chips.filter((_, j) => j !== i);
+        selected = -1;
+        setInput(raw);
+        box.input.forceActiveFocus();
+        write();
+    }
+    function paste(t: string): void {
+        const list = Addr.pasted(t);
+        if (list.length <= 1 && !Addr.split(t).pieces.length) {
+            box.input.insert(box.input.cursorPosition, t.trim());
+            return;
+        }
+        commit();
+        chips = chips.concat(list);
+        write();
+    }
+    function card(i: int): void {
+        const e = Addr.parse(chips[i]);
+        if (e.valid)
+            MailPeople.showIn(place, e.address, e.name, box.chipAt(i));
     }
 
     // A group of Contacts by id, as it is now.
@@ -60,32 +131,95 @@ Column {
 
     function take(i: int): void {
         const c = found[i];
+        found = [];
+        setInput("");
         if (c.kind === "group") {
-            const keep = field.text.split(/[,;]/).map(s => s.trim()).filter(s => s !== "").slice(0, -1);
-            field.text = keep.length > 0 ? keep.join(", ") + ", " : "";
-            found = [];
+            write();
             addGroup(c.id);
             return;
         }
-        const parts = field.text.split(/[,;]/).map(s => s.trim()).filter(s => s !== "");
-        parts[Math.max(0, parts.length - 1)] = label(c);
-        field.text = parts.join(", ") + ", ";
-        found = [];
-        field.input.cursorPosition = field.text.length;
+        chips = chips.concat([label(c)]);
+        write();
     }
 
     function forceActiveFocus(): void {
-        field.forceActiveFocus();
+        box.input.forceActiveFocus();
+    }
+    function chipAt(i: int): Item {
+        return box.chipAt(i);
     }
 
+    function key(event: var): void {
+        const k = event.key, ctrl = event.modifiers & Qt.ControlModifier;
+        const enter = k === Qt.Key_Return || k === Qt.Key_Enter;
+        if (found.length > 0) {
+            if (k === Qt.Key_Down)
+                pick = (pick + 1) % found.length;
+            else if (k === Qt.Key_Up)
+                pick = (pick + found.length - 1) % found.length;
+            else if ((enter && !ctrl) || k === Qt.Key_Tab)
+                take(pick);
+            else if (k === Qt.Key_Escape)
+                found = [];
+            else
+                return;
+            event.accepted = true;
+            return;
+        }
+        if (selected >= 0) {
+            const last = chips.length - 1;
+            if (k === Qt.Key_Backspace || k === Qt.Key_Delete)
+                remove(selected);
+            else if (k === Qt.Key_Left)
+                selected = Math.max(0, selected - 1);
+            else if (k === Qt.Key_Right)
+                selected = selected >= last ? -1 : selected + 1;
+            else if (enter && !ctrl)
+                card(selected);
+            else if (k === Qt.Key_Escape)
+                selected = -1;
+            else {
+                selected = -1;
+                return;
+            }
+            event.accepted = true;
+            return;
+        }
+        const atStart = box.input.cursorPosition === 0 && box.input.selectedText === "";
+        if ((k === Qt.Key_Backspace || k === Qt.Key_Left) && atStart && chips.length > 0) {
+            selected = chips.length - 1;
+            event.accepted = true;
+        } else if (k === Qt.Key_V && ctrl) {
+            paste(Quickshell.clipboardText);
+            event.accepted = true;
+        } else if (enter && typing !== "") {
+            commit();
+            event.accepted = !ctrl;
+        } else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
+            commit();
+        }
+    }
+
+    onTextChanged: if (!_own)
+        adopt()
+    onChipsChanged: MailPeople.whom(chips)
+    Component.onCompleted: adopt()
+
     spacing: Look.space.xs
+
+    Connections {
+        target: MailPeople
+        function onCleared() {
+            MailPeople.whom(root.chips);
+        }
+    }
 
     Timer {
         id: ask
         interval: 150
         onTriggered: {
             const t = root.typing;
-            if (t.length < 2 || !field.focused) {
+            if (t.length < 2 || !box.focused) {
                 root.found = [];
                 return;
             }
@@ -116,110 +250,46 @@ Column {
         }
     }
 
-    Field {
-        id: field
+    RecipientBox {
+        id: box
         width: root.width
         icon: root.icon
         placeholder: root.placeholder
-        onTextChanged: {
-            ask.restart();
-            root.edited();
+        chips: root.chips
+        selected: root.selected
+        onPicked: i => {
+            root.selected = i;
+            box.input.forceActiveFocus();
         }
-        onFocusedChanged: if (!focused)
-            root.found = []
-        onKeyPressed: event => {
-            if (root.found.length === 0)
-                return;
-            if (event.key === Qt.Key_Down) {
-                root.pick = (root.pick + 1) % root.found.length;
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Up) {
-                root.pick = (root.pick + root.found.length - 1) % root.found.length;
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Tab) {
-                root.take(root.pick);
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Escape) {
-                root.found = [];
-                event.accepted = true;
+        onRemoved: i => root.remove(i)
+        onEdit: i => root.edit(i)
+        onKeyPressed: event => root.key(event)
+        onFocusedChanged: if (!focused) {
+            root.found = [];
+            root.selected = -1;
+            root.commit();
+        }
+        Connections {
+            target: box.input
+            function onTextChanged() {
+                if (root._setting)
+                    return;
+                root.selected = -1;
+                const s = Addr.split(box.input.text);
+                if (s.pieces.length > 0) {
+                    root.chips = root.chips.concat(s.pieces);
+                    root.setInput(s.tail);
+                }
+                root.write();
+                ask.restart();
             }
         }
     }
 
-    Rectangle {
-        visible: root.found.length > 0 && !Mail.sharing
+    Completions {
         width: root.width
-        height: list.height + 2 * Look.space.xs
-        radius: Look.radiusSmall
-        color: Look.surfaceColor("highest")
-        Column {
-            id: list
-            x: Look.space.xs
-            y: Look.space.xs
-            width: parent.width - 2 * Look.space.xs
-            Repeater {
-                model: root.found
-                ListRow {
-                    id: row
-                    required property var modelData
-                    required property int index
-                    readonly property bool group: modelData.kind === "group"
-                    readonly property bool known: modelData.kind === "contact"
-                    width: list.width
-                    height: Look.control.lg
-                    radius: Look.radiusSmall
-                    selected: index === root.pick
-                    onClicked: root.take(index)
-                    // As a row or a header shows a person (M19): the
-                    // contact's photo (else initials), the name, the address
-                    // under it; a group by its icon and its count.
-                    Item {
-                        id: who
-                        x: Look.space.md
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: MailLook.avatar
-                        height: MailLook.avatar
-                        Avatar {
-                            anchors.fill: parent
-                            visible: !row.group
-                            name: row.modelData.name || row.modelData.address
-                            photo: row.known ? (row.modelData.photo ?? "") : ""
-                        }
-                        Rectangle {
-                            anchors.fill: parent
-                            visible: row.group
-                            radius: Look.radiusFull
-                            color: Theme.tertiaryContainer
-                            Icon {
-                                anchors.centerIn: parent
-                                name: "group"
-                                filled: false
-                                color: Theme.onTertiaryContainer
-                            }
-                        }
-                    }
-                    Column {
-                        x: who.x + who.width + Look.space.md
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - x - Look.space.md
-                        Label {
-                            width: parent.width
-                            elide: Text.ElideRight
-                            role: "bodyStrong"
-                            color: row.fg
-                            text: row.group ? row.modelData.name : (row.modelData.name || row.modelData.address)
-                        }
-                        Label {
-                            width: parent.width
-                            visible: text !== ""
-                            elide: Text.ElideRight
-                            role: "bodySmall"
-                            color: row.fgVariant
-                            text: row.group ? row.modelData.with_email + " of " + row.modelData.members + " with email" : (row.modelData.name ? row.modelData.address : "")
-                        }
-                    }
-                }
-            }
-        }
+        found: root.found
+        pick: root.pick
+        onTaken: i => root.take(i)
     }
 }

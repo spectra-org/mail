@@ -96,6 +96,10 @@ Rectangle {
     }
 
     function send(): void {
+        if (to.invalid.length > 0) {
+            error = "Not an address: " + to.invalid.join(", ");
+            return;
+        }
         autosave.stop();
         sending = true;
         error = "";

@@ -27,6 +27,14 @@ Singleton {
     property string error: ""
     // The last add while it can be undone: {text, id, address, created}.
     property var added: null
+    // Which window shows the card: "view" (the Mail window) or "compose".
+    property string place: "view"
+    // The compose window's recipients (M22): address → contact ref, null a
+    // stranger; an address Contacts never answered is missing. Cleared on
+    // every `changed` (an add, Contacts' own changes): `cleared` asks again.
+    property var who: ({})
+    property var _asking: ({})
+    signal cleared
 
     // A name as a row or header shows it: the contact's, else the header's.
     function shown(contact: var, name: string, address: string): string {
@@ -34,8 +42,12 @@ Singleton {
     }
 
     function show(address: string, name: string, item: Item): void {
+        showIn("view", address, name, item);
+    }
+    function showIn(where: string, address: string, name: string, item: Item): void {
         if (Mail.sharing || !address)
             return;
+        place = where;
         const p = item.mapToItem(null, 0, 0);
         at = Qt.rect(p.x, p.y, item.width, item.height);
         root.address = address.toLowerCase();
@@ -90,6 +102,41 @@ Singleton {
     }
 
     // CA1: one press, the contact made from the header's name.
+    // Who these recipients ("Name <addr>") are: only the ones not asked yet.
+    function whom(list: var): void {
+        const want = [];
+        for (const m of list ?? []) {
+            const i = m.lastIndexOf("<");
+            const a = (i >= 0 && m.endsWith(">") ? m.slice(i + 1, -1) : m).trim().toLowerCase();
+            if (a.indexOf("@") > 0 && !(a in who) && !_asking[a] && want.indexOf(a) < 0)
+                want.push(a);
+        }
+        if (want.length === 0)
+            return;
+        const asking = Object.assign({}, _asking);
+        want.forEach(a => asking[a] = true);
+        _asking = asking;
+        MailLink.request({
+            type: "whom",
+            addresses: want
+        }, m => {
+            if (m.type !== "whom")
+                return;
+            const w = Object.assign({}, root.who);
+            for (const it of m.items)
+                w[it.address] = it.contact ?? null;
+            root.who = w;
+        });
+    }
+
+    // Add to contacts from a recipient's tooltip: as the card's (CA1).
+    function addAs(where: string, name: string, address: string): void {
+        place = where;
+        root.address = address.toLowerCase();
+        headerName = name;
+        add();
+    }
+
     function add(): void {
         const a = address, name = headerName;
         close();
@@ -165,6 +212,16 @@ Singleton {
         function onSharingChanged() {
             if (Mail.sharing)
                 root.close();
+        }
+    }
+    Connections {
+        target: MailLink
+        function onMessage(msg: var) {
+            if (msg.type !== "changed")
+                return;
+            root.who = ({});
+            root._asking = ({});
+            root.cleared();
         }
     }
 }

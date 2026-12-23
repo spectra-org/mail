@@ -4,6 +4,7 @@ import "../../../../modules/mail"
 import "../.."
 import "../../blocks"
 import ".."
+import "recipients"
 import "../accounts"
 import "sidebar"
 import "../../../../modules/mail/keys.js" as MailKeys
@@ -170,6 +171,7 @@ FocusScope {
     }
     // Add to contacts' Undo (M19 CA1), above a move's.
     PersonToast {
+        visible: MailPeople.place === "view" && (MailPeople.added !== null || MailPeople.error !== "")
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Look.space.md + (MailMove.toast !== "" ? Look.control.md + Look.space.sm : 0)
@@ -195,6 +197,9 @@ FocusScope {
     }
 
     TipLayer {
+        anchors.fill: parent
+    }
+    ChipTip {
         anchors.fill: parent
     }
 }
