@@ -243,8 +243,13 @@ pub async fn start_with(
     secrets: Arc<FakeStore>,
     directory: Arc<dyn Directory>,
 ) -> Running {
+    // Straight in: a locked store takes no `set`.
     for (name, pass) in [("work", "work-pass"), ("proton", "bridge-pass")] {
-        secrets.set(&format!("mail/{name}"), pass).await.unwrap();
+        secrets
+            .items
+            .lock()
+            .unwrap()
+            .insert(format!("mail/{name}"), pass.into());
     }
     let notes = Arc::new(Recorded::default());
     let chooser = Arc::new(Picker::default());
@@ -277,8 +282,6 @@ pub async fn start_with(
         task,
     }
 }
-
-use spectra_secret::SecretStore;
 
 pub async fn client(dir: &Path, role: Role) -> (Link, State) {
     let sock = dir.join("s");

@@ -33,6 +33,13 @@
                     inherit (config.packages) spectra-workspace;
                     nixosModule = self.nixosModules.default;
                 };
+                # A login whose GNOME Keyring is unlocked only later (autologin, the lock
+                # screen): nothing starts or asks before the unlock, then Mail and Contacts do.
+                vm-keyring-locked = import ../vm/keyring-locked.nix {
+                    inherit pkgs;
+                    inherit (config.packages) spectra-workspace;
+                    nixosModule = self.nixosModules.default;
+                };
                 lint = pkgs.runCommand "spectra-lint-check" {} ''
                     ${lint}/bin/spectra-lint ${../..}
                     touch $out

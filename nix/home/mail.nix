@@ -1,5 +1,7 @@
 # programs.spectra.mail: the mail app, with or without the shell. Proton
 # through Proton Mail Bridge: proton.runBridge adds Bridge and its user unit.
+# At login nothing starts before the keyring is unlocked (the lock screen may
+# unlock it later): spectra-mail-autostart waits, then starts the units.
 {
     config,
     lib,
@@ -18,12 +20,18 @@
         unit = cfg: {
             description = "Spectra mail service";
             exec = "${cfg.package}/bin/spectra-mail serve";
-            atLogin = cfg.autostart;
         };
     };
     cfg = config.programs.spectra.mail;
     contacts = config.programs.spectra.contacts;
     manage = config.programs.spectra.advanced.services.manage;
+    # Started once the keyring is unlocked (spectra-mail-autostart).
+    atLogin =
+        lib.optionals (cfg.autostart && manage) (
+            ["spectra-mail.service"]
+            ++ lib.optional (contacts.enable && cfg.contacts.enable) "spectra-contacts.service"
+        )
+        ++ lib.optional cfg.proton.runBridge "spectra-mail-bridge.service";
     # The configured spellcheck languages, else the session's (home.language.base).
     langs = let
         set = cfg.settings.compose.spellcheck or null;
@@ -45,7 +53,9 @@ in {
         description = ''
             Start the mail service with the session, not only when the window opens,
             so new mail comes as a notification from login on (with
-            advanced.services.manage its unit is wanted by graphical-session.target).'';
+            advanced.services.manage its unit starts with graphical-session.target, once
+            the keyring is unlocked: `spectra-mail-autostart` waits for that, so an
+            autologin whose lock screen unlocks the keyring gets no keyring prompt).'';
     };
 
     options.programs.spectra.mail.contacts.enable = lib.mkOption {
@@ -104,10 +114,6 @@ in {
             home.sessionVariables.SPECTRA_CONTACTS = "${contacts.package}/bin/spectra-contacts";
             systemd.user.services = lib.mkIf manage {
                 spectra-mail.Service.Environment = [bin];
-                # Started with Mail, so the first completion has no cold start.
-                spectra-contacts = lib.mkIf (cfg.contacts.enable && cfg.autostart) {
-                    Install.WantedBy = ["graphical-session.target"];
-                };
             };
         }))
         (lib.mkIf (cfg.enable && cfg.defaultMailClient) {
@@ -139,10 +145,30 @@ in {
                     ExecStart = "${cfg.proton.bridgePackage}/bin/protonmail-bridge --grpc --no-window";
                     Restart = "on-failure";
                 };
-                Install.WantedBy = ["graphical-session.target"];
             };
             # The service starts and signs in through the unit's Bridge (M12).
             systemd.user.services.spectra-mail.Unit.After = lib.mkIf config.programs.spectra.advanced.services.manage ["spectra-mail-bridge.service"];
+        })
+        # Contacts comes along so the first completion has no cold start; Bridge
+        # reads its vault key from the keyring as it starts.
+        (lib.mkIf (cfg.enable && atLogin != []) {
+            systemd.user.services.spectra-mail-autostart = {
+                Unit = {
+                    Description = "Spectra Mail: its services at login, once the keyring is unlocked";
+                    After = ["graphical-session.target"];
+                    PartOf = ["graphical-session.target"];
+                };
+                Service = {
+                    Type = "oneshot";
+                    # Until the lock screen (or the user) unlocks it.
+                    TimeoutStartSec = "infinity";
+                    ExecStart = [
+                        "${cfg.package}/bin/spectra-mail wait-keyring"
+                        "${pkgs.systemd}/bin/systemctl --user start --no-block ${lib.concatStringsSep " " atLogin}"
+                    ];
+                };
+                Install.WantedBy = ["graphical-session.target"];
+            };
         })
     ];
 }

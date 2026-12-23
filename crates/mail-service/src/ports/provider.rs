@@ -28,6 +28,13 @@ pub trait Provider: Send + Sync {
         Box::pin(async { Ok(()) })
     }
 
+    /// `ready` starts a program that reads the keyring itself (Bridge):
+    /// never while it is locked, also for an account signed in by a file.
+    fn needs_keyring(&self, cfg: &Config) -> bool {
+        let _ = cfg;
+        false
+    }
+
     fn connect<'a>(
         &'a self,
         account: &'a AccountConfig,

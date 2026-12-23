@@ -68,6 +68,10 @@ impl Provider for ProtonProvider {
         a
     }
 
+    fn needs_keyring(&self, cfg: &Config) -> bool {
+        cfg.proton.bridge == Bridge::Run
+    }
+
     fn ready<'a>(
         &'a self,
         a: &'a AccountConfig,

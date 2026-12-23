@@ -9,6 +9,7 @@ use std::time::Duration;
 use spectra_mail_core::model::Status;
 use spectra_rt::sync::mpsc;
 use spectra_rt::time::Instant;
+use spectra_secret::SecretError;
 
 use super::accounts::{Ask, Live};
 use super::{Hub, notify, outbox};
@@ -68,6 +69,12 @@ pub async fn run(hub: Arc<Hub>, live: Arc<Live>, mut asks: mpsc::UnboundedReceiv
                 why
             }
             Err(Stop::SignIn(why)) => why,
+            Err(Stop::Locked) => {
+                status(&hub, &live, Status::Offline, "keyring_locked");
+                eprintln!("mail: {}: waiting for the keyring to unlock", live.name);
+                until_unlocked(&hub, &live, &mut asks).await;
+                continue;
+            }
             Err(Stop::Offline(why)) => {
                 status(&hub, &live, Status::Offline, &why);
                 eprintln!("mail: {}: offline ({why})", live.name);
@@ -82,6 +89,21 @@ pub async fn run(hub: Arc<Hub>, live: Arc<Live>, mut asks: mpsc::UnboundedReceiv
         wait(&live, &mut asks, MAX_BACKOFF).await;
         backoff = BACKOFF;
         retry = RETRY;
+    }
+}
+
+/// Until the keyring unlocks (never a prompt: the lock screen or the user
+/// unlocks it) or a wake; questions meanwhile get "not now".
+async fn until_unlocked(hub: &Hub, live: &Live, asks: &mut mpsc::UnboundedReceiver<Ask>) {
+    let mut unlocked = hub.secrets.wait_unlocked();
+    loop {
+        spectra_rt::select! {
+            _ = &mut unlocked => return,
+            _ = live.wake.notified() => return,
+            Some(a) = asks.recv() => match a {
+                Ask::Body { reply, .. } => drop(reply.send(None)),
+            },
+        }
     }
 }
 
@@ -104,6 +126,8 @@ enum Stop {
     /// The server refused the password (Bridge also while it starts).
     Refused(String),
     Offline(String),
+    /// The keyring is locked: nothing reads it (or starts Bridge) until it unlocks.
+    Locked,
 }
 
 impl From<RemoteError> for Stop {
@@ -124,12 +148,20 @@ async fn session(
 ) -> Result<(), Stop> {
     let cfg = hub.config();
     let settled = p.settle(&live.account.config, &cfg);
+    // The secret before `ready`: Bridge reads its own key from the keyring
+    // as it starts and would ask to unlock it.
+    let secret = live.secret.resolve(&hub.secrets).await.map_err(|e| {
+        if e.locked() {
+            Stop::Locked
+        } else {
+            Stop::SignIn(e.to_string())
+        }
+    })?;
+    if p.needs_keyring(&cfg) && hub.secrets.get(&live.secret.key).await == Err(SecretError::Locked)
+    {
+        return Err(Stop::Locked);
+    }
     p.ready(&settled, &cfg).await.map_err(Stop::Offline)?;
-    let secret = live
-        .secret
-        .resolve(&hub.secrets)
-        .await
-        .map_err(|e| Stop::SignIn(e.to_string()))?;
     status(hub, live, Status::Connecting, "");
     let mut remote = p.connect(&settled, &secret).await?;
     *refused = None;

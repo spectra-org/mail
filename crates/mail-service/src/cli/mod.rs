@@ -2,6 +2,7 @@
 //! starts the service when none runs.
 
 pub mod app;
+pub mod keyring;
 pub mod mailto;
 mod print;
 

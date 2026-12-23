@@ -241,6 +241,7 @@ Singleton {
             bridge_cert: "Bridge didn't hand over its certificate: try again; if it stays, restart Bridge (systemctl --user restart spectra-mail-bridge)",
             captcha: "Proton wants a human check first: sign in once at account.proton.me in a browser, then try again here",
             not_started: "That sign-in ran out: start again",
+            keyring_locked: "Waiting for the keyring to unlock",
             not_keyring: "Signed in by a password file or command: change it in the config",
             connection: "Nothing answered at that address",
             not_found: "That account is gone",

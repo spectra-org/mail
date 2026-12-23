@@ -157,6 +157,11 @@ in
                 print(user("busctl --user list | grep -i -E 'secrets|kwallet|ksecret'"))
                 print(user("ls -la ~/.local/share/kwalletd/ || true"))
 
+            with subtest("the login gate saw the wallet unlocked and started Mail and Contacts"):
+                machine.wait_until_succeeds(
+                    "su alice -s /bin/sh -c " + shlex.quote(ENV + "systemctl --user is-active spectra-mail spectra-contacts"), timeout=120)
+                print(user("journalctl --user -u spectra-mail-autostart --no-pager -o cat"))
+
             with subtest("a local CardDAV book and a contact"):
                 dav = "curl -sS -f -u me:dav-pw "
                 machine.succeed(dav + "-X MKCOL -H 'Content-Type: application/xml' --data '<?xml version=\"1.0\"?><mkcol xmlns=\"DAV:\" xmlns:C=\"urn:ietf:params:xml:ns:carddav\"><set><prop><resourcetype><collection/><C:addressbook/></resourcetype><displayname>Contacts</displayname></prop></set></mkcol>' http://127.0.0.1:5232/me/contacts/")

@@ -17,7 +17,9 @@ spectra-mail: many mail accounts at once (IMAP/SMTP, Proton through Bridge)
                               group of Contacts, or what a mailto: URL says)
   app [open|toggle|close|quit] [mailto:…]
                               the window (with a mailto: URL: a new mail)
-  quit                        stop the service";
+  quit                        stop the service
+  wait-keyring                return once the keyring is unlocked (never
+                              asks to unlock it; at once without one)";
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -35,6 +37,8 @@ fn main() -> anyhow::Result<()> {
             Some(url) => run_cli("compose", std::slice::from_ref(url)),
             None => spectra_qsapp::Args::parse(args[1..].to_vec()).and_then(cli::app::run),
         },
+        // The login units' ExecStart before the services (nix/home/mail.nix).
+        "wait-keyring" => spectra_rt::block_on(cli::keyring::run()),
         "serve" => spectra_rt::block_on(service::serve(service::Opts::session(cli::socket()?))),
         _ => run_cli(cmd, &args[1..]),
     }

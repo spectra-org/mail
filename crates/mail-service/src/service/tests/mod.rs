@@ -6,6 +6,7 @@ mod files;
 mod flow;
 mod groups;
 mod harness;
+mod keyring_locked;
 mod labels;
 mod moves;
 mod people;

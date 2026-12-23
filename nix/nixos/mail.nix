@@ -1,6 +1,7 @@
 # programs.spectra.mail on NixOS without home-manager (M21): the package (its
 # desktop entry, the mailto: handler) and the user unit for every user. Config
-# files stay per user (~/.config/spectra/mail.toml, or home-manager).
+# files stay per user (~/.config/spectra/mail.toml, or home-manager). At login
+# spectra-mail-autostart starts the units once the keyring is unlocked.
 {
     config,
     lib,
@@ -22,7 +23,7 @@ in {
         autostart = lib.mkOption {
             type = lib.types.bool;
             default = true;
-            description = "Start the mail service (and Contacts' with it) at login, so new mail comes as a notification.";
+            description = "Start the mail service (and Contacts' with it) at login, once the keyring is unlocked, so new mail comes as a notification.";
         };
         contacts.enable = lib.mkOption {
             type = lib.types.bool;
@@ -44,7 +45,6 @@ in {
                 partOf = ["graphical-session.target"];
                 # The session's programs (xdg-open's handlers, protonmail-bridge), not only the unit's few.
                 path = ["/etc/profiles/per-user/%u" "/run/current-system/sw"];
-                wantedBy = lib.optional cfg.autostart "graphical-session.target";
                 environment.SPECTRA_SERVICES = "systemd";
                 serviceConfig = {
                     Type = "exec";
@@ -59,10 +59,27 @@ in {
             };
         }
         (lib.mkIf cfg.contacts.enable {programs.spectra.contacts.enable = lib.mkDefault true;})
+        # Nothing touches the keyring before it is unlocked (an autologin whose
+        # lock screen unlocks it later): wait, then start the units.
+        (lib.mkIf cfg.autostart {
+            systemd.user.services.spectra-mail-autostart = {
+                description = "Spectra Mail: its services at login, once the keyring is unlocked";
+                after = ["graphical-session.target"];
+                partOf = ["graphical-session.target"];
+                wantedBy = ["graphical-session.target"];
+                serviceConfig = {
+                    Type = "oneshot";
+                    TimeoutStartSec = "infinity";
+                    ExecStart = [
+                        "${cfg.package}/bin/spectra-mail wait-keyring"
+                        "${config.systemd.package}/bin/systemctl --user start --no-block spectra-mail.service${lib.optionalString (cfg.contacts.enable && contacts.enable) " spectra-contacts.service"}"
+                    ];
+                };
+            };
+        })
         (lib.mkIf contacts.enable {
             systemd.user.services.spectra-mail.environment.SPECTRA_CONTACTS = "${contacts.package}/bin/spectra-contacts";
             environment.sessionVariables.SPECTRA_CONTACTS = "${contacts.package}/bin/spectra-contacts";
-            systemd.user.services.spectra-contacts.wantedBy = lib.mkIf (cfg.contacts.enable && cfg.autostart) ["graphical-session.target"];
         })
     ]);
 }
