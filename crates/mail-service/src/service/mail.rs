@@ -21,6 +21,10 @@ use crate::ports::store::{MailStore, Stored};
 /// How long opening a mail waits for its body from the server.
 const BODY_WAIT: Duration = Duration::from_secs(20);
 
+/// A list slower than this is logged: the window shows nothing until it
+/// comes (a list of 200 rows from a cache of thousands takes ~15 ms).
+const SLOW_LIST_MS: u128 = 100;
+
 pub fn tree(hub: &Hub) -> (Vec<ViewInfo>, Vec<spectra_mail_core::model::MailboxInfo>) {
     let cfg = hub.config();
     let s = hub.store.lock().unwrap();
@@ -73,7 +77,14 @@ pub fn list(
         v
     };
     let limit = if limit == 0 { 100 } else { limit.min(500) };
-    Ok(hub.store.lock().unwrap().rows(&v, &q, offset, limit))
+    let t = std::time::Instant::now();
+    let r = hub.store.lock().unwrap().rows(&v, &q, offset, limit);
+    // The window waits on it (tools/budget-probe fails on this line).
+    let ms = t.elapsed().as_millis();
+    if ms >= SLOW_LIST_MS {
+        eprintln!("mail: slow list: {ms} ms for {} rows", r.0.len());
+    }
+    Ok(r)
 }
 
 pub(super) fn stored(hub: &Hub, wire: &str) -> Option<Stored> {

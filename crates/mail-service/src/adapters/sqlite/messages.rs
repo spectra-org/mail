@@ -11,7 +11,7 @@ use crate::ports::store::Stored;
 
 pub(super) const COLUMNS: &str = "id, account, mailbox, uid, thread, message_id, in_reply_to, refs,
     from_name, from_addr, to_json, cc_json, subject, date, seen, flagged, answered, draft, size,
-    attachments, snippet, raw IS NOT NULL, bulk";
+    attachments, snippet, has_raw, bulk";
 
 fn addrs(s: String) -> Vec<Address> {
     let v: Vec<(String, String)> = serde_json::from_str(&s).unwrap_or_default();
@@ -70,10 +70,10 @@ pub(super) fn insert(
     e: &Envelope,
     raw: Option<&[u8]>,
 ) -> usize {
-    tx.execute(
+    let n = tx.execute(
         "INSERT OR IGNORE INTO messages(account, mailbox, uid, thread, message_id, in_reply_to, refs,
            from_name, from_addr, to_json, cc_json, subject, date, seen, flagged, answered, draft,
-           size, attachments, snippet, raw, bulk)
+           size, attachments, snippet, has_raw, bulk)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
         params![
             account,
@@ -96,11 +96,21 @@ pub(super) fn insert(
             e.size,
             e.attachments,
             e.snippet,
-            raw,
+            raw.is_some(),
             e.bulk
         ],
     )
-    .expect("insert")
+    .expect("insert");
+    if n > 0
+        && let Some(raw) = raw
+    {
+        tx.execute(
+            "INSERT OR REPLACE INTO bodies(id, raw) VALUES (?1, ?2)",
+            params![tx.last_insert_rowid(), raw],
+        )
+        .expect("insert body");
+    }
+    n
 }
 
 pub(super) fn index_one(tx: &rusqlite::Transaction<'_>, id: i64, e: &Envelope, body: &str) {
@@ -287,7 +297,7 @@ impl SqliteStore {
 
     pub(super) fn raw_of(&self, id: i64) -> Option<Vec<u8>> {
         self.db
-            .query_row("SELECT raw FROM messages WHERE id = ?1", [id], |r| r.get(0))
+            .query_row("SELECT raw FROM bodies WHERE id = ?1", [id], |r| r.get(0))
             .optional()
             .ok()
             .flatten()
@@ -305,8 +315,13 @@ impl SqliteStore {
         let bulk = p.as_ref().is_some_and(|p| p.bulk);
         let tx = self.db.transaction().expect("tx");
         tx.execute(
-            "UPDATE messages SET raw = ?2, snippet = ?3, attachments = ?4, bulk = ?5 WHERE id = ?1",
-            params![id, raw, snippet, attachments, bulk],
+            "UPDATE messages SET has_raw = 1, snippet = ?2, attachments = ?3, bulk = ?4 WHERE id = ?1",
+            params![id, snippet, attachments, bulk],
+        )
+        .expect("raw");
+        tx.execute(
+            "INSERT OR REPLACE INTO bodies(id, raw) VALUES (?1, ?2)",
+            params![id, raw],
         )
         .expect("raw");
         index_one(&tx, id, &m.envelope, &p.map(|p| p.text).unwrap_or_default());

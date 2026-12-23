@@ -8,13 +8,16 @@ use super::SqliteStore;
 /// Every column of a message but its id, to copy one into a label.
 const COPY: &str = "account, mailbox, uid, thread, message_id, in_reply_to, refs, from_name,
     from_addr, to_json, cc_json, subject, date, seen, flagged, answered, draft, size,
-    attachments, snippet, raw, bulk";
+    attachments, snippet, has_raw, bulk";
 
 /// A conversation's labels as one column of the list (`t`: the row),
-/// paths joined by the unit separator.
-pub(super) const ROW_LABELS: &str = "(SELECT group_concat(p, char(31)) FROM (SELECT DISTINCT x.mailbox AS p
-    FROM messages x JOIN mailboxes b ON b.account = x.account AND b.path = x.mailbox AND b.kind = 'tag'
-    WHERE x.account = t.account AND x.thread = t.thread ORDER BY p))";
+/// paths joined by the unit separator. Through the thread index: joined
+/// to the mailboxes, SQLite walks every mail of the account per row.
+pub(super) const ROW_LABELS: &str =
+    "(SELECT group_concat(p, char(31)) FROM (SELECT DISTINCT x.mailbox AS p
+    FROM messages x INDEXED BY messages_thread WHERE x.account = t.account AND x.thread = t.thread
+    AND x.mailbox IN (SELECT b.path FROM mailboxes b WHERE b.account = t.account AND b.kind = 'tag')
+    ORDER BY p))";
 
 impl SqliteStore {
     pub(super) fn tags_of(&self, account: &str, message_id: &str) -> Vec<String> {
@@ -73,11 +76,14 @@ impl SqliteStore {
                 params![id, tag],
             )
             .expect("tag");
+            let copy = tx.last_insert_rowid();
+            tx.execute("UPDATE messages SET uid = -id WHERE id = ?1", [copy])
+                .expect("tag uid");
             tx.execute(
-                "UPDATE messages SET uid = -id WHERE id = ?1",
-                [tx.last_insert_rowid()],
+                "INSERT OR REPLACE INTO bodies(id, raw) SELECT ?2, raw FROM bodies WHERE id = ?1",
+                params![id, copy],
             )
-            .expect("tag uid");
+            .expect("tag body");
         }
         tx.commit().expect("commit");
     }

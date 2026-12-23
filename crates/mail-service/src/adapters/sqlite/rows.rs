@@ -135,6 +135,18 @@ fn query(q: &Query) -> (Vec<String>, Vec<Value>) {
     (w, p)
 }
 
+/// The list's page: each conversation's newest mail (`inner` numbers a
+/// conversation's mail), the view's total on every row (one pass, not a
+/// second count), then the labels of the page's rows only (as a column of
+/// the whole view they were looked up for every conversation).
+fn list_sql(inner: &str) -> String {
+    format!(
+        "WITH t AS MATERIALIZED (SELECT c.*, COUNT(*) OVER () AS total FROM ({inner}) c
+           WHERE rn = 1 ORDER BY date DESC, id DESC LIMIT ? OFFSET ?)
+         SELECT t.*, {ROW_LABELS} AS labels FROM t ORDER BY date DESC, id DESC"
+    )
+}
+
 impl SqliteStore {
     fn list(&self, view: &View, q: &Query, offset: u32, limit: u32) -> (Vec<Row>, u32) {
         let (w, mut p) = filter(view, q);
@@ -147,28 +159,17 @@ impl SqliteStore {
                MAX(draft) OVER (PARTITION BY account, thread) AS anydraft
              FROM messages m WHERE {w}"
         );
-        let total: u32 = self
-            .db
-            .query_row(
-                &format!("SELECT COUNT(*) FROM ({inner}) WHERE rn = 1"),
-                params_from_iter(p.iter()),
-                |r| r.get(0),
-            )
-            .unwrap_or(0);
         p.push(Value::from(i64::from(if limit == 0 {
             100
         } else {
             limit.min(500)
         })));
         p.push(Value::from(i64::from(offset)));
-        let mut st = self
-            .db
-            .prepare(&format!(
-                "SELECT t.*, {ROW_LABELS} AS labels FROM ({inner}) t WHERE rn = 1 ORDER BY date DESC, id DESC LIMIT ? OFFSET ?"
-            ))
-            .expect("rows");
-        let rows = st
+        let mut st = self.db.prepare(&list_sql(&inner)).expect("rows");
+        let mut total = 0;
+        let rows: Vec<Row> = st
             .query_map(params_from_iter(p.iter()), |r| {
+                total = r.get("total")?;
                 let s = stored(r)?;
                 let e = s.envelope;
                 let labels = r
@@ -203,6 +204,19 @@ impl SqliteStore {
             .expect("rows")
             .filter_map(Result::ok)
             .collect();
+        drop(st);
+        // A page past the end carries no total.
+        if rows.is_empty() && offset > 0 {
+            p.truncate(p.len() - 2);
+            total = self
+                .db
+                .query_row(
+                    &format!("SELECT COUNT(*) FROM ({inner}) WHERE rn = 1"),
+                    params_from_iter(p.iter()),
+                    |r| r.get(0),
+                )
+                .unwrap_or(0);
+        }
         (rows, total)
     }
 
@@ -262,12 +276,20 @@ impl MailStore for SqliteStore {
         self.store_raw(id, raw)
     }
     fn prune_bodies(&mut self, before: i64) -> usize {
-        self.db
+        let tx = self.db.transaction().expect("tx");
+        let n = tx
             .execute(
-                "UPDATE messages SET raw = NULL WHERE raw IS NOT NULL AND date < ?1",
+                "DELETE FROM bodies WHERE id IN (SELECT id FROM messages WHERE has_raw = 1 AND date < ?1)",
                 [before],
             )
-            .unwrap_or(0)
+            .unwrap_or(0);
+        tx.execute(
+            "UPDATE messages SET has_raw = 0 WHERE has_raw = 1 AND date < ?1",
+            [before],
+        )
+        .expect("prune");
+        tx.commit().expect("commit");
+        n
     }
     fn set_flags(&mut self, ids: &[i64], seen: Option<bool>, flagged: Option<bool>) {
         self.flags_local(ids, seen, flagged)

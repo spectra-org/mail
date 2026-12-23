@@ -381,3 +381,87 @@ fn a_held_move_undone() {
     assert_eq!(s.uids("work", "INBOX"), [1, 2]);
     assert!(s.outbox("work").is_empty());
 }
+
+#[test]
+fn list_pages_carry_labels_and_the_total() {
+    let s = store();
+    let inbox = View::Unified(Role::Inbox);
+    let (rows, total) = s.rows(&inbox, &Query::default(), 0, 1);
+    assert_eq!((rows.len(), total), (1, 2));
+    assert_eq!(rows[0].labels, ["proton/Labels/Trips"]);
+    let (rows, total) = s.rows(&inbox, &Query::default(), 1, 1);
+    assert_eq!((rows[0].subject.as_str(), total), ("Re: Roadmap", 2));
+    assert!(rows[0].labels.is_empty());
+    let (rows, total) = s.rows(&inbox, &Query::default(), 5, 1);
+    assert_eq!((rows.len(), total), (0, 2), "past the end: still the total");
+}
+
+#[test]
+fn row_labels_look_up_by_thread() {
+    // Through the mailboxes SQLite walked every mail of the account for
+    // each row: the list grew with the cache.
+    let s = store();
+    let plan: Vec<String> =
+        s.db.prepare(&format!(
+            "EXPLAIN QUERY PLAN SELECT t.account, {} FROM messages t",
+            super::labels::ROW_LABELS
+        ))
+        .unwrap()
+        .query_map([], |r| r.get::<_, String>(3))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert!(
+        plan.iter()
+            .any(|l| l.contains("SEARCH x USING INDEX messages_thread")),
+        "{plan:?}"
+    );
+}
+
+#[test]
+fn bodies_live_apart_and_go_with_their_mail() {
+    let mut s = store();
+    let (rows, _) = s.rows(&View::Unified(Role::Inbox), &Query::default(), 0, 50);
+    let id = |w: &str| w.rsplit(':').next().unwrap().parse::<i64>().unwrap();
+    let train = id(&rows[0].id);
+    assert!(s.message(train).unwrap().has_raw);
+    assert!(s.raw(train).is_some());
+    assert_eq!(s.prune_bodies(1000), 2, "the roadmap's and the tickets'");
+    assert!(s.raw(train).is_none());
+    assert!(!s.message(train).unwrap().has_raw);
+    s.put_raw(train, b"Subject: x\r\n\r\nagain\r\n");
+    assert!(s.message(train).unwrap().has_raw);
+    s.remove_account("proton");
+    let left: i64 =
+        s.db.query_row("SELECT COUNT(*) FROM bodies", [], |r| r.get(0))
+            .unwrap();
+    assert_eq!(left, 0, "the tickets' body went with its account");
+}
+
+#[test]
+fn a_version_4_cache_keeps_its_bodies() {
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    db.execute_batch(
+        "CREATE TABLE messages(id INTEGER PRIMARY KEY, account TEXT NOT NULL, mailbox TEXT NOT NULL,
+           uid INTEGER NOT NULL, thread TEXT NOT NULL, message_id TEXT NOT NULL,
+           in_reply_to TEXT, refs TEXT NOT NULL, from_name TEXT NOT NULL,
+           from_addr TEXT NOT NULL, to_json TEXT NOT NULL, cc_json TEXT NOT NULL,
+           subject TEXT NOT NULL, date INTEGER NOT NULL, seen INTEGER NOT NULL,
+           flagged INTEGER NOT NULL, answered INTEGER NOT NULL, draft INTEGER NOT NULL,
+           size INTEGER NOT NULL, attachments INTEGER NOT NULL, snippet TEXT NOT NULL,
+           raw BLOB, bulk INTEGER NOT NULL DEFAULT 0, UNIQUE(account, mailbox, uid));
+         CREATE INDEX messages_thread ON messages(account, thread);
+         INSERT INTO messages VALUES (1, 'work', 'INBOX', 1, 't', 'a@x', NULL, '[]', 'J', 'j@x',
+           '[]', '[]', 'S', 100, 0, 0, 0, 0, 1, 0, '', X'6869', 1);
+         INSERT INTO messages VALUES (2, 'work', 'INBOX', 2, 'u', 'b@x', NULL, '[]', 'J', 'j@x',
+           '[]', '[]', 'S', 100, 0, 0, 0, 0, 1, 0, '', NULL, 0);
+         PRAGMA user_version = 4;",
+    )
+    .unwrap();
+    super::schema::init(&db).unwrap();
+    let s = SqliteStore { db };
+    assert_eq!(s.raw(1).as_deref(), Some(&b"hi"[..]));
+    assert!(s.message(1).unwrap().has_raw);
+    assert!(!s.message(2).unwrap().has_raw);
+    assert!(s.message(1).unwrap().envelope.bulk);
+}
