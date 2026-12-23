@@ -14,6 +14,8 @@ use crate::ports::store::MailStore;
 #[derive(Debug, Default)]
 pub struct Held {
     parts: Vec<Part>,
+    /// Held box deletes (M24): (account, outbox entry).
+    boxes: Vec<(String, i64)>,
 }
 
 #[derive(Debug)]
@@ -30,9 +32,34 @@ fn now() -> i64 {
         .map_or(0, |d| d.as_secs() as i64)
 }
 
+/// When a held change goes to the server (unix seconds).
+pub(super) fn due(hub: &Hub) -> i64 {
+    now() + hub.hold.as_secs_f64().ceil() as i64
+}
+
+/// Wakes the account's worker once the undo window has passed.
+fn send_after(hub: &Hub, account: &str) {
+    if let Some(l) = hub.live(account) {
+        let hold = hub.hold;
+        drop(spectra_rt::spawn(async move {
+            spectra_rt::time::sleep(hold + std::time::Duration::from_millis(1100)).await;
+            l.wake.notify_one();
+        }));
+    }
+}
+
+/// A box delete becomes the last change `undo` takes back.
+pub(super) fn held_box(hub: &Hub, account: &str, entry: i64) {
+    send_after(hub, account);
+    *hub.last_move.lock().unwrap() = Some(Held {
+        parts: Vec::new(),
+        boxes: vec![(account.to_string(), entry)],
+    });
+}
+
 /// `to`: a role (`archive`, `trash`, `spam`, `inbox`) or a mailbox id.
 pub fn move_to(hub: &Arc<Hub>, ids: &[String], to: &str) -> Result<(), String> {
-    let due = now() + hub.hold.as_secs_f64().ceil() as i64;
+    let due = due(hub);
     let mut held = Held::default();
     let mut touched = Vec::new();
     for ((account, mailbox), ms) in group(hub, ids) {
@@ -76,13 +103,7 @@ pub fn move_to(hub: &Arc<Hub>, ids: &[String], to: &str) -> Result<(), String> {
             msgs: ms,
         });
         // The worker sends it once the window has passed.
-        if let Some(l) = hub.live(&account) {
-            let hold = hub.hold;
-            drop(spectra_rt::spawn(async move {
-                spectra_rt::time::sleep(hold + std::time::Duration::from_millis(1100)).await;
-                l.wake.notify_one();
-            }));
-        }
+        send_after(hub, &account);
         touched.push(account);
     }
     *hub.last_move.lock().unwrap() = Some(held);
@@ -100,10 +121,22 @@ pub fn undo(hub: &Arc<Hub>) -> Result<(), String> {
     if !held.parts.iter().all(|p| {
         p.entry
             .is_none_or(|e| s.outbox(&p.account).iter().any(|x| x.id == e))
-    }) {
+    }) || !held
+        .boxes
+        .iter()
+        .all(|(a, e)| s.outbox(a).iter().any(|x| x.id == *e))
+    {
         return Err("gone".into());
     }
     let mut touched = Vec::new();
+    // An undone delete: the next sync brings the box and its mail back.
+    for (a, e) in held.boxes {
+        s.outbox_cancel(e);
+        if let Some(l) = hub.live(&a) {
+            l.wake.notify_one();
+        }
+        touched.push(a);
+    }
     for p in held.parts {
         if let Some(e) = p.entry {
             s.outbox_cancel(e);

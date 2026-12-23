@@ -263,7 +263,30 @@ async fn sync_all(
     let mut boxes = remote.mailboxes().await?;
     boxes.retain(|b| b.selectable);
     boxes.sort_by_key(crate::domain::mailbox::sort_key);
-    hub.store.lock().unwrap().put_mailboxes(name, &boxes);
+    {
+        // A box made or renamed here and not sent yet: this list is older
+        // than it; the outbox's next round sends it, then a sync follows.
+        use crate::domain::draft::Op;
+        let mut s = hub.store.lock().unwrap();
+        let pending = s.outbox(name);
+        if pending
+            .iter()
+            .any(|e| matches!(e.op, Op::CreateBox { .. } | Op::RenameBox { .. }))
+        {
+            live.wake.notify_one();
+            return Ok(());
+        }
+        // A held delete: kept away until it is sent or undone.
+        let deleted: Vec<String> = pending
+            .into_iter()
+            .filter_map(|e| match e.op {
+                Op::DeleteBox { path } => Some(path),
+                _ => None,
+            })
+            .collect();
+        crate::domain::mailbox::without(&mut boxes, &deleted);
+        s.put_mailboxes(name, &boxes);
+    }
     let cfg = hub.config();
     let bodies_since = now() - i64::from(cfg.sync.bodies_days) * 86_400;
     let mut any = false;

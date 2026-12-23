@@ -35,6 +35,13 @@ pub enum Op {
         on: bool,
         message_ids: Vec<String>,
     },
+    /// A folder or label made (M24): its path's parts, joined with the
+    /// server's delimiter.
+    CreateBox { parts: Vec<String> },
+    /// A box renamed or moved (its children come along).
+    RenameBox { from: String, parts: Vec<String> },
+    /// A box deleted (the provider decides about its children and mail).
+    DeleteBox { path: String },
     /// Send, then keep a copy in Sent (unless the provider does that).
     Send {
         from: String,

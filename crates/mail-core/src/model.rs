@@ -100,9 +100,21 @@ pub struct AccountInfo {
     /// `needed`: no password, or the server refused it (sign in).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub login: String,
+    /// What you may make in it (M24).
+    #[serde(default)]
+    pub manage: BoxCaps,
     /// The IMAP server (the app only; empty for a host).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub host: String,
+}
+
+/// What an account lets you make and change (M24): folders of your own,
+/// nested, and labels.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BoxCaps {
+    pub folders: bool,
+    pub nest: bool,
+    pub labels: bool,
 }
 
 /// A connection test (the accounts kit's `check`): `problem` is a kit

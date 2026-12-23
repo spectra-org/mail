@@ -38,6 +38,9 @@ pub struct Notifications {
     /// which opens the mail (some notification servers, e.g. Caelestia's,
     /// open on a click only when a notification has no buttons).
     pub buttons: bool,
+    /// Which of Proton's categories notify (new Inbox mail of an account
+    /// whose Bridge serves them, M24); Proton's default: Primary only.
+    pub categories: Vec<crate::config::Category>,
 }
 
 impl Default for Notifications {
@@ -46,6 +49,7 @@ impl Default for Notifications {
             enable: true,
             mailboxes: vec!["inbox".into()],
             buttons: true,
+            categories: vec![crate::config::Category::Primary],
         }
     }
 }
@@ -168,6 +172,10 @@ pub struct Proton {
     /// Bridge's settings folder (its control file `grpcServerConfig.json`);
     /// empty: `~/.config/protonmail/bridge-v3`.
     pub settings: String,
+    /// Proton's categories (M24): Mail starts Bridge with them shown
+    /// (`PROTON_BRIDGE_CATEGORIES=1`, Mail's patched Bridge only) and offers
+    /// the category tabs. Off: Bridge as Proton ships it.
+    pub categories: bool,
 }
 
 impl Default for Proton {
@@ -179,6 +187,7 @@ impl Default for Proton {
             cert: String::new(),
             command: "protonmail-bridge".into(),
             settings: String::new(),
+            categories: false,
         }
     }
 }

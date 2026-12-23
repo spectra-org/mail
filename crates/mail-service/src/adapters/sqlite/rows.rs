@@ -247,6 +247,9 @@ impl MailStore for SqliteStore {
     fn put_mailboxes(&mut self, account: &str, boxes: &[Mailbox]) {
         self.put_boxes(account, boxes)
     }
+    fn rename_mailbox(&mut self, account: &str, from: &str, to: &str, sep: char, name: &str) {
+        self.rename_box(account, from, to, sep, name)
+    }
     fn mailbox_infos(&self) -> Vec<MailboxInfo> {
         self.infos()
     }

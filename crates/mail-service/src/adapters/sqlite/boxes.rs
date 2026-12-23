@@ -8,10 +8,10 @@ use crate::domain::mailbox::{LabelKind, Mailbox, sort_key};
 use crate::domain::sync::SyncState;
 
 fn kind(s: &str) -> LabelKind {
-    if s == "tag" {
-        LabelKind::Tag
-    } else {
-        LabelKind::Folder
+    match s {
+        "tag" => LabelKind::Tag,
+        "category" => LabelKind::Category,
+        _ => LabelKind::Folder,
     }
 }
 
@@ -89,6 +89,53 @@ impl SqliteStore {
                 )
                 .expect("gone box");
             }
+        }
+        tx.commit().expect("commit");
+    }
+
+    pub(super) fn rename_box(
+        &mut self,
+        account: &str,
+        from: &str,
+        to: &str,
+        sep: char,
+        name: &str,
+    ) {
+        let below = format!("{from}{sep}");
+        let tx = self.db.transaction().expect("tx");
+        let moving: Vec<(String, String)> = tx
+            .prepare("SELECT path, name FROM mailboxes WHERE account = ?1")
+            .expect("rename")
+            .query_map([account], |r| Ok((r.get(0)?, r.get(1)?)))
+            .expect("rename")
+            .filter_map(Result::ok)
+            .filter(|(p, _): &(String, String)| p == from || p.starts_with(&below))
+            .collect();
+        let old_name = moving
+            .iter()
+            .find(|(p, _)| p == from)
+            .map(|(_, n)| n.clone())
+            .unwrap_or_default();
+        for (p, n) in moving {
+            let path = format!("{to}{}", &p[from.len()..]);
+            // A child named by its whole path below the root (Proton) follows.
+            let shown = if p == from {
+                name.to_string()
+            } else if let Some(rest) = n.strip_prefix(&format!("{old_name}/")) {
+                format!("{name}/{rest}")
+            } else {
+                n
+            };
+            tx.execute(
+                "UPDATE mailboxes SET path = ?3, name = ?4 WHERE account = ?1 AND path = ?2",
+                params![account, p, path, shown],
+            )
+            .expect("rename box");
+            tx.execute(
+                "UPDATE messages SET mailbox = ?3 WHERE account = ?1 AND mailbox = ?2",
+                params![account, p, path],
+            )
+            .expect("rename mail");
         }
         tx.commit().expect("commit");
     }

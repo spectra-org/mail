@@ -3,6 +3,7 @@
 //! push, the outbox) and answers its clients (`client`, `commands`).
 
 mod accounts;
+mod boxes;
 mod client;
 mod commands;
 mod compose;

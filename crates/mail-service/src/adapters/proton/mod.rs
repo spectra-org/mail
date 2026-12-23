@@ -48,6 +48,14 @@ impl Provider for ProtonProvider {
         "proton"
     }
 
+    fn rules(&self) -> crate::domain::mailbox::BoxRules {
+        crate::domain::mailbox::BoxRules {
+            folders: Some("Folders"),
+            labels: Some("Labels"),
+            nest: true,
+        }
+    }
+
     fn settle(&self, a: &AccountConfig, cfg: &Config) -> AccountConfig {
         let mut a = a.clone();
         let server = |port, own: &Option<Server>| {

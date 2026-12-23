@@ -82,6 +82,18 @@ pub async fn run(
                 );
                 hub.store.lock().unwrap().outbox_done(e.id);
             }
+            // A refused folder or label change is not tried again: the next
+            // sync shows the server's boxes as they are.
+            Err(err)
+                if matches!(
+                    e.op,
+                    Op::CreateBox { .. } | Op::RenameBox { .. } | Op::DeleteBox { .. }
+                ) =>
+            {
+                eprintln!("mail: {}: box change {} refused ({err})", live.name, e.id);
+                hub.store.lock().unwrap().outbox_done(e.id);
+                live.wake.notify_one();
+            }
             Err(err) if e.tries + 1 >= MAX_TRIES => {
                 eprintln!(
                     "mail: {}: outbox entry {} given up ({err})",

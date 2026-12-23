@@ -2,12 +2,18 @@
 //! a label of kind `folder` (a mail is in exactly one) or `tag` (any
 //! number); its role says what it means across providers.
 
+mod manage;
+
+pub use manage::{BoxRules, Plan, editable, plan_create, plan_rename, separator, subtree, without};
 pub use spectra_mail_core::model::Role;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LabelKind {
     Folder,
     Tag,
+    /// One of the provider's own sorting categories (Proton's, M24): a
+    /// mail is in at most one, besides its folder.
+    Category,
 }
 
 impl LabelKind {
@@ -15,6 +21,7 @@ impl LabelKind {
         match self {
             LabelKind::Folder => "folder",
             LabelKind::Tag => "tag",
+            LabelKind::Category => "category",
         }
     }
 }
@@ -91,6 +98,7 @@ pub fn sort_key(m: &Mailbox) -> (u8, u8, String) {
     let k = match m.kind {
         LabelKind::Folder => 0,
         LabelKind::Tag => 1,
+        LabelKind::Category => 2,
     };
     (r, k, m.name.to_lowercase())
 }

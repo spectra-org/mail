@@ -8,6 +8,7 @@ pub mod connect;
 mod drafts;
 mod idle;
 mod labels;
+mod manage;
 
 use futures_util::TryStreamExt;
 use spectra_mail_core::Config;
@@ -178,6 +179,9 @@ impl ImapRemote {
                 on,
                 message_ids,
             } => self.label(mailbox, uids, tag, *on, message_ids).await,
+            Op::CreateBox { parts } => self.create_box(parts).await,
+            Op::RenameBox { from, parts } => self.rename_box(from, parts).await,
+            Op::DeleteBox { path } => self.delete_box(path).await,
             Op::Send { .. } => Err(RemoteError::Protocol("sending is the Sender's".into())),
         }
     }
@@ -300,6 +304,14 @@ pub struct ImapProvider;
 impl Provider for ImapProvider {
     fn kind(&self) -> &'static str {
         "imap"
+    }
+
+    fn rules(&self) -> crate::domain::mailbox::BoxRules {
+        crate::domain::mailbox::BoxRules {
+            folders: Some(""),
+            labels: None,
+            nest: true,
+        }
     }
 
     fn settle(&self, account: &AccountConfig, _cfg: &Config) -> AccountConfig {

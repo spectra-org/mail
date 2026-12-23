@@ -170,6 +170,27 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             seq,
             items: super::people::search(hub, &query).await,
         }],
+        ClientMsg::CreateBox {
+            seq,
+            account,
+            kind,
+            parent,
+            name,
+            label_ids,
+        } => done(
+            seq,
+            super::boxes::create(hub, &account, &kind, &parent, &name, &label_ids),
+        ),
+        ClientMsg::RenameBox {
+            seq,
+            id,
+            name,
+            parent,
+        } => done(
+            seq,
+            super::boxes::rename(hub, &id, &name, parent.as_deref()),
+        ),
+        ClientMsg::DeleteBox { seq, id } => done(seq, super::boxes::delete(hub, &id)),
         ClientMsg::Undo { seq } => done(seq, super::moves::undo(hub)),
         ClientMsg::Send { seq, draft } => {
             let d = super::recipients::resolve(hub, &draft).await;

@@ -164,6 +164,11 @@ pub struct State {
     pub views: Vec<crate::config::View>,
     pub keys: std::collections::BTreeMap<String, String>,
     pub compose: crate::config::Compose,
+    /// Label colours and the category tabs (M24).
+    #[serde(default)]
+    pub labels: crate::config::Labels,
+    #[serde(default)]
+    pub categories: crate::config::Categories,
     pub spell: Spelling,
     /// Contacts answers the contact card (M19: its hello lists `lookup`):
     /// else initials, header names and a card with Write, Copy and Search.

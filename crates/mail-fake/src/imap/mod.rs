@@ -3,6 +3,7 @@
 pub mod cmd;
 mod fetch;
 pub mod gluon;
+mod manage;
 
 use spectra_rt::io::{
     AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader,
@@ -298,6 +299,7 @@ impl Session {
                 ok("append done")
             }
             "UID" => self.uid(tag, args),
+            "CREATE" | "RENAME" | "DELETE" => self.manage(tag, verb, args),
             _ => format!("{tag} BAD unknown command\r\n").into_bytes(),
         }
     }

@@ -36,6 +36,9 @@ pub trait MailStore: Send {
     /// The account's mailboxes as the server has them now (others go,
     /// with their mail).
     fn put_mailboxes(&mut self, account: &str, boxes: &[Mailbox]);
+    /// A box renamed here at once (M24), its children (`from` + `sep`) and
+    /// mail along; `name` the shown name.
+    fn rename_mailbox(&mut self, account: &str, from: &str, to: &str, sep: char, name: &str);
     fn mailbox_infos(&self) -> Vec<MailboxInfo>;
 
     fn sync_state(&self, account: &str, mailbox: &str) -> Option<SyncState>;

@@ -1,4 +1,5 @@
 mod accounts;
+mod boxes;
 mod bridge_drafts;
 mod bridge_start;
 mod drafts;

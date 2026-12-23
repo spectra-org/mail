@@ -121,6 +121,37 @@ pub enum ClientMsg {
         #[serde(default)]
         whole: bool,
     },
+    /// A folder (`kind` `folder`, inside `parent`: a mailbox id, or at the
+    /// top: "") or a label (`tag`) of `account` (M24); a new label goes on
+    /// `label_ids` (conversations, as `label` with `whole`) at once.
+    CreateBox {
+        #[serde(default)]
+        seq: u64,
+        account: String,
+        kind: String,
+        #[serde(default)]
+        parent: String,
+        name: String,
+        #[serde(default)]
+        label_ids: Vec<String>,
+    },
+    /// Renames a folder or label (a mailbox id); `parent` moves a folder
+    /// (a mailbox id, "" the top; absent: where it is).
+    RenameBox {
+        #[serde(default)]
+        seq: u64,
+        id: String,
+        name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        parent: Option<String>,
+    },
+    /// Deletes a folder (with its subfolders) or a label, held like a move
+    /// (`undo`).
+    DeleteBox {
+        #[serde(default)]
+        seq: u64,
+        id: String,
+    },
     /// Takes back the last move while it is held (its undo window).
     Undo {
         #[serde(default)]

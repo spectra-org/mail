@@ -58,6 +58,28 @@ impl Store {
         });
     }
 
+    /// Renames a mailbox and everything below it (`name/…`).
+    pub fn rename_box(&mut self, from: &str, to: &str) {
+        let below = format!("{from}/");
+        let moving: Vec<String> = self
+            .boxes
+            .keys()
+            .filter(|k| *k == from || k.starts_with(&below))
+            .cloned()
+            .collect();
+        for k in moving {
+            let b = self.boxes.remove(&k).expect("box");
+            self.boxes.insert(format!("{to}{}", &k[from.len()..]), b);
+        }
+    }
+
+    /// Deletes a mailbox (and, `children`, everything below it).
+    pub fn delete_box(&mut self, name: &str, children: bool) {
+        let below = format!("{name}/");
+        self.boxes
+            .retain(|k, _| k != name && !(children && k.starts_with(&below)));
+    }
+
     pub fn append(&mut self, mailbox: &str, raw: &[u8], flags: &[&str]) -> u32 {
         self.modseq += 1;
         let modseq = self.modseq;

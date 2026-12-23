@@ -41,6 +41,11 @@ pub trait Provider: Send + Sync {
         secret: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn RemoteMail>>>;
 
+    /// What its accounts let you make and change (M24); nothing by default.
+    fn rules(&self) -> crate::domain::mailbox::BoxRules {
+        crate::domain::mailbox::BoxRules::default()
+    }
+
     /// A second session that waits for changes; None: poll.
     fn push<'a>(
         &'a self,

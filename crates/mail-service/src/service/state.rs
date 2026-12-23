@@ -22,6 +22,9 @@ impl Hub {
             .map(|l| {
                 let a = &l.account;
                 let (status, error) = l.status();
+                let rules = crate::adapters::provider(&a.kind)
+                    .map(|p| p.rules())
+                    .unwrap_or_default();
                 AccountInfo {
                     name: a.name.clone(),
                     kind: a.kind.clone(),
@@ -45,6 +48,11 @@ impl Hub {
                         "needed".into()
                     } else {
                         String::new()
+                    },
+                    manage: spectra_mail_core::model::BoxCaps {
+                        folders: rules.folders.is_some(),
+                        nest: rules.folders.is_some() && rules.nest,
+                        labels: rules.labels.is_some(),
                     },
                     host: a
                         .config
@@ -71,6 +79,8 @@ impl Hub {
             views: cfg.views.clone(),
             keys: cfg.keys.clone(),
             compose: cfg.compose.clone(),
+            labels: cfg.labels.clone(),
+            categories: cfg.categories.clone(),
             spell: super::spelling::state(&cfg.compose.spellcheck, &self.languages),
             contacts: self.contacts_card.load(Ordering::Relaxed),
         };

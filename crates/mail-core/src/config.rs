@@ -5,6 +5,7 @@
 
 pub mod account;
 pub mod file;
+mod organise;
 mod parts;
 
 use anyhow::bail;
@@ -12,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 pub use account::{AccountConfig, Security, Server};
 pub use file::{Source, load, source};
+pub use organise::{Categories, Category, Labels};
 pub use parts::{
     Bridge, Compose, Decorations, DesignedLook, Discover, Html, HtmlLook, Notifications, Proton,
     Sidebar, Sync, View, Window,
@@ -37,6 +39,8 @@ pub struct Config {
     pub proton: Proton,
     pub discover: Discover,
     pub compose: Compose,
+    pub labels: Labels,
+    pub categories: Categories,
     /// Your own smart views under the unified ones, each a search query
     /// (`from:`, `to:`, `is:unread`, `is:flagged`, `has:attachment`,
     /// `in:`, `account:`, words).
