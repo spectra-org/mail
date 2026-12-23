@@ -20,6 +20,9 @@ Singleton {
     readonly property int row: 76
     readonly property int avatar: Look.control.sm
     readonly property int avatarSmall: 28
+    // The contact card (M19 CC1): its width and its photo.
+    readonly property int card: 320
+    readonly property int cardAvatar: 56
     readonly property int chip: 20
     readonly property int dot: Look.space.sm
     readonly property int pad: Look.space.lg

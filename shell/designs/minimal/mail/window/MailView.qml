@@ -44,7 +44,9 @@ FocusScope {
                 Mail.page = "";
             return;
         }
-        if (t === "?" || e.key === Qt.Key_Escape && root.sheetOpen) {
+        if (e.key === Qt.Key_Escape && MailPeople.open) {
+            MailPeople.close();
+        } else if (t === "?" || e.key === Qt.Key_Escape && root.sheetOpen) {
             root.sheetOpen = !root.sheetOpen;
         } else if (e.key === Qt.Key_Escape && MailFiles.preview !== null) {
             MailFiles.preview = null;
@@ -165,6 +167,17 @@ FocusScope {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Look.space.md
+    }
+    // Add to contacts' Undo (M19 CA1), above a move's.
+    PersonToast {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Look.space.md + (MailMove.toast !== "" ? Look.control.md + Look.space.sm : 0)
+    }
+
+    // A sender's or recipient's contact card (M19 CC1).
+    ContactCard {
+        anchors.fill: parent
     }
 
     DragGhost {}

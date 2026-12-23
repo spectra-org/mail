@@ -18,7 +18,9 @@ Rectangle {
     property var message: ({})
     property bool expanded: false
     readonly property bool hidden: Mail.sharing
-    readonly property string from: message.from_name || message.from_addr || ""
+    // The sender as one of Contacts' people (M19): its name and photo.
+    readonly property var contact: (message.contacts ?? {})[(message.from_addr ?? "").toLowerCase()] ?? null
+    readonly property string from: MailPeople.shown(contact, message.from_name ?? "", message.from_addr ?? "")
     signal reply(bool all)
     signal toggled
 
@@ -46,6 +48,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             size: MailLook.avatarSmall
             name: root.hidden ? "?" : root.from
+            photo: root.contact?.photo ?? ""
         }
         Label {
             anchors.verticalCenter: parent.verticalCenter
@@ -90,6 +93,7 @@ Rectangle {
                 id: av
                 anchors.verticalCenter: parent.verticalCenter
                 name: root.hidden ? "?" : root.from
+                photo: root.contact?.photo ?? ""
             }
             Column {
                 anchors.left: av.right
@@ -113,14 +117,17 @@ Rectangle {
                     }
                     HoverHandler {
                         id: senderHover
+                        cursorShape: Qt.PointingHandCursor
+                    }
+                    // The contact card (M19 CC1).
+                    TapHandler {
+                        onTapped: MailPeople.show(root.message.from_addr ?? "", root.message.from_name ?? "", sender)
                     }
                 }
-                Label {
+                PeopleLine {
+                    visible: !root.hidden
                     width: parent.width
-                    role: "bodySmall"
-                    color: Theme.outline
-                    elide: Text.ElideRight
-                    text: root.hidden ? "" : "to " + (root.message.to ?? []).concat(root.message.cc ?? []).map(a => a.indexOf(" <") > 0 ? a.slice(0, a.indexOf(" <")) : a).join(", ")
+                    message: root.message
                 }
             }
             Label {

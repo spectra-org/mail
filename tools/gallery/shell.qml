@@ -9,6 +9,7 @@ import "shell/designs/minimal/mail/window"
 import "shell/designs/minimal/mail/spell"
 import "shell/designs/minimal/blocks"
 import "fake.js" as Fake
+import "people.js" as People
 
 // The Mail window off-screen with fake data (render.sh): one picture per
 // state of the mockups (MW1 with its rail, MR1, MC1/MC2, add account,
@@ -18,7 +19,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeSpell", "MailLabels", "MailRowActions", "MailRowActionsStarred", "MailRowActionsKeys"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeSpell", "MailLabels", "MailRowActions", "MailRowActionsStarred", "MailRowActionsKeys", "MailContacts", "MailContactStranger", "MailContactExisting", "MailContactAdded", "MailContactNone", "MailContactsSharing"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -72,11 +73,57 @@ ShellRoot {
         Mail.current = null;
         Mail.category = "primary";
         Mail.categories = [];
+        MailPeople.open = false;
+        MailPeople.added = null;
+        MailPeople.error = "";
         MailLabels.picking = false;
         MailMove.clear();
         Mail.current = Fake.rows[1];
         Mail.messages = Fake.thread;
         shown = "view";
+    }
+
+    // M19's pages (people.js): photos from photos/.
+    function people(name: string): size {
+        const d = People.data(Fake.rows, n => Qt.resolvedUrl("photos/" + n + ".svg").toString().replace("file://", ""));
+        const none = name === "MailContactNone";
+        MailLink.state = state({
+            contacts: !none,
+            sharing: name === "MailContactsSharing"
+        });
+        Mail.rows = none ? Fake.rows : d.rows;
+        const stranger = name !== "MailContacts" && name !== "MailContactsSharing";
+        Mail.current = stranger ? Object.assign({}, Mail.rows[1], {
+            subject: d.stranger[0].subject
+        }) : Mail.rows[0];
+        Mail.messages = stranger ? d.stranger : d.thread;
+        if (name === "MailContactsSharing")
+            return Qt.size(1280, 800);
+        if (name === "MailContactAdded") {
+            MailPeople.added = {
+                text: "Added Elena Rossi to Contacts",
+                id: "me/contacts/elena.vcf",
+                address: d.elena.address,
+                created: true
+            };
+            return Qt.size(1280, 800);
+        }
+        // The card hangs below the sender's name in the conversation.
+        MailPeople.at = Qt.rect(722, 182, 110, 18);
+        MailPeople.address = stranger ? d.elena.address : d.maya.address;
+        MailPeople.headerName = stranger ? "Elena Rossi" : "M. Lindqvist";
+        MailPeople.person = stranger ? d.elena : d.maya;
+        MailPeople.mode = name === "MailContactExisting" ? "existing" : "card";
+        MailPeople.open = true;
+        if (name === "MailContactExisting")
+            existing.start();
+        return Qt.size(1280, 800);
+    }
+    // After the search field's own (empty) answer.
+    Timer {
+        id: existing
+        interval: 400
+        onTriggered: MailPeople.found = People.data(Fake.rows, n => "").existing
     }
 
     function setUp(name: string): size {
@@ -148,6 +195,15 @@ ShellRoot {
             Mail.messages = Fake.labelled;
             MailLabels.picking = true;
             return big;
+        // Senders as contacts (M19): CR1 rows, the CC1 card of a contact, of a
+        // stranger (and Add to existing), CA1's toast, without Contacts, sharing.
+        case "MailContacts":
+        case "MailContactStranger":
+        case "MailContactExisting":
+        case "MailContactAdded":
+        case "MailContactNone":
+        case "MailContactsSharing":
+            return root.people(name);
         case "MailNarrow":
             view.item.reading = true;
             return Qt.size(760, 600);

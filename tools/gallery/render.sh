@@ -5,6 +5,7 @@
 # MailAccounts with the accounts kit, MailHtml).
 #   tools/gallery/render.sh <outdir> [filled|outlined|flat|all] [Page,Page]
 # Pages: Mail{Window,Rail,One,OneRail,OneFolders,Keys,Narrow,NarrowList,Reply,Sharing,Empty,Add,Settings,From,Labels,RowActions,RowActionsStarred,RowActionsKeys},
+# Mail{Contacts,ContactStranger,ContactExisting,ContactAdded,ContactNone,ContactsSharing} (M19),
 # Html{Adapted,Original,Booking,BookingAdapted,News,NewsAdapted,Dark,Narrow,Digest,DigestAdapted,DigestNarrow,
 # Notification,NotificationAdapted,NotificationNarrow}: the demo's HTML mail through
 # the service's real pipeline (cargo writes them first, GALLERY_HTML).
@@ -14,6 +15,7 @@
 # HTML probe (the demo's HTML mail in HtmlView; pages: Html). GALLERY_ENTRY=list-probe.qml runs
 # the list probe instead (input on the list; prints GALLERY OK or FAIL; a
 # build sandbox without GL sets QT_QUICK_BACKEND=software).
+# GALLERY_ENTRY=card-probe.qml runs the contact card probe (M19; pages: Card).
 # GALLERY_ENTRY=tab-probe.qml runs the Tab probe (compose and the inline
 # reply; pages: Compose).
 # GALLERY_SCALE=2 renders at that

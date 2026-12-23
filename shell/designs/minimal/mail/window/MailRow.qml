@@ -19,9 +19,11 @@ ListRow {
     readonly property bool hidden: Mail.sharing
     // Sent and Drafts show whom it goes to.
     readonly property bool outgoing: !!row.to && Mail.outgoingView
-    readonly property string from: outgoing ? row.to : (row.from_name || row.from_addr || "")
     property bool actions: false
     readonly property alias pointed: hover.hovered
+    // The person shown as one of Contacts' people (M19 CR1): name and photo.
+    readonly property var contact: (outgoing ? row.to_contact : row.contact) ?? null
+    readonly property string from: outgoing ? (contact ? contact.name + (row.to.match(/ \+\d+$/)?.[0] ?? "") : row.to) : MailPeople.shown(contact, row.from_name ?? "", row.from_addr ?? "")
 
     height: MailLook.row
     // The hover layer stays while the pointer is on a quick action.
@@ -49,6 +51,7 @@ ListRow {
         x: Look.space.md
         y: Look.space.md
         name: root.hidden ? "?" : root.from
+        photo: root.contact?.photo ?? ""
     }
     Column {
         anchors.left: av.right

@@ -82,6 +82,19 @@
                   bash ${tree}/tools/gallery/render.sh $TMPDIR/out flat Compose
                 touch $out
             '';
+        # The contact card (tools/gallery/card-probe.qml, M19): opens from a name,
+        # stays in the window, the right actions per state, Esc and outside close it.
+        checks.card-probe =
+            pkgs.runCommand "card-probe" {
+                nativeBuildInputs = with pkgs; [bash coreutils gnugrep gnused iproute2 xvfb quickshell];
+                LANG = "C.UTF-8";
+                FONTCONFIG_FILE = pkgs.makeFontsConf {fontDirectories = ["${kit}/assets/fonts"];};
+            } ''
+                export HOME=$TMPDIR TMPDIR=$TMPDIR
+                GALLERY_ENTRY=card-probe.qml SPECTRA_MAIL_HTML_QML=${htmlQml} QT_QUICK_BACKEND=software QS=${pkgs.quickshell}/bin/qs SPECTRA_FONT_DIR=${kit}/assets/fonts \
+                  bash ${tree}/tools/gallery/render.sh $TMPDIR/out flat Card
+                touch $out
+            '';
         # Every demo HTML mail in HtmlView (tools/gallery/html-probe.qml, M15):
         # laid out at a wide and a narrow pane, no text squeezed into a column.
         checks.html-probe =

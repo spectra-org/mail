@@ -25,3 +25,9 @@ TipLayer TipLayer.qml
 LabelChips LabelChips.qml
 LabelPicker LabelPicker.qml
 HtmlBody HtmlBody.qml
+ContactCard ContactCard.qml
+ContactCardAddresses ContactCardAddresses.qml
+ContactCardActions ContactCardActions.qml
+ContactCardExisting ContactCardExisting.qml
+PersonToast PersonToast.qml
+PeopleLine PeopleLine.qml
