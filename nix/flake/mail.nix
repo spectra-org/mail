@@ -50,7 +50,8 @@
                 FONTCONFIG_FILE = pkgs.makeFontsConf {fontDirectories = ["${kit}/assets/fonts"];};
             } ''
                 export HOME=$TMPDIR TMPDIR=$TMPDIR
-                SPECTRA_MAIL=${ws}/bin/spectra-mail SPECTRA_MAIL_FAKE=${ws}/bin/spectra-mail-fake QS=${pkgs.quickshell}/bin/qs \
+                # No GL here: the software renderer draws the frames the probe waits for.
+                QT_QUICK_BACKEND=software SPECTRA_MAIL=${ws}/bin/spectra-mail SPECTRA_MAIL_FAKE=${ws}/bin/spectra-mail-fake QS=${pkgs.quickshell}/bin/qs \
                   SPECTRA_MAIL_SHELL_DIR=${tree}/shell SPECTRA_MAIL_HTML_QML=${htmlQml} \
                   bash ${tree}/tools/budget-probe/run.sh
                 touch $out
