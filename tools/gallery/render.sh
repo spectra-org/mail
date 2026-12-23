@@ -9,7 +9,10 @@
 # the service's real pipeline (cargo writes them first, GALLERY_HTML).
 # Isolated as the shell's gallery: a private
 # Xvfb (-nolisten unix, tools/lib/xvfb.sh), temporary XDG dirs, no D-Bus, no
-# service (SPECTRA_SOCKET points nowhere). GALLERY_SCALE=2 renders at that
+# service (SPECTRA_SOCKET points nowhere). GALLERY_ENTRY=list-probe.qml runs
+# the list probe instead (input on the list; prints GALLERY OK or FAIL; a
+# build sandbox without GL sets QT_QUICK_BACKEND=software).
+# GALLERY_SCALE=2 renders at that
 # device pixel ratio. Needs qs on PATH (nix develop).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -59,13 +62,14 @@ for s in $styles; do
         GALLERY_DATA="${GALLERY_DATA:-}" \
         GALLERY_HTML="$html" \
         ${GALLERY_SCALE:+QT_SCALE_FACTOR=$GALLERY_SCALE} \
+        ${QT_QUICK_BACKEND:+QT_QUICK_BACKEND=$QT_QUICK_BACKEND} \
         ${FONTCONFIG_FILE:+FONTCONFIG_FILE=$FONTCONFIG_FILE} \
         timeout "${GALLERY_TIMEOUT:-60}" "$qs" -p "$here/${GALLERY_ENTRY:-shell.qml}" 2>&1) || rc=$?
     [ "$rc" = 0 ] || status=$rc
     kill "$xpid" 2>/dev/null || true
     wait "$xpid" 2>/dev/null || true
     case $rt in */mail-gallery.??????) rm -rf -- "$rt" ;; esac
-    grep -E 'GALLERY (WROTE|FAIL)' <<<"$log" | sed 's/.*GALLERY/GALLERY/' || true
+    grep -E 'GALLERY (WROTE|FAIL|OK)' <<<"$log" | sed 's/.*GALLERY/GALLERY/' || true
     problems=$(grep -E "GALLERY FAIL|ERROR|WARN|TypeError|ReferenceError" <<<"$log" |
         grep -vE "HYPRLAND_INSTANCE_SIGNATURE|DBus|wl_display|global_shortcuts|GlobalShortcut|Socket error|no-service.sock" || true)
     if [ -n "$problems" ]; then

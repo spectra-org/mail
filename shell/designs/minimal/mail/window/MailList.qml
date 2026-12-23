@@ -79,6 +79,7 @@ Item {
 
     StyledListView {
         id: list
+        objectName: "mailList"
         anchors.top: head.bottom
         anchors.topMargin: Look.space.sm
         anchors.bottom: parent.bottom
@@ -87,8 +88,11 @@ Item {
         clip: true
         model: Mail.rows
         // A mouse drag moves mail (M10 DD2), it doesn't flick the list; the
-        // wheel and the touchpad still scroll it (WheelScroll).
+        // wheel and the touchpad still scroll it: WheelScroll is off in a
+        // view that isn't interactive, so it is turned on here
+        // (tools/gallery/list-probe.qml checks both).
         interactive: false
+        wheel.enabled: true
         spacing: 2
         delegate: Column {
             id: d
