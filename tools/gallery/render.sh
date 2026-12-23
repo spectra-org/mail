@@ -5,6 +5,7 @@
 # MailAccounts with the accounts kit, MailHtml).
 #   tools/gallery/render.sh <outdir> [filled|outlined|flat|all] [Page,Page]
 # Pages: Mail{Window,Rail,One,OneRail,OneFolders,Keys,Narrow,NarrowList,Reply,Sharing,Empty,Add,Settings,From,Labels,RowActions,RowActionsStarred,RowActionsKeys},
+# Mail{LabelCreate,BoxMenu,BoxRename,BoxNew,BoxDelete,Categories,CategoryDrag,CategoryMenu} (M24),
 # Compose{Group,Contacts,Spell} (completion rows as Contacts look elsewhere),
 # ComposeChips{,Typing,Selected,Tip,TipStranger,Wrap,Folded,Sharing} (M22 RC1: the To field's chips),
 # Mail{Contacts,ContactStranger,ContactExisting,ContactAdded,ContactNone,ContactsSharing} (M19),
