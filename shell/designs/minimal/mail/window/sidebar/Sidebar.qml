@@ -109,6 +109,11 @@ Rectangle {
                         accent: true
                         trailing: acc.modelData.status === "sign_in" ? "key" : acc.modelData.status === "offline" ? "cloud_off" : acc.open ? "expand_less" : "expand_more"
                         // A drag resting on a folded account unfolds it (DD2).
+                        action: acc.modelData.manage?.folders || acc.modelData.manage?.labels ? "add" : ""
+                        actionShown: MailBoxes.menuBox?.account === acc.modelData.name && !MailBoxes.menuBox?.id
+                        onActed: b => MailBoxes.openMenu({
+                                account: acc.modelData.name
+                            }, b)
                         spring: !acc.open
                         onSprung: root.unfold(acc.modelData.name)
                         onClicked: acc.open ? root.unfold("") : root.unfold(acc.modelData.name)
@@ -122,6 +127,10 @@ Rectangle {
                 }
             }
         }
+    }
+
+    BoxMenu {
+        host: root
     }
 
     SideFoot {

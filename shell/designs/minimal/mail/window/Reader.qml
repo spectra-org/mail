@@ -182,7 +182,7 @@ Item {
             // Its labels and the picker's button (M16 LB1a), where the
             // account has labels; names are private while sharing.
             Flow {
-                visible: !Mail.sharing && MailLabels.of(Mail.current?.account ?? "").length > 0
+                visible: !Mail.sharing && MailLabels.can(Mail.current?.account ?? "")
                 width: parent.width
                 spacing: Look.space.xs
                 LabelChips {

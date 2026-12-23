@@ -10,7 +10,8 @@ import "../.."
 //   icon ""), text, count, accent (unread count in primary), selected,
 //   indent, trailing (a glyph at the end), note, warn (a word for the count, in red); dropTo, dropAccount,
 //   dropName, spring (a drop target for dragged mail; sprung() unfolds);
-//   clicked()
+//   action (a glyph: a button in place of the count while hovered, M24
+//   FM1a), actionShown (keep it, its menu is open); clicked(), acted(button)
 ListRow {
     id: root
 
@@ -31,8 +32,12 @@ ListRow {
     property string dropName: text
     property string dropAccount: ""
     property bool spring: false
+    property string action: ""
+    property bool actionShown: false
+    readonly property bool acting: action !== "" && (hovered || act.hovered || actionShown) && !MailMove.dragging
     readonly property bool dropOk: dropTo !== "" && MailMove.dragging && dropAccount === MailMove.dragAccount
     signal sprung
+    signal acted(Item button)
 
     height: Look.control.sm
     radius: Look.radiusSmall
@@ -72,13 +77,28 @@ ListRow {
     }
     Label {
         id: n
-        anchors.right: tr.left
-        anchors.rightMargin: tr.visible ? Look.space.xs : 0
+        anchors.right: act.visible ? act.left : tr.left
+        anchors.rightMargin: act.visible || tr.visible ? Look.space.xs : 0
         anchors.verticalCenter: parent.verticalCenter
         role: "label"
         tabular: true
         color: root.warn ? Theme.error : root.accent || root.selected ? Theme.primary : Theme.outline
+        visible: !act.visible
         text: root.note !== "" ? root.note : root.count > 0 ? root.count : ""
+    }
+    IconButton {
+        id: act
+        visible: root.acting
+        anchors.right: tr.left
+        anchors.rightMargin: Look.space.xs
+        anchors.verticalCenter: parent.verticalCenter
+        width: Look.control.sm - Look.space.xs
+        height: width
+        kind: "tonal"
+        icon: root.action
+        iconSize: Look.icon.md
+        accessibleName: root.action === "more_horiz" ? "More for " + root.text : "New in " + root.text
+        onClicked: root.acted(act)
     }
     Icon {
         id: tr

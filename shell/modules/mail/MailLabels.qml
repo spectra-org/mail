@@ -33,6 +33,16 @@ Singleton {
         return out.length > 0 || Mail.messages.length > 0 ? out : (Mail.current?.labels ?? []);
     }
 
+    // The account labels mail (Proton): the picker opens even with none yet.
+    function can(account: string): bool {
+        return MailBoxes.caps(account).labels || of(account).length > 0;
+    }
+
+    // A new label of the account, put on the open conversation (M24 LM1).
+    function create(account: string, name: string): void {
+        MailBoxes.create(account, "tag", "", name, Mail.threadIds());
+    }
+
     // On or off for the open conversation (the service changes it at once
     // and tells the lists).
     function set(label: string, on: bool): void {

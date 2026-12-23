@@ -41,8 +41,17 @@ function own(b) {
     return ORDER.indexOf(b.role) < 0;
 }
 
+// Your folders, each under its parent (by path); Proton's categories are
+// tabs, not folders.
 function folders(boxes, account) {
-    return boxes.filter(b => b.account === account && own(b) && b.kind !== "tag");
+    return boxes.filter(b => b.account === account && own(b) && b.kind === "folder").sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+}
+
+// How deep a folder sits: how many of the others hold it.
+function depth(b, all) {
+    if (!b.path)
+        return 0;
+    return all.filter(x => x !== b && (b.path.startsWith(x.path + "/") || b.path.startsWith(x.path + "."))).length;
 }
 
 function labels(boxes, account) {

@@ -71,7 +71,7 @@ FocusScope {
             Mail.moveRow(Mail.current, t === k("archive") ? "archive" : t === k("trash") ? "trash" : "spam");
         } else if (e.key === Qt.Key_Escape && MailLabels.picking) {
             MailLabels.picking = false;
-        } else if (t === "l" && Mail.current && MailLabels.of(Mail.current.account).length > 0) {
+        } else if (t === "l" && Mail.current && MailLabels.can(Mail.current.account)) {
             MailLabels.picking = true;
         } else if (t === k("star") && Mail.current) {
             Mail.toggleStar(Mail.current);

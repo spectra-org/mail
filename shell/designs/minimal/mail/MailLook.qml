@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import QtQuick
 import "../../../core"
+import "../../../modules/mail"
 import ".."
 
 // The Mail window's sizes (MW1, MA1, MR1, MC1/MC2; decision M8), the
@@ -52,9 +53,11 @@ Singleton {
         return icons[role] ?? (kind === "tag" ? "label" : "folder");
     }
 
-    // A folder or label: a colour of its own (the provider gives none).
+    // A folder or label: the config's colour for its name ([labels] colours,
+    // M24), else one of its own (the provider gives none).
     function folderColor(name: string): color {
-        return avatarColor(name);
+        const own = Theme[MailLink.state.labels?.colours?.[name] ?? ""];
+        return own !== undefined ? own : avatarColor(name);
     }
 
     function avatarColor(name: string): color {

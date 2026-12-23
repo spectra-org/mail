@@ -10,6 +10,11 @@ const accounts = [
     {
         name: "Personal",
         kind: "proton",
+        manage: {
+            folders: true,
+            nest: true,
+            labels: true
+        },
         address: "sam.example@proton.me",
         identities: ["sam.example@proton.me", "sam@pm.me"],
         colour: "mauve",
@@ -24,6 +29,11 @@ const accounts = [
     {
         name: "Work",
         kind: "imap",
+        manage: {
+            folders: true,
+            nest: true,
+            labels: false
+        },
         address: "sam@northwind.example",
         identities: ["sam@northwind.example", "team@northwind.example"],
         colour: "teal",
@@ -38,6 +48,11 @@ const accounts = [
     {
         name: "Home",
         kind: "imap",
+        manage: {
+            folders: true,
+            nest: true,
+            labels: false
+        },
         address: "sam@home.example",
         identities: ["sam@home.example"],
         colour: "peach",
@@ -103,7 +118,7 @@ function box(account, path, name, role, kind, unread, total) {
     };
 }
 
-const mailboxes = [box("Personal", "INBOX", "Inbox", "inbox", "folder", 2), box("Personal", "Archive", "Archive", "archive"), box("Personal", "Sent", "Sent", "sent"), box("Personal", "Drafts", "Drafts", "drafts", "folder", 0, 1), box("Personal", "Spam", "Spam", "spam", "folder", 3), box("Personal", "Trash", "Trash", "trash"), box("Personal", "Folders/Receipts", "Receipts", "custom"), box("Personal", "Folders/Travel plans", "Travel plans", "custom", "folder", 1), box("Personal", "Labels/Family", "Family", "custom", "tag", 1), box("Personal", "Labels/Travel", "Travel", "custom", "tag"), box("Work", "INBOX", "Inbox", "inbox", "folder", 2), box("Work", "Sent", "Sent", "sent"), box("Work", "Projects", "Projects", "custom"), box("Home", "INBOX", "Inbox", "inbox", "folder", 1), box("Home", "Sent", "Sent", "sent")];
+const mailboxes = [box("Personal", "INBOX", "Inbox", "inbox", "folder", 2), box("Personal", "Archive", "Archive", "archive"), box("Personal", "Sent", "Sent", "sent"), box("Personal", "Drafts", "Drafts", "drafts", "folder", 0, 1), box("Personal", "Spam", "Spam", "spam", "folder", 3), box("Personal", "Trash", "Trash", "trash"), box("Personal", "Folders/Receipts", "Receipts", "custom"), box("Personal", "Folders/Travel plans", "Travel plans", "custom", "folder", 1), box("Personal", "Folders/Travel plans/2026", "Travel plans/2026", "custom"), box("Personal", "Labels/Family", "Family", "custom", "tag", 1), box("Personal", "Labels/Travel", "Travel", "custom", "tag"), box("Work", "INBOX", "Inbox", "inbox", "folder", 2), box("Work", "Sent", "Sent", "sent"), box("Work", "Projects", "Projects", "custom"), box("Home", "INBOX", "Inbox", "inbox", "folder", 1), box("Home", "Sent", "Sent", "sent")];
 
 function row(i, account, from, addr, subject, snippet, date, extra) {
     return Object.assign({

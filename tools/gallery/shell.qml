@@ -19,7 +19,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeContacts", "ComposeChips", "ComposeChipsTyping", "ComposeChipsSelected", "ComposeChipsTip", "ComposeChipsTipStranger", "ComposeChipsWrap", "ComposeChipsFolded", "ComposeChipsSharing", "ComposeSpell", "MailLabels", "MailRowActions", "MailRowActionsStarred", "MailRowActionsKeys", "MailContacts", "MailContactStranger", "MailContactExisting", "MailContactAdded", "MailContactNone", "MailContactsSharing", "MailWindowControls", "MailWindowControlsNarrow", "MailWindowControlsMax", "ComposeWindowControls"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeContacts", "ComposeChips", "ComposeChipsTyping", "ComposeChipsSelected", "ComposeChipsTip", "ComposeChipsTipStranger", "ComposeChipsWrap", "ComposeChipsFolded", "ComposeChipsSharing", "ComposeSpell", "MailLabels", "MailLabelCreate", "MailBoxMenu", "MailBoxRename", "MailBoxNew", "MailBoxDelete", "MailRowActions", "MailRowActionsStarred", "MailRowActionsKeys", "MailContacts", "MailContactStranger", "MailContactExisting", "MailContactAdded", "MailContactNone", "MailContactsSharing", "MailWindowControls", "MailWindowControlsNarrow", "MailWindowControlsMax", "ComposeWindowControls"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -80,6 +80,8 @@ ShellRoot {
         MailPeople.added = null;
         MailPeople.error = "";
         MailLabels.picking = false;
+        MailBoxes.cancel();
+        MailBoxes.closeMenu();
         MailMove.clear();
         Mail.current = Fake.rows[1];
         Mail.messages = Fake.thread;
@@ -174,18 +176,32 @@ ShellRoot {
         case "MailOne":
         case "MailOneRail":
         case "MailOneFolders":
+        case "MailBoxMenu":
+        case "MailBoxRename":
+        case "MailBoxNew":
+        case "MailBoxDelete":
             MailLink.state = state({
                 accounts: Fake.accounts.filter(a => a.name === "Personal").map(a => Object.assign({}, a, {
                         pending: name === "MailOneFolders" ? 0 : 1
                     })),
                 unread: 2,
                 prefs: {
-                    sidebar: name === "MailOne" ? "open" : "rail"
+                    sidebar: name === "MailOne" || name.startsWith("MailBox") ? "open" : "rail"
                 }
             });
             Mail.mailboxes = Fake.mailboxes.filter(b => b.account === "Personal");
             Mail.rows = Fake.rows.filter(r => r.account === "Personal");
             Mail.total = Mail.rows.length;
+            if (name === "MailBoxRename")
+                MailBoxes.renaming = "Personal/Labels/Family";
+            if (name === "MailBoxNew")
+                MailBoxes.making = {
+                    account: "Personal",
+                    kind: "folder",
+                    parent: "Personal/Folders/Receipts"
+                };
+            if (name === "MailBoxDelete")
+                MailBoxes.deleting = "Personal/Folders/Travel plans";
             Mail.current = Mail.rows[0] ?? null;
             return big;
         // A row's quick actions (M20) with two rows selected: the pointer
@@ -202,6 +218,7 @@ ShellRoot {
             view.item.sheetOpen = true;
             return big;
         // Inbox categories and labels (M16): CT1a tabs, LB1a chips, the picker open.
+        case "MailLabelCreate":
         case "MailLabels":
             MailLink.state = state({
                 accounts: Fake.accounts.filter(a => a.name === "Personal"),
@@ -403,6 +420,20 @@ ShellRoot {
                     if (p === "MailAccountServers")
                         add.step = 2;
                 });
+            });
+        // FM1a's menu on a folder, as by its button.
+        if (p === "MailBoxMenu")
+            Qt.callLater(() => {
+                const it = root.find(view.item, "box:Personal/Folders/Receipts");
+                if (it)
+                    MailBoxes.openMenu(Mail.mailboxes.find(b => b.id === "Personal/Folders/Receipts"), it);
+            });
+        // A name typed that is no label yet: Create label.
+        if (p === "MailLabelCreate")
+            Qt.callLater(() => {
+                const f = root.find(view.item, "labelFilter");
+                if (f)
+                    f.text = "Receipts";
             });
         // The rail's Folders flyout, opened as by a press.
         if (p === "MailOneFolders")

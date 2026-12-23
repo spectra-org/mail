@@ -9,7 +9,8 @@ import ".."
 
 // The label picker over the conversation (M16 LB1a, `l`): the account's
 // labels, checked when on, a click turns one on or off; typing filters;
-// Esc or a click elsewhere closes it.
+// Esc or a click elsewhere closes it. A name that is no label yet offers
+// "Create label …" (M24 LM1): Enter makes it and puts it on.
 //   account; on (the conversation's label ids)
 Surface {
     id: root
@@ -17,6 +18,9 @@ Surface {
     property string account: ""
     property var on: []
     readonly property var labels: MailLabels.of(account).filter(b => b.name.toLowerCase().indexOf(filter.text.toLowerCase()) >= 0)
+    readonly property string typed: filter.text.trim()
+    readonly property bool exact: MailLabels.of(account).some(b => b.name.toLowerCase() === typed.toLowerCase())
+    readonly property bool offer: typed !== "" && !exact && MailBoxes.caps(account).labels
 
     level: "high"
     floating: true
@@ -38,6 +42,7 @@ Surface {
 
         Field {
             id: filter
+            objectName: "labelFilter"
             width: parent.width
             icon: "search"
             placeholder: "Filter labels"
@@ -45,11 +50,51 @@ Surface {
                 if (e.key === Qt.Key_Escape) {
                     MailLabels.picking = false;
                     e.accepted = true;
+                } else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && root.offer) {
+                    MailLabels.create(root.account, root.typed);
+                    e.accepted = true;
                 } else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && root.labels.length > 0) {
-                    const l = root.labels[0];
+                    const l = root.labels.find(b => b.name.toLowerCase() === root.typed.toLowerCase()) ?? root.labels[0];
                     MailLabels.set(l.id, root.on.indexOf(l.id) < 0);
                     e.accepted = true;
                 }
+            }
+        }
+        ListRow {
+            id: make
+            visible: root.offer
+            width: col.width
+            height: Look.control.md
+            radius: Look.radiusSmall
+            lit: true
+            Accessible.name: "Create label " + root.typed
+            onClicked: MailLabels.create(root.account, root.typed)
+
+            Icon {
+                id: mk
+                x: Look.space.sm
+                anchors.verticalCenter: parent.verticalCenter
+                name: "new_label"
+                size: Look.icon.md
+                color: Theme.primary
+            }
+            Label {
+                anchors.left: mk.right
+                anchors.leftMargin: Look.space.sm
+                anchors.right: enter.left
+                anchors.rightMargin: Look.space.sm
+                anchors.verticalCenter: parent.verticalCenter
+                elide: Text.ElideRight
+                text: "Create label “" + root.typed + "”"
+            }
+            Label {
+                id: enter
+                anchors.right: parent.right
+                anchors.rightMargin: Look.space.sm
+                anchors.verticalCenter: parent.verticalCenter
+                role: "caption"
+                color: Theme.outline
+                text: "Enter"
             }
         }
         Repeater {
@@ -90,7 +135,7 @@ Surface {
             }
         }
         Label {
-            visible: root.labels.length === 0
+            visible: root.labels.length === 0 && !root.offer
             leftPadding: Look.space.sm
             topPadding: Look.space.sm
             bottomPadding: Look.space.sm

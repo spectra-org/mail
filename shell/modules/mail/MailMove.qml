@@ -124,6 +124,14 @@ Singleton {
         timer.restart();
     }
 
+    // A change the service holds (a deleted folder): `z` sends `undo`.
+    function held(text: string): void {
+        back = null;
+        toast = text;
+        undoable = true;
+        timer.restart();
+    }
+
     // A word with its own undo (a discarded draft): `back` runs on z.
     property var back: null
     function offer(text: string, fn: var): void {
