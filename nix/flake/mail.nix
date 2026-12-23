@@ -87,6 +87,20 @@
                   bash ${tree}/tools/gallery/render.sh $TMPDIR/out flat Compose
                 touch $out
             '';
+        # The To field's chips under real keys (tools/gallery/chips-probe.qml, M22):
+        # comma, Enter, Tab and paste make chips, Backspace selects and removes,
+        # an invalid address blocks Send, the draft stays plain text.
+        checks.chips-probe =
+            pkgs.runCommand "chips-probe" {
+                nativeBuildInputs = with pkgs; [bash coreutils gnugrep gnused iproute2 xvfb quickshell];
+                LANG = "C.UTF-8";
+                FONTCONFIG_FILE = pkgs.makeFontsConf {fontDirectories = ["${kit}/assets/fonts"];};
+            } ''
+                export HOME=$TMPDIR TMPDIR=$TMPDIR
+                GALLERY_ENTRY=chips-probe.qml SPECTRA_MAIL_HTML_QML=${htmlQml} QT_QUICK_BACKEND=software QS=${pkgs.quickshell}/bin/qs SPECTRA_FONT_DIR=${kit}/assets/fonts \
+                  bash ${tree}/tools/gallery/render.sh $TMPDIR/out flat Chips
+                touch $out
+            '';
         # The contact card (tools/gallery/card-probe.qml, M19): opens from a name,
         # stays in the window, the right actions per state, Esc and outside close it.
         checks.card-probe =

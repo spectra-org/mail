@@ -6,6 +6,7 @@
 #   tools/gallery/render.sh <outdir> [filled|outlined|flat|all] [Page,Page]
 # Pages: Mail{Window,Rail,One,OneRail,OneFolders,Keys,Narrow,NarrowList,Reply,Sharing,Empty,Add,Settings,From,Labels,RowActions,RowActionsStarred,RowActionsKeys},
 # Compose{Group,Contacts,Spell} (completion rows as Contacts look elsewhere),
+# ComposeChips{,Typing,Selected,Tip,TipStranger,Wrap,Folded,Sharing} (M22 RC1: the To field's chips),
 # Mail{Contacts,ContactStranger,ContactExisting,ContactAdded,ContactNone,ContactsSharing} (M19),
 # Html{Adapted,Original,Booking,BookingAdapted,News,NewsAdapted,Dark,Narrow,Digest,DigestAdapted,DigestNarrow,
 # Notification,NotificationAdapted,NotificationNarrow}: the demo's HTML mail through
@@ -18,7 +19,8 @@
 # build sandbox without GL sets QT_QUICK_BACKEND=software).
 # GALLERY_ENTRY=card-probe.qml runs the contact card probe (M19; pages: Card).
 # GALLERY_ENTRY=tab-probe.qml runs the Tab probe (compose and the inline
-# reply; pages: Compose).
+# reply; pages: Compose). GALLERY_ENTRY=chips-probe.qml runs the chips probe
+# (M22: the To field's chips under real keys; pages: Chips).
 # GALLERY_SCALE=2 renders at that
 # device pixel ratio. Needs qs on PATH (nix develop).
 set -euo pipefail

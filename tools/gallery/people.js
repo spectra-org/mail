@@ -105,3 +105,36 @@ function data(rows, photo) {
         ]
     };
 }
+
+// The compose window's chips (M22 RC1): who the recipients are, as the
+// service's `whom` answers; every kind, and a long list.
+function chips(photo) {
+    const who = {
+        "maya@example.org": ref("maya", "Maya Lindqvist", photo("maya")),
+        "marco@bellini.example": ref("marco", "Marco Bellini"),
+        "ana@example.org": ref("ana", "Ana Weiss", photo("ana")),
+        "tomas@rivera.example": ref("tomas", "Tomás Rivera", photo("tomas")),
+        "clara@ortiz.example": ref("clara", "Clara Ortiz"),
+        "farah@haddad.example": ref("farah", "Farah Haddad"),
+        "sam@northwind.example": null
+    };
+    const maya = "M. Lindqvist <maya@example.org>", marco = "Marco Bellini <marco@bellini.example>";
+    const sam = "sam@northwind.example", bad = "maria.keller@studio";
+    return {
+        who: who,
+        kinds: [maya, marco, sam, bad],
+        two: [maya, marco],
+        three: [maya, marco, sam],
+        many: [maya, marco, "Ana Weiss <ana@example.org>", "Tomás Rivera <tomas@rivera.example>", "Clara Ortiz <clara@ortiz.example>", "Farah Haddad <farah@haddad.example>", sam, "Jonas Becker <jonas@northwind.example>", "Ben Okafor <ben@okafor.example>", "Lena Vogel <lena@vogel.example>", "Priya Nair <priya@nair.example>", "Owen Hart <owen@hart.example>", "Ines Duarte <ines@duarte.example>", "Yuki Sato <yuki@sato.example>", "Mateo Cruz <mateo@cruz.example>", "Nora Berg <nora@berg.example>", "Kofi Mensah <kofi@mensah.example>", "Sofia Rossi <sofia@rossi.example>"],
+        group: {
+            id: "cat:me/contacts:Maple",
+            name: "Maple Street",
+            field: "to",
+            bcc: true,
+            members: ["Ana Weiss <ana@example.org>", "Clara Ortiz <clara@ortiz.example>", "Farah Haddad <farah@haddad.example>", "Tomás Rivera <tomas@rivera.example>", "Ben Okafor <ben@okafor.example>", "Lena Vogel <lena@vogel.example>"],
+            dropped: [],
+            skipped: ["Oma Lindqvist"],
+            open: false
+        }
+    };
+}

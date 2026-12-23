@@ -19,7 +19,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeContacts", "ComposeSpell", "MailLabels", "MailRowActions", "MailRowActionsStarred", "MailRowActionsKeys", "MailContacts", "MailContactStranger", "MailContactExisting", "MailContactAdded", "MailContactNone", "MailContactsSharing"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailOneFolders", "MailKeys", "MailNarrow", "MailNarrowList", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "HtmlDigest", "HtmlDigestAdapted", "HtmlDigestNarrow", "HtmlNewsAdapted", "HtmlBookingAdapted", "HtmlNotification", "HtmlNotificationAdapted", "HtmlNotificationNarrow", "ComposeGroup", "ComposeContacts", "ComposeChips", "ComposeChipsTyping", "ComposeChipsSelected", "ComposeChipsTip", "ComposeChipsTipStranger", "ComposeChipsWrap", "ComposeChipsFolded", "ComposeChipsSharing", "ComposeSpell", "MailLabels", "MailRowActions", "MailRowActionsStarred", "MailRowActionsKeys", "MailContacts", "MailContactStranger", "MailContactExisting", "MailContactAdded", "MailContactNone", "MailContactsSharing"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -250,11 +250,32 @@ ShellRoot {
         // with a member left out and one without an address; completion open.
         case "ComposeGroup":
             shown = "group";
+            typeIn.restart();
             return Qt.size(640, 420);
         // Completion as Contacts look elsewhere (M19): a contact with its photo, one without, a stranger, a group.
         case "ComposeContacts":
             shown = "contacts";
+            typeIn.restart();
             return Qt.size(640, 420);
+        // The To field's chips (M22 RC1), one picture per state (ChipsPage).
+        case "ComposeChips":
+        case "ComposeChipsTyping":
+        case "ComposeChipsSelected":
+        case "ComposeChipsTip":
+        case "ComposeChipsTipStranger":
+        case "ComposeChipsWrap":
+        case "ComposeChipsFolded":
+        case "ComposeChipsSharing":
+            MailLink.state = state({
+                contacts: true,
+                sharing: name === "ComposeChipsSharing"
+            });
+            MailPeople.who = People.chips(n => Qt.resolvedUrl("photos/" + n + ".svg").toString().replace("file://", "")).who;
+            chips.active = false;
+            shown = "chips";
+            chips.page = name;
+            chips.active = true;
+            return Qt.size(720, name === "ComposeChipsWrap" || name === "ComposeChipsTyping" ? 460 : 300);
         // Spellcheck in compose (SP1a): two words marked, the quoted line and
         // the link not; the menu open on the first.
         case "ComposeSpell":
@@ -421,13 +442,37 @@ ShellRoot {
                     width: parent.width
                     icon: "group"
                     placeholder: "Cc"
-                    text: root.shown === "contacts" ? "ma" : "fam"
-                    // After the field's own lookup (it clears an unfocused one).
+                    // Typed in the focused field (unfocused it would be a chip); the
+                    // popup after the field's own lookup.
+                    TestEvent {
+                        id: typeEv
+                    }
                     Timer {
-                        running: root.shown === "group" || root.shown === "contacts"
+                        id: typeIn
+                        interval: 200
+                        onTriggered: {
+                            typing.forceActiveFocus();
+                            typing.text = "";
+                            for (const ch of root.shown === "contacts" ? "ma" : "fam")
+                                typeEv.keyClick(Qt.Key_A + ch.charCodeAt(0) - 97, Qt.NoModifier, -1);
+                            fill.start();
+                        }
+                    }
+                    Timer {
+                        id: fill
                         interval: 400
                         onTriggered: typing.found = root.shown === "contacts" ? Fake.contactCompletions(n => Qt.resolvedUrl("photos/" + n + ".svg").toString().replace("file://", "")) : Fake.completions
                     }
+                }
+            }
+            Loader {
+                id: chips
+                property string page: ""
+                active: false
+                visible: root.shown === "chips"
+                anchors.fill: parent
+                sourceComponent: ChipsPage {
+                    name: chips.page
                 }
             }
             Loader {
