@@ -65,13 +65,16 @@ pub fn new_mail(hub: &Arc<Hub>, live: &Live, role: Role, ids: &[i64]) {
 }
 
 /// Proton's categories (M24): inbox mail notifies only from the
-/// `[notifications] categories`; a mail in none (plain IMAP) always.
+/// `[proton.categories] notify`; a mail in none (plain IMAP) always.
 fn wanted(
     s: &dyn MailStore,
     cfg: &spectra_mail_core::Config,
     account: &str,
     message_id: &str,
 ) -> bool {
+    if !cfg.proton.categories.enable {
+        return true;
+    }
     let Some(c) = s.categories_of(account, message_id).into_iter().next() else {
         return true;
     };
@@ -85,7 +88,7 @@ fn wanted(
     // the legacy Forums is Primary's.
     let c = spectra_mail_core::config::Category::parse(&name)
         .unwrap_or(spectra_mail_core::config::Category::Primary);
-    cfg.notifications.categories.contains(&c)
+    cfg.proton.categories.notify.contains(&c)
 }
 
 /// A notification's buttons.

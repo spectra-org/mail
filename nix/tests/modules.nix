@@ -92,6 +92,12 @@
         mail.proton.runBridge = true;
         mail.proton.bridgePackage = marker "protonmail-bridge";
     };
+    noCats = hm {
+        mail.enable = true;
+        mail.proton.runBridge = true;
+        mail.proton.bridgePackage = marker "protonmail-bridge";
+        mail.settings.proton.categories.enable = false;
+    };
     noAuto = hm {
         mail.enable = true;
         mail.autostart = false;
@@ -119,6 +125,8 @@ in
     ++ check "hm: the session names it too" (a.home.sessionVariables.SPECTRA_CONTACTS == bin)
     ++ check "hm: at login only the gate, which starts Mail and Contacts after the unlock" (loginless a.systemd.user.services && a.systemd.user.services.spectra-mail-autostart.Install.WantedBy == ["graphical-session.target"] && gate a.systemd.user.services ["spectra-mail.service" "spectra-contacts.service"])
     ++ check "hm: Bridge only after the unlock" (loginless bridge.systemd.user.services && bridge.systemd.user.services ? spectra-mail-bridge && gate bridge.systemd.user.services ["spectra-mail.service" "spectra-contacts.service" "spectra-mail-bridge.service"])
+    ++ check "hm: Bridge serves Proton's categories by default" (bridge.systemd.user.services.spectra-mail-bridge.Service.Environment == ["PROTON_BRIDGE_CATEGORIES=1"])
+    ++ check "hm: proton.categories.enable = false, Bridge without them" (noCats.systemd.user.services.spectra-mail-bridge.Service.Environment == [])
     ++ check "hm: autostart = false, no gate" (!(noAuto.systemd.user.services ? spectra-mail-autostart) && loginless noAuto.systemd.user.services)
     ++ check "hm: Mail is the mailto: handler" (a.xdg.mimeApps.defaultApplications."x-scheme-handler/mailto" == ["spectra-mail.desktop"])
     ++ check "hm: Contacts' module beside Mail's" (lib.count (p: p == contactsPkg) both.home.packages == 1)

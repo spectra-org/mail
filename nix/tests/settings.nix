@@ -46,6 +46,10 @@
                         package = mail;
                         contacts.enable = false;
                         settings.compose.spellcheck = ["en_US" "de_DE"];
+                        settings.proton.categories = {
+                            show = ["social" "updates"];
+                            notify = ["primary" "social"];
+                        };
                     };
                 }
             ];
@@ -55,6 +59,13 @@ in
     pkgs.runCommand "mail-settings-check" {nativeBuildInputs = [mail];} ''
         grep -q 'de_DE' ${file}
         printf 'no_such_key = 1\n' > bad.toml
+        grep -q 'updates' ${file}
+        spectra-mail config check ${file}
         if spectra-mail config check bad.toml 2>/dev/null; then echo "a bad mail.toml passed" >&2; exit 1; fi
+        # Proton's categories live under [proton.categories] only.
+        printf '[categories]\nshow = ["social"]\n' > old.toml
+        if spectra-mail config check old.toml 2>/dev/null; then echo "a top-level [categories] passed" >&2; exit 1; fi
+        printf '[proton.categories]\nshow = ["cats"]\n' > cats.toml
+        if spectra-mail config check cats.toml 2>/dev/null; then echo "an unknown category passed" >&2; exit 1; fi
         touch $out
     ''

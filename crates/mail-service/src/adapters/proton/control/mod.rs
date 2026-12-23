@@ -85,7 +85,7 @@ impl BridgeControl {
                 .ensure(
                     &cfg.proton.command,
                     cfg.proton.imap_port,
-                    cfg.proton.categories,
+                    cfg.proton.categories.enable,
                 )
                 .await
                 .map_err(SignInError::Unreachable)?;

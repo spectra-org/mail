@@ -25,14 +25,14 @@ fn shown(c: &Categories) -> Vec<&'static str> {
 
 /// A query's `category:` as the tab shows it.
 pub(super) fn resolve(hub: &Hub, t: Tab) -> Tab {
-    t.resolve(&shown(&hub.config().categories))
+    t.resolve(&shown(&hub.config().proton.categories))
 }
 
 /// Unread conversations per shown tab of `view`.
 pub fn tabs(hub: &Hub, id: &str) -> Result<BTreeMap<String, u32>, String> {
     let cfg = hub.config();
     let v = view::parse(id, &cfg.views).ok_or_else(|| format!("no view {id:?}"))?;
-    let names = shown(&cfg.categories);
+    let names = shown(&cfg.proton.categories);
     let tabs: Vec<(String, Tab)> = names
         .iter()
         .map(|n| (n.to_string(), Tab::Is(n.to_string()).resolve(&names)))

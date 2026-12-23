@@ -54,22 +54,29 @@ impl Category {
     }
 }
 
-/// `[categories]`: Proton's category tabs over a Proton account's Inbox and
-/// the unified Inbox (with a Bridge that serves them: `[proton] categories`).
+/// `[proton.categories]`: Proton's categories (M24). Mail's Bridge serves
+/// them; the tabs show by themselves over a Proton Inbox and the unified
+/// Inbox once Bridge does. The defaults are Proton's own.
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, schemars::JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub struct Categories {
+    /// Off: Mail starts its Bridge without them and shows no tabs.
+    pub enable: bool,
     /// The tabs, in Proton's order whatever the order here; Primary always.
     /// A hidden category's mail shows under Primary, as in Proton.
     pub show: Vec<Category>,
     /// Unread counts on the tabs; off: a dot for mail new since you last
     /// looked (Proton's defaults).
     pub counts: bool,
+    /// Which categories notify new Inbox mail (Proton's default: Primary;
+    /// Forums counts as Primary).
+    pub notify: Vec<Category>,
 }
 
 impl Default for Categories {
     fn default() -> Self {
         Self {
+            enable: true,
             show: vec![
                 Category::Primary,
                 Category::Social,
@@ -77,6 +84,7 @@ impl Default for Categories {
                 Category::Newsletters,
             ],
             counts: false,
+            notify: vec![Category::Primary],
         }
     }
 }

@@ -89,7 +89,7 @@ impl Provider for ProtonProvider {
             let port = a.imap.as_ref().map_or(cfg.proton.imap_port, |s| s.port);
             if cfg.proton.bridge == Bridge::Run {
                 bridge::RUNNER
-                    .ensure(&cfg.proton.command, port, cfg.proton.categories)
+                    .ensure(&cfg.proton.command, port, cfg.proton.categories.enable)
                     .await?;
             } else if !bridge::answers_soon(port).await {
                 return Err("Proton Mail Bridge isn't running: let Mail start it ([proton] bridge = \"run\", the default; Nix: programs.spectra.mail.proton.runBridge = true)".into());

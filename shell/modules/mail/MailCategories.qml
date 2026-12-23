@@ -11,11 +11,12 @@ Singleton {
     id: root
 
     readonly property var all: ["primary", "social", "promotions", "newsletters", "transactions", "updates"]
+    // `[proton.categories]`.
     readonly property var config: MailLink.state.categories ?? ({})
     // Primary first, then the shown ones in Proton's order.
     readonly property var tabs: all.filter(c => c === "primary" || (config.show ?? ["social", "promotions", "newsletters"]).indexOf(c) >= 0)
     readonly property bool counts: config.counts ?? false
-    readonly property bool active: on(Mail.view)
+    readonly property bool active: (config.enable ?? true) && on(Mail.view)
     property string tab: "primary"
     property var unread: ({})
     // The reader chip's menu is open.
@@ -33,7 +34,7 @@ Singleton {
 
     // The account has categories (the reader's chip, a drop's target).
     function of(account: string): bool {
-        return Mail.mailboxes.some(b => b.kind === "category" && b.account === account);
+        return (config.enable ?? true) && Mail.mailboxes.some(b => b.kind === "category" && b.account === account);
     }
 
     function name(c: string): string {

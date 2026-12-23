@@ -80,7 +80,7 @@ impl Hub {
             keys: cfg.keys.clone(),
             compose: cfg.compose.clone(),
             labels: cfg.labels.clone(),
-            categories: cfg.categories.clone(),
+            categories: cfg.proton.categories.clone(),
             spell: super::spelling::state(&cfg.compose.spellcheck, &self.languages),
             contacts: self.contacts_card.load(Ordering::Relaxed),
         };

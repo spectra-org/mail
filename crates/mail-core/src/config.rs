@@ -40,7 +40,6 @@ pub struct Config {
     pub discover: Discover,
     pub compose: Compose,
     pub labels: Labels,
-    pub categories: Categories,
     /// Your own smart views under the unified ones, each a search query
     /// (`from:`, `to:`, `is:unread`, `is:flagged`, `has:attachment`,
     /// `in:`, `account:`, words).
