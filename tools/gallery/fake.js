@@ -182,26 +182,15 @@ const thread = [msg(1, "Jonas Becker", "jonas@northwind.example", ["Team roadmap
         }
     })];
 
-// A newsletter as the service hands it over (M9): sanitised, the two
-// remote images and the tracking pixel held back; adapted = the dark
-// theme's surface and text tones, hues kept.
-const letterAdapted = '<div style="color: #cad3f5"><table width="100%" cellpadding="16" bgcolor="#2b2f44"><tr><td><h2 style="color: #f0a4a4">Harbour Cinema</h2><p style="color: #c4cbe8">This week on the big screen: three premieres and the silent film night with live piano.</p><table cellpadding="10" bgcolor="#3a3348"><tr><td><b style="color: #f5c2a0">Friday 19:30</b> · The Lighthouse Keeper<br><span style="color: #b8c0e0">Tickets from 9 €, members 7 €.</span></td></tr></table><p><a href="https://cinema.example/program" style="color: #8aadf4">See the whole program</a></p><p style="color: #a5adcb; font-size: 11px">You get this because you joined the newsletter. Unsubscribe any time.</p></td></tr></table></div>';
-const letterOriginal = '<table width="100%" bgcolor="#ffffff" cellpadding="12"><tr><td style="color: #000000"><table width="100%" cellpadding="16" bgcolor="#ffffff"><tr><td><h2 style="color: #8a1c1c">Harbour Cinema</h2><p style="color: #333333">This week on the big screen: three premieres and the silent film night with live piano.</p><table cellpadding="10" bgcolor="#fbeee0"><tr><td><b style="color: #a0461c">Friday 19:30</b> · The Lighthouse Keeper<br><span style="color: #555555">Tickets from 9 €, members 7 €.</span></td></tr></table><p><a href="https://cinema.example/program" style="color: #1a73e8">See the whole program</a></p><p style="color: #777777; font-size: 11px">You get this because you joined the newsletter. Unsubscribe any time.</p></td></tr></table></td></tr></table>';
-
-function letter(original) {
-    return [Object.assign(msg(9, "Harbour Cinema", "news@cinema.example", ["sam@home.example"], t(8, 0), "This week on the big screen…"), {
+// One HTML mail as the service paints it (M13): `body` from the demo's
+// mail through the real pipeline (render.sh writes them, GALLERY_HTML).
+function letter(body, name, addr, subject) {
+    return [Object.assign(msg(9, name, addr, ["sam@home.example"], t(8, 0), subject), {
             id: "Home:30",
             account: "Home",
-            subject: "This week: three premieres",
+            subject: subject,
             unread: true,
-            body: {
-                text: "",
-                html: original ? letterOriginal : letterAdapted,
-                blocked: 3,
-                allowed: false,
-                look: original ? "original" : "adapted",
-                missing: false
-            }
+            body: body
         })];
 }
 

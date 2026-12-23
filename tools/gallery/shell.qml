@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import "shell/core"
 import "shell/modules/mail"
@@ -14,7 +15,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "ComposeGroup"]
+    readonly property var all: ["MailWindow", "MailRail", "MailOne", "MailOneRail", "MailNarrow", "MailReply", "MailSharing", "MailEmpty", "MailAccounts", "MailAccountWork", "MailAccountAdd", "MailAccountServers", "MailFrom", "HtmlAdapted", "HtmlOriginal", "HtmlBooking", "HtmlNews", "HtmlDark", "HtmlNarrow", "ComposeGroup"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -138,13 +139,31 @@ ShellRoot {
         case "MailFrom":
             shown = "from";
             return Qt.size(560, 300);
+        // The demo's HTML mail as the service paints it (M13).
         case "HtmlAdapted":
         case "HtmlOriginal":
-            Mail.current = Object.assign({}, Fake.rows[3], {
-                subject: "This week: three premieres"
-            });
-            Mail.messages = Fake.letter(name === "HtmlOriginal");
-            return Qt.size(1280, 800);
+        case "HtmlBooking":
+        case "HtmlNews":
+        case "HtmlDark":
+        case "HtmlNarrow":
+            {
+                const l = ({
+                        HtmlAdapted: ["receipt", "Orbit Books", "orders@orbitbooks.example.org", "Your order 20417 has shipped"],
+                        HtmlOriginal: ["newsOriginal", "Harbour Cinema", "news@harbourcinema.example.org", "This week at the cinema"],
+                        HtmlBooking: ["booking", "Gästehaus Lindenhof", "buchung@lindenhof.example.org", "Deine Buchung ist bestätigt"],
+                        HtmlNews: ["news", "Harbour Cinema", "news@harbourcinema.example.org", "This week at the cinema"],
+                        HtmlDark: ["dark", "Nightjar Radio", "hello@nightjar.example.org", "Tonight: the long night mix"],
+                        HtmlNarrow: ["news", "Harbour Cinema", "news@harbourcinema.example.org", "This week at the cinema"]
+                    })[name];
+                const bodies = JSON.parse(htmlFile.text() || "{}");
+                if (!bodies[l[0]])
+                    console.log("GALLERY FAIL " + name + ": no GALLERY_HTML");
+                Mail.current = Object.assign({}, Fake.rows[3], {
+                    subject: l[3]
+                });
+                Mail.messages = Fake.letter(bodies[l[0]] ?? null, l[1], l[2], l[3]);
+                return name === "HtmlNarrow" ? Qt.size(1000, 800) : Qt.size(1280, 900);
+            }
         }
         return big;
     }
@@ -188,6 +207,12 @@ ShellRoot {
                 });
             });
         grab.restart();
+    }
+
+    FileView {
+        id: htmlFile
+        path: Quickshell.env("GALLERY_HTML") || ""
+        blockLoading: true
     }
 
     Component.onCompleted: {

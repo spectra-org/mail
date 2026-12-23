@@ -5,7 +5,8 @@
 # MailAccounts with the accounts kit, MailHtml).
 #   tools/gallery/render.sh <outdir> [filled|outlined|flat|all] [Page,Page]
 # Pages: Mail{Window,Rail,One,OneRail,Narrow,Reply,Sharing,Empty,Add,Settings,From},
-# Html{Adapted,Original}.
+# Html{Adapted,Original,Booking,News,Dark,Narrow}: the demo's HTML mail through
+# the service's real pipeline (cargo writes them first, GALLERY_HTML).
 # Isolated as the shell's gallery: a private
 # Xvfb (-nolisten unix, tools/lib/xvfb.sh), temporary XDG dirs, no D-Bus, no
 # service (SPECTRA_SOCKET points nowhere). GALLERY_SCALE=2 renders at that
@@ -35,6 +36,13 @@ if [ -z "$fonts" ]; then
 fi
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
+html=${GALLERY_HTML:-}
+if [ -z "$html" ] && { [ -z "$pages" ] || [[ $pages == *Html* ]]; }; then
+    html=$(mktemp "${TMPDIR:-/tmp}/mail-gallery-html.XXXXXX.json")
+    trap 'rm -f -- "$html"' EXIT
+    MAIL_GALLERY_HTML=$html cargo test -q --manifest-path "$repo/Cargo.toml" -p spectra-mail --lib \
+        content::tests::export_for_the_gallery -- --ignored >/dev/null
+fi
 [ "$style" = all ] && styles="filled outlined flat" || styles=$style
 status=0
 for s in $styles; do
@@ -49,6 +57,7 @@ for s in $styles; do
         SPECTRA_SOCKET="$rt/no-service.sock" SPECTRA_FONT_DIR="$fonts" \
         GALLERY_OUT="$out" GALLERY_STYLE="$s" GALLERY_PAGES="$pages" GALLERY_TMP="$rt" \
         GALLERY_DATA="${GALLERY_DATA:-}" \
+        GALLERY_HTML="$html" \
         ${GALLERY_SCALE:+QT_SCALE_FACTOR=$GALLERY_SCALE} \
         ${FONTCONFIG_FILE:+FONTCONFIG_FILE=$FONTCONFIG_FILE} \
         timeout "${GALLERY_TIMEOUT:-60}" "$qs" -p "$here/${GALLERY_ENTRY:-shell.qml}" 2>&1) || rc=$?

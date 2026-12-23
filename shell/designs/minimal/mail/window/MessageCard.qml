@@ -98,10 +98,22 @@ Rectangle {
                 anchors.rightMargin: Look.space.md
                 anchors.verticalCenter: parent.verticalCenter
                 Label {
+                    id: sender
+                    // The address only where it fits whole; else on hover.
+                    readonly property string full: root.from + (root.message.from_name ? "  <" + root.message.from_addr + ">" : "")
                     width: parent.width
                     role: "bodyStrong"
                     elide: Text.ElideRight
-                    text: root.hidden ? "Hidden while sharing" : root.from + (root.message.from_name ? "  <" + root.message.from_addr + ">" : "")
+                    text: root.hidden ? "Hidden while sharing" : fullFits.advanceWidth <= width ? sender.full : senderHover.hovered ? root.message.from_addr ?? "" : root.from
+
+                    TextMetrics {
+                        id: fullFits
+                        font: sender.font
+                        text: sender.full
+                    }
+                    HoverHandler {
+                        id: senderHover
+                    }
                 }
                 Label {
                     width: parent.width

@@ -60,6 +60,9 @@ Singleton {
     // The open conversation: its row and messages.
     property var current: null
     property var messages: []
+    // Messages whose remote content was loaded this time only (by id; not
+    // remembered, M13).
+    property var remoteOnce: ({})
     property string error: ""
     // Accounts whose sidebar fold is closed.
     property var folded: ({})
@@ -206,6 +209,9 @@ Singleton {
             if (m.type !== "thread" || !root.current || root.current.thread !== m.thread)
                 return;
             root.messages = m.messages;
+            for (const x of m.messages)
+                if (root.remoteOnce[x.id] && x.body)
+                    root.body(x.id, undefined, null);
             // Opened in Drafts: its draft is continued where it was written.
             const drafts = root.view === "unified:drafts" || root.mailboxes.some(b => b.id === root.view && b.role === "drafts");
             const d = m.messages.filter(x => x.draft);
@@ -219,7 +225,8 @@ Singleton {
         MailLink.request({
             type: "body",
             id: id,
-            original: original
+            original: original,
+            remote: remoteOnce[id] ? true : undefined
         }, m => {
             if (m.type === "body") {
                 root.messages = root.messages.map(x => x.id === id ? Object.assign({}, x, {
@@ -228,6 +235,13 @@ Singleton {
             }
             done?.(m);
         });
+    }
+
+    function loadRemoteOnce(id: string): void {
+        remoteOnce = Object.assign({}, remoteOnce, {
+            [id]: true
+        });
+        body(id, undefined, null);
     }
 
     function threadIds(): var {

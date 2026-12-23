@@ -5,10 +5,11 @@ import "../.."
 import "../../blocks"
 import ".."
 
-// A mail's body (M9): the service's sanitised HTML (remote content held
-// back unless allowed, colours adapted to the theme) as Qt rich text, else
-// the plain text. Links open only on a click. Above it: what was held
-// back, and the look (adapted or original, `O`), each per sender.
+// A mail's body (M9, M13): the service's painted HTML as Qt rich text,
+// else the plain text. A mail with its own design is drawn on its paper
+// (a card, HR1a); a plain one in the theme's colours. Links open only on
+// a click. Above it: what was held back (load it this time, or always
+// for the sender: RC1a), and the look (`O` toggles the original).
 //   message (a `thread` message with its body)
 Column {
     id: root
@@ -17,42 +18,65 @@ Column {
     readonly property var body: message.body ?? null
     readonly property bool html: (body?.html ?? "") !== ""
     readonly property string sender: message.from_addr ?? ""
+    readonly property string look: body?.look ?? ""
+    readonly property bool paper: html && (body?.paper ?? "") !== ""
+
+    // Pictures wider than the pane shrink to it (Qt reads no percentage
+    // widths on images).
+    function fit(h: string, w: int): string {
+        return h.replace(/<img([^>]*?) width="([\d.]+)"(?: height="([\d.]+)")?/g, (all, rest, iw, ih) => {
+            if (Number(iw) <= w || w <= 0)
+                return all;
+            const s = w / Number(iw);
+            return "<img" + rest + " width=\"" + Math.floor(w) + "\"" + (ih ? " height=\"" + Math.floor(Number(ih) * s) + "\"" : "");
+        });
+    }
 
     spacing: Look.space.sm
 
     Rectangle {
         visible: (root.body?.blocked ?? 0) > 0 && !(root.body?.allowed ?? false)
         width: root.width
-        height: Look.control.md
+        height: held.height + 2 * Look.space.sm
         radius: Look.radiusSmall
         color: Theme.surfaceContainerHigh
 
-        Icon {
-            id: shield
+        // The text and the actions side by side while they fit, the
+        // actions below it when the pane is narrow.
+        Flow {
+            id: held
             x: Look.space.md
-            anchors.verticalCenter: parent.verticalCenter
-            name: "hide_image"
-            color: Theme.onSurfaceVariant
-        }
-        Label {
-            anchors.left: shield.right
-            anchors.leftMargin: Look.space.sm
-            anchors.right: allow.left
-            anchors.verticalCenter: parent.verticalCenter
-            role: "bodySmall"
-            color: Theme.onSurfaceVariant
-            elide: Text.ElideRight
-            text: "Remote content held back (" + (root.body?.blocked ?? 0) + "): it can tell the sender you read this."
-        }
-        Button {
-            id: allow
-            anchors.right: parent.right
-            anchors.rightMargin: Look.space.xs
-            anchors.verticalCenter: parent.verticalCenter
-            size: "sm"
-            kind: "tonal"
-            text: "Always from this sender"
-            onClicked: Mail.allowRemote(root.sender, true)
+            y: Look.space.sm
+            width: parent.width - 2 * Look.space.md
+            spacing: Look.space.sm
+
+            Row {
+                spacing: Look.space.sm
+                width: Math.min(implicitWidth, held.width)
+                Icon {
+                    id: shield
+                    name: "hide_image"
+                    color: Theme.onSurfaceVariant
+                }
+                Label {
+                    width: Math.min(implicitWidth, held.width - shield.width - Look.space.sm)
+                    role: "bodySmall"
+                    color: Theme.onSurfaceVariant
+                    wrapMode: Text.WordWrap
+                    text: "Pictures held back (" + (root.body?.blocked ?? 0) + "): loading them can tell the sender you read this."
+                }
+            }
+            Button {
+                size: "sm"
+                text: "Load this time"
+                onClicked: Mail.loadRemoteOnce(root.message.id)
+            }
+            Button {
+                size: "sm"
+                kind: "tonal"
+                text: "Always for this sender"
+                onClicked: Mail.allowRemote(root.sender, true)
+            }
         }
     }
 
@@ -61,33 +85,47 @@ Column {
         spacing: Look.space.sm
         Chip {
             kind: "outline"
-            icon: root.body?.look === "original" ? "contrast" : "palette"
-            text: root.body?.look === "original" ? "As sent" : "Adapted to the theme"
+            icon: root.look === "themed" ? "palette" : root.look === "designed" ? "draw" : "contrast"
+            text: root.look === "themed" ? "Adapted to the theme" : root.look === "designed" ? "As designed" : "As sent"
         }
+        // A designed mail is already as sent: nothing to toggle.
         Button {
+            visible: root.look !== "designed"
             size: "sm"
             kind: "tonal"
-            text: root.body?.look === "original" ? "Adapt (O)" : "Show original (O)"
-            onClicked: Mail.original(root.sender, root.body?.look !== "original")
+            text: root.look === "original" ? "Adapt (O)" : "Show original (O)"
+            onClicked: Mail.original(root.sender, root.look !== "original")
         }
     }
 
-    TextEdit {
+    Rectangle {
         width: root.width
-        readOnly: true
-        selectByMouse: true
-        textFormat: root.html ? TextEdit.RichText : TextEdit.PlainText
-        wrapMode: TextEdit.Wrap
-        font.family: Look.fontFamily
-        font.pixelSize: Look.type.body.size
-        color: Theme.onSurface
-        selectionColor: Theme.primaryContainer
-        text: root.body === null ? "" : root.body.missing ? "Not fetched yet: offline." : root.html ? root.body.html : root.body.text
-        onLinkActivated: link => AppScope.openUrl(link)
+        height: text.height + 2 * pad
+        readonly property int pad: root.paper ? Look.space.lg : 0
+        radius: Look.radiusNormal
+        color: root.paper ? root.body.paper : "transparent"
 
-        HoverHandler {
-            enabled: parent.hoveredLink !== ""
-            cursorShape: Qt.PointingHandCursor
+        TextEdit {
+            id: text
+            x: parent.pad
+            y: parent.pad
+            width: parent.width - 2 * parent.pad
+            readOnly: true
+            selectByMouse: true
+            textFormat: root.html ? TextEdit.RichText : TextEdit.PlainText
+            wrapMode: TextEdit.Wrap
+            font.family: Look.fontFamily
+            font.pixelSize: Look.type.body.size
+            color: root.html && root.body.ink ? root.body.ink : Theme.onSurface
+            selectionColor: Theme.primaryContainer
+            selectedTextColor: Theme.onPrimaryContainer
+            text: root.body === null ? "" : root.body.missing ? "Not fetched yet: offline." : root.html ? root.fit(root.body.html, width) : root.body.text
+            onLinkActivated: link => AppScope.openUrl(link)
+
+            HoverHandler {
+                enabled: parent.hoveredLink !== ""
+                cursorShape: Qt.PointingHandCursor
+            }
         }
     }
 }
