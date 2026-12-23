@@ -56,14 +56,13 @@ pub fn tree(hub: &Hub) -> (Vec<ViewInfo>, Vec<spectra_mail_core::model::MailboxI
     (views, boxes)
 }
 
-/// Rows, their total, an inbox's categories (M16).
-type List = (
-    Vec<spectra_mail_core::model::Row>,
-    u32,
-    Vec<spectra_mail_core::model::CategoryInfo>,
-);
-
-pub fn list(hub: &Hub, id: &str, query: &str, offset: u32, limit: u32) -> Result<List, String> {
+pub fn list(
+    hub: &Hub,
+    id: &str,
+    query: &str,
+    offset: u32,
+    limit: u32,
+) -> Result<(Vec<spectra_mail_core::model::Row>, u32), String> {
     let cfg = hub.config();
     let v = view::parse(id, &cfg.views).ok_or_else(|| format!("no view {id:?}"))?;
     let q = Query::parse(query);
@@ -74,14 +73,7 @@ pub fn list(hub: &Hub, id: &str, query: &str, offset: u32, limit: u32) -> Result
         v
     };
     let limit = if limit == 0 { 100 } else { limit.min(500) };
-    // The tabs' counts with the first page, for the view without the search.
-    let categories = if offset == 0 && q.words.is_empty() {
-        super::labels::categories(hub, &v)
-    } else {
-        Vec::new()
-    };
-    let (rows, total) = hub.store.lock().unwrap().rows(&v, &q, offset, limit);
-    Ok((rows, total, categories))
+    Ok(hub.store.lock().unwrap().rows(&v, &q, offset, limit))
 }
 
 pub(super) fn stored(hub: &Hub, wire: &str) -> Option<Stored> {

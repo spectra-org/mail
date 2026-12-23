@@ -11,7 +11,7 @@ use crate::ports::store::Stored;
 
 pub(super) const COLUMNS: &str = "id, account, mailbox, uid, thread, message_id, in_reply_to, refs,
     from_name, from_addr, to_json, cc_json, subject, date, seen, flagged, answered, draft, size,
-    attachments, snippet, raw IS NOT NULL, bulk, category";
+    attachments, snippet, raw IS NOT NULL, bulk";
 
 fn addrs(s: String) -> Vec<Address> {
     let v: Vec<(String, String)> = serde_json::from_str(&s).unwrap_or_default();
@@ -56,8 +56,6 @@ pub(super) fn stored(r: &SqlRow<'_>) -> rusqlite::Result<Stored> {
             attachments: r.get(19)?,
             snippet: r.get(20)?,
             bulk: r.get(22)?,
-            category: crate::domain::category::Category::parse(&r.get::<_, String>(23)?)
-                .unwrap_or_default(),
             thread_hint: None,
         },
     })
@@ -75,8 +73,8 @@ pub(super) fn insert(
     tx.execute(
         "INSERT OR IGNORE INTO messages(account, mailbox, uid, thread, message_id, in_reply_to, refs,
            from_name, from_addr, to_json, cc_json, subject, date, seen, flagged, answered, draft,
-           size, attachments, snippet, raw, bulk, category)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23)",
+           size, attachments, snippet, raw, bulk)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
         params![
             account,
             mailbox,
@@ -99,8 +97,7 @@ pub(super) fn insert(
             e.attachments,
             e.snippet,
             raw,
-            e.bulk,
-            e.category.as_str()
+            e.bulk
         ],
     )
     .expect("insert")

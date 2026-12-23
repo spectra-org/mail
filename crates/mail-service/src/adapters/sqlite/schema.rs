@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS messages(
   subject TEXT NOT NULL, date INTEGER NOT NULL, seen INTEGER NOT NULL,
   flagged INTEGER NOT NULL, answered INTEGER NOT NULL, draft INTEGER NOT NULL,
   size INTEGER NOT NULL, attachments INTEGER NOT NULL, snippet TEXT NOT NULL,
-  raw BLOB, bulk INTEGER NOT NULL DEFAULT 0, category TEXT NOT NULL DEFAULT 'primary',
+  raw BLOB, bulk INTEGER NOT NULL DEFAULT 0,
   UNIQUE(account, mailbox, uid));
 CREATE INDEX IF NOT EXISTS messages_thread ON messages(account, thread);
 CREATE INDEX IF NOT EXISTS messages_date ON messages(date DESC);

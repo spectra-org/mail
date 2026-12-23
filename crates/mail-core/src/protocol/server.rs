@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::{AccountInfo, CategoryInfo, Found, MailboxInfo, Message, Row, ViewInfo};
+use crate::model::{AccountInfo, Found, MailboxInfo, Message, Row, ViewInfo};
 
 /// Service → client.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -35,9 +35,6 @@ pub enum ServerMsg {
         query: String,
         rows: Vec<Row>,
         total: u32,
-        /// An inbox view's categories with counts (M16), first page only; empty elsewhere.
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        categories: Vec<CategoryInfo>,
     },
     Thread {
         seq: u64,

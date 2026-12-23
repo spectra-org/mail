@@ -1,18 +1,14 @@
-//! Labels and categories in the cache (M16): a label is a tag mailbox
-//! holding a copy of the mail (same Message-ID); categories are a column.
+//! Labels in the cache (M16): a label is a tag mailbox holding a copy of
+//! the mail (same Message-ID).
 
 use rusqlite::params;
-use rusqlite::params_from_iter;
 
 use super::SqliteStore;
-use crate::domain::category::ALL;
-use crate::domain::search::Query;
-use crate::domain::view::View;
 
 /// Every column of a message but its id, to copy one into a label.
 const COPY: &str = "account, mailbox, uid, thread, message_id, in_reply_to, refs, from_name,
     from_addr, to_json, cc_json, subject, date, seen, flagged, answered, draft, size,
-    attachments, snippet, raw, bulk, category";
+    attachments, snippet, raw, bulk";
 
 /// A conversation's labels as one column of the list (`t`: the row),
 /// paths joined by the unit separator.
@@ -21,33 +17,6 @@ pub(super) const ROW_LABELS: &str = "(SELECT group_concat(p, char(31)) FROM (SEL
     WHERE x.account = t.account AND x.thread = t.thread ORDER BY p))";
 
 impl SqliteStore {
-    pub(super) fn category_counts(&self, view: &View) -> Vec<(String, u32, u32)> {
-        let (w, p) = super::rows::filter(view, &Query::default());
-        let mut st = self
-            .db
-            .prepare(&format!(
-                "SELECT m.category, SUM(m.seen = 0), COUNT(*) FROM messages m WHERE {w} GROUP BY m.category"
-            ))
-            .expect("categories");
-        let got: Vec<(String, u32, u32)> = st
-            .query_map(params_from_iter(p.iter()), |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
-            })
-            .expect("categories")
-            .filter_map(Result::ok)
-            .collect();
-        ALL.iter()
-            .map(|(c, _, _)| {
-                let id = c.as_str().to_string();
-                let (u, t) = got
-                    .iter()
-                    .find(|g| g.0 == id)
-                    .map_or((0, 0), |g| (g.1, g.2));
-                (id, u, t)
-            })
-            .collect()
-    }
-
     pub(super) fn tags_of(&self, account: &str, message_id: &str) -> Vec<String> {
         let mut st = self
             .db

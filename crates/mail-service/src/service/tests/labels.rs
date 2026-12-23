@@ -1,5 +1,5 @@
-//! Labels and categories (M16) against the fake Bridge: a label on and off
-//! at once here and on the server after, an inbox's category counts.
+//! Labels (M16) against the fake Bridge: a label on and off at once here
+//! and on the server after.
 
 use std::sync::Arc;
 
@@ -9,12 +9,12 @@ use spectra_secret::FakeStore;
 
 use super::harness::*;
 
-type Listed = (
-    Vec<spectra_mail_core::model::Row>,
-    Vec<spectra_mail_core::model::CategoryInfo>,
-);
-
-async fn list(l: &mut spectra_servicekit::link::Link, seq: u64, view: &str, query: &str) -> Listed {
+async fn list(
+    l: &mut spectra_servicekit::link::Link,
+    seq: u64,
+    view: &str,
+    query: &str,
+) -> Vec<spectra_mail_core::model::Row> {
     ask(
         l,
         ClientMsg::List {
@@ -25,12 +25,7 @@ async fn list(l: &mut spectra_servicekit::link::Link, seq: u64, view: &str, quer
             limit: 0,
         },
         |m| match m {
-            ServerMsg::List {
-                seq: s,
-                rows,
-                categories,
-                ..
-            } if s == seq => Some((rows, categories)),
+            ServerMsg::List { seq: s, rows, .. } if s == seq => Some(rows),
             _ => None,
         },
     )
@@ -49,28 +44,7 @@ async fn labels_on_and_off_reach_bridge() {
         st.accounts.len() == 2 && st.accounts.iter().all(|a| a.status == Status::Online)
     })
     .await;
-    let (rows, cats) = list(&mut app, 1, "proton/INBOX", "").await;
-    // An inbox has its five categories; the seeded mail is from people.
-    let ids: Vec<&str> = cats.iter().map(|c| c.id.as_str()).collect();
-    assert_eq!(
-        ids,
-        [
-            "primary",
-            "social",
-            "promotions",
-            "newsletters",
-            "transactions"
-        ]
-    );
-    assert!(cats[0].total > 0 && cats[1..].iter().all(|c| c.total == 0));
-    assert_eq!(
-        list(&mut app, 2, "proton/INBOX", "category:social")
-            .await
-            .0
-            .len(),
-        0
-    );
-    assert!(list(&mut app, 3, "unified:sent", "").await.1.is_empty());
+    let rows = list(&mut app, 1, "proton/INBOX", "").await;
     let row = rows[0].clone();
     let label = |seq, on| ClientMsg::Label {
         seq,
@@ -86,7 +60,7 @@ async fn labels_on_and_off_reach_bridge() {
             .find(|r| r.id == row.id)
             .is_some_and(|r| r.labels == [FAMILY])
     };
-    assert!(has(&list(&mut app, 5, "proton/INBOX", "").await.0));
+    assert!(has(&list(&mut app, 5, "proton/INBOX", "").await));
     until("Bridge's Labels/Family", || {
         s.proton.store.lock().unwrap().boxes["Labels/Family"]
             .msgs
@@ -106,9 +80,9 @@ async fn labels_on_and_off_reach_bridge() {
         .await,
         ""
     );
-    let (in_label, _) = list(&mut app, 7, FAMILY, "").await;
+    let in_label = list(&mut app, 7, FAMILY, "").await;
     assert_eq!(in_label.len(), 1);
-    assert!(has(&list(&mut app, 8, "proton/INBOX", "").await.0));
+    assert!(has(&list(&mut app, 8, "proton/INBOX", "").await));
     let msgs = ask(
         &mut app,
         ClientMsg::Thread {
@@ -127,7 +101,7 @@ async fn labels_on_and_off_reach_bridge() {
     assert!(msgs.iter().any(|m| m.labels == [FAMILY]));
     // Off: gone here at once, then from the server's label.
     assert_eq!(done(&mut app, label(10, false), 10).await, "");
-    let (rows, _) = list(&mut app, 11, "proton/INBOX", "").await;
+    let rows = list(&mut app, 11, "proton/INBOX", "").await;
     assert!(
         rows.iter()
             .find(|r| r.id == row.id)
@@ -147,7 +121,7 @@ async fn labels_on_and_off_reach_bridge() {
             .msgs
             .is_empty()
     );
-    let (work, _) = list(&mut app, 12, "work/INBOX", "").await;
+    let work = list(&mut app, 12, "work/INBOX", "").await;
     let e = ClientMsg::Label {
         seq: 13,
         ids: vec![work[0].id.clone()],

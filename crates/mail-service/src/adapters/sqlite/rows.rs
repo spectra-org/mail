@@ -41,7 +41,7 @@ fn fts(words: &[String]) -> String {
         .join(" AND ")
 }
 
-pub(super) fn filter(view: &View, q: &Query) -> (String, Vec<Value>) {
+fn filter(view: &View, q: &Query) -> (String, Vec<Value>) {
     let mut w: Vec<String> = Vec::new();
     let mut p: Vec<Value> = Vec::new();
     match view {
@@ -121,10 +121,6 @@ fn query(q: &Query) -> (Vec<String>, Vec<Value>) {
     if let Some(a) = &q.account {
         w.push("lower(m.account) = ?".into());
         p.push(a.clone().into());
-    }
-    if let Some(c) = &q.category {
-        w.push("m.category = ?".into());
-        p.push(c.clone().into());
     }
     if let Some(t) = q.after {
         w.push(format!("m.date >= {t}"));
@@ -278,9 +274,6 @@ impl MailStore for SqliteStore {
     }
     fn move_local(&mut self, ids: &[i64], to: &str) {
         self.move_to(ids, to)
-    }
-    fn categories(&self, view: &View) -> Vec<(String, u32, u32)> {
-        self.category_counts(view)
     }
     fn labels_of(&self, account: &str, message_id: &str) -> Vec<String> {
         self.tags_of(account, message_id)

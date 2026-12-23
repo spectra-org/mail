@@ -268,45 +268,6 @@ var completions = [
     }
 ];
 
-// An inbox's categories (M16) as the service counts them.
-const categories = [
-    {
-        id: "primary",
-        name: "Primary",
-        icon: "inbox",
-        unread: 2,
-        total: 9
-    },
-    {
-        id: "social",
-        name: "Social",
-        icon: "group",
-        unread: 2,
-        total: 4
-    },
-    {
-        id: "promotions",
-        name: "Promotions",
-        icon: "sell",
-        unread: 5,
-        total: 12
-    },
-    {
-        id: "newsletters",
-        name: "Newsletters",
-        icon: "newspaper",
-        unread: 0,
-        total: 6
-    },
-    {
-        id: "transactions",
-        name: "Transactions",
-        icon: "receipt_long",
-        unread: 1,
-        total: 3
-    }
-];
-
 // A labelled conversation of the Proton account (M16 LB1a).
 const labelled = [msg(30, "Maya Lindqvist", "maya@example.org", ["Sam Example <sam.example@proton.me>"], t(9, 42), "I booked the 9:12 one, seats 41 and 42. Can you bring the snacks? I'll bring the cards.", {
         id: "Personal:1",

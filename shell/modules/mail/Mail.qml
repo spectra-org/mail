@@ -54,11 +54,6 @@ Singleton {
             query: "is:person"
         }
     ]
-    // Inbox categories (M16, CT1a): the tab picked and the last list's counts.
-    property string category: "primary"
-    property var categories: []
-    readonly property bool inboxView: view === "unified:inbox" || mailboxes.some(b => b.id === view && b.role === "inbox")
-    readonly property bool categoriesOn: (state.window?.categories ?? true) && inboxView && query === ""
     property var rows: []
     property int total: 0
     property bool loading: false
@@ -128,16 +123,10 @@ Singleton {
         refreshList();
     }
 
-    // The search, the quick filter and (in an inbox) the category.
+    // The search and the quick filter.
     function listQuery(): string {
         const f = filters.find(x => x.id === filter)?.query ?? "";
-        const c = categoriesOn ? "category:" + category : "";
-        return [query, f, c].filter(s => s !== "").join(" ");
-    }
-
-    function setCategory(id: string): void {
-        category = id;
-        refreshList();
+        return [query, f].filter(s => s !== "").join(" ");
     }
 
     function refreshList(): void {
@@ -165,7 +154,6 @@ Singleton {
                     Qt.callLater(() => console.log("MAIL PROBE listed " + m.rows.length));
                 }
                 root.total = m.total;
-                root.categories = m.categories ?? [];
                 root.error = "";
                 const p = root.pendingOpen;
                 if (p) {
@@ -188,7 +176,6 @@ Singleton {
     function show(id: string): void {
         page = "";
         filter = "";
-        category = "primary";
         view = id;
         query = "";
         current = null;

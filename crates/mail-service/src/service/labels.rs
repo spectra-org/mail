@@ -1,16 +1,12 @@
-//! Labels and categories (M16): a label on or off at once in the store,
-//! to the server through the outbox; an inbox view's category counts.
+//! Labels (M16): a label on or off at once in the store, to the server
+//! through the outbox.
 
 use std::sync::Arc;
 
-use spectra_mail_core::model::CategoryInfo;
-
 use super::Hub;
 use super::mail::{group, real};
-use crate::domain::category::ALL;
 use crate::domain::draft::Op;
-use crate::domain::mailbox::{LabelKind, Role};
-use crate::domain::view::View;
+use crate::domain::mailbox::LabelKind;
 use crate::ports::store::MailStore;
 
 /// `label`: a tag mailbox's id (`<account>/<path>`) of the mails' account.
@@ -58,31 +54,4 @@ pub fn label(hub: &Arc<Hub>, ids: &[String], label: &str, on: bool) -> Result<()
     }
     hub.changed(touched);
     Ok(())
-}
-
-/// An inbox's categories with their counts; none for other views.
-pub fn categories(hub: &Hub, v: &View) -> Vec<CategoryInfo> {
-    let s = hub.store.lock().unwrap();
-    let inbox = match v {
-        View::Unified(Role::Inbox) => true,
-        View::Mailbox { account, path } => s
-            .mailboxes(Some(account))
-            .iter()
-            .any(|b| &b.path == path && b.role == Role::Inbox),
-        _ => false,
-    };
-    if !inbox {
-        return Vec::new();
-    }
-    s.categories(v)
-        .into_iter()
-        .zip(ALL)
-        .map(|((id, unread, total), (_, name, icon))| CategoryInfo {
-            id,
-            name: name.into(),
-            icon: icon.into(),
-            unread,
-            total,
-        })
-        .collect()
 }

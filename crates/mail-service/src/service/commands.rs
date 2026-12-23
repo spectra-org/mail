@@ -60,13 +60,12 @@ pub async fn run(hub: &Arc<Hub>, role: Role, m: ClientMsg) -> Vec<ServerMsg> {
             offset,
             limit,
         } => match mail::list(hub, &view, &query, offset, limit) {
-            Ok((rows, total, categories)) => vec![ServerMsg::List {
+            Ok((rows, total)) => vec![ServerMsg::List {
                 seq,
                 view,
                 query,
                 rows,
                 total,
-                categories,
             }],
             Err(e) => done(seq, Err(e)),
         },

@@ -148,18 +148,6 @@ pub struct ViewInfo {
     pub unread: u32,
 }
 
-/// An inbox category (M16) with its counts in the view.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct CategoryInfo {
-    /// `primary`, `social`, `promotions`, `newsletters`, `transactions`.
-    pub id: String,
-    pub name: String,
-    /// A Material Symbols name.
-    pub icon: String,
-    pub unread: u32,
-    pub total: u32,
-}
-
 /// One list row: a conversation's newest mail in the view.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Row {

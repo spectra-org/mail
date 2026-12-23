@@ -3,7 +3,6 @@
 use mail_parser::{Address as PAddress, MessageParser, MimeHeaders};
 
 use super::Address;
-use crate::domain::category::{Category, Signals, classify};
 use spectra_mail_core::model::Attachment;
 
 /// What a raw message holds.
@@ -25,8 +24,6 @@ pub struct Parsed {
     pub inline: Vec<(String, String, Vec<u8>)>,
     /// From a list or a machine, not a person (a newsletter, a receipt).
     pub bulk: bool,
-    /// The inbox category its header suggests (M16).
-    pub category: Category,
 }
 
 fn addresses(a: Option<&PAddress<'_>>) -> Vec<Address> {
@@ -85,36 +82,6 @@ fn bulk(m: &mail_parser::Message<'_>) -> bool {
         || matches!(local.as_str(), "noreply" | "donotreply" | "mailerdaemon")
 }
 
-/// Headers only marketing senders set (Mailchimp, SendGrid, Klaviyo,
-/// Salesforce, Braze, Mailgun campaigns, HubSpot, CleverReach, Brevo).
-const MARKETING: [&str; 10] = [
-    "X-Mailchimp-Campaign",
-    "X-MC-User",
-    "X-Campaign",
-    "X-CampaignID",
-    "X-SFMC-Stack",
-    "X-Klaviyo-Message-Id",
-    "X-Braze-Campaign",
-    "X-Mailgun-Tag",
-    "X-HubSpot-Campaign",
-    "X-Sib-Id",
-];
-
-fn category(m: &mail_parser::Message<'_>) -> Category {
-    let has = |h: &str| m.header_raw(h).is_some_and(|v| !v.trim().is_empty());
-    let list = has("List-Id") || has("List-Unsubscribe");
-    classify(&Signals {
-        from: addresses(m.from())
-            .first()
-            .map(|a| a.addr.clone())
-            .unwrap_or_default(),
-        subject: m.subject().unwrap_or_default().to_string(),
-        list,
-        marketing: MARKETING.iter().any(|h| has(h)),
-        machine: bulk(m) && !list,
-    })
-}
-
 /// Parses `raw`; `None` when it is no message at all.
 pub fn parse(raw: &[u8]) -> Option<Parsed> {
     let m = MessageParser::default().parse(raw)?;
@@ -136,7 +103,6 @@ pub fn parse(raw: &[u8]) -> Option<Parsed> {
             .and(m.body_html(0))
             .map(|t| t.into_owned()),
         bulk: bulk(&m),
-        category: category(&m),
         ..Default::default()
     };
     // A mail with only HTML: its text from the HTML (snippets, search).
@@ -255,38 +221,6 @@ Subject: Re: Tickets\r\nDate: Tue, 22 Dec 2026 09:42:00 +0000\r\n\r\nHello\r\n> 
         assert!(bulk("Precedence: bulk\r\n", "Shop <shop@example.org>"));
         assert!(bulk("", "Shop <no-reply@example.org>"));
         assert!(bulk("", "Shop <noreply@example.org>"));
-    }
-
-    #[test]
-    fn categories_from_the_header() {
-        let cat = |extra: &str, from: &str, subject: &str| {
-            let raw = format!(
-                "Message-ID: <m@x>\r\nFrom: {from}\r\nSubject: {subject}\r\n{extra}\r\nhi\r\n"
-            );
-            parse(raw.as_bytes()).unwrap().category
-        };
-        let list = "List-Unsubscribe: <https://x.example.org/u>\r\n";
-        assert_eq!(cat("", "maya@example.org", "Hi"), Category::Primary);
-        assert_eq!(
-            cat(list, "news@example.org", "Digest"),
-            Category::Newsletters
-        );
-        assert_eq!(
-            cat(
-                &format!("{list}X-Mailchimp-Campaign: 1\r\n"),
-                "news@example.org",
-                "Digest"
-            ),
-            Category::Promotions
-        );
-        assert_eq!(
-            cat("", "no-reply@shop.example.org", "Your order has shipped"),
-            Category::Transactions
-        );
-        assert_eq!(
-            cat(list, "x@facebookmail.com", "New comment"),
-            Category::Social
-        );
     }
 
     #[test]
